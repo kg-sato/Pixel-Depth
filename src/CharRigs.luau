@@ -144,6 +144,12 @@ local function mount(g)
 		l.Parent = at
 		at.Parent = rig.PrimaryPart
 		g.eyeLight = l
+		local back = Instance.new("Attachment") -- a light behind its shoulders on the cave wall, so the dark body keeps an outline from afar (Gemini show1128e)
+		back.Name, back.Position = "BackLight", Vector3.new(0, d.height * s * 0.65 - ROOT_Y * s, d.size.Y * s * 0.6) -- size is width, depth, height (CharRigData)
+		local bl = Instance.new("PointLight")
+		bl.Color, bl.Range, bl.Brightness, bl.Shadows = g.char == "KilnGolem" and Color3.fromRGB(255, 140, 80) or Color3.fromRGB(90, 200, 220), d.height * s * 1.3, 0.9, false
+		bl.Parent = back
+		back.Parent = rig.PrimaryPart
 	end
 	rig.Parent = vis
 	g.rig, g.s, g.anchor, g.rel, g.yaw = rig, s, anchor, anchor.CFrame:ToObjectSpace(ground), 0
