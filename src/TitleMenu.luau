@@ -217,7 +217,8 @@ function M.start(E)
 		end
 		task.delay(1.15, finish)
 	end
-	railButton(1, "PLAY", "butter", "pick", play)
+	local okRail = pcall(railButton, 1, "PLAY", "butter", "pick", play)
+	if not okRail then finish() return end -- never a title with no way out: the world and the HUD come straight back
 	railButton(2, "JOURNEY", "dark", "map", function() if hook.journey then hook.journey() end end) -- smoked glass under the gold PLAY (Gemini title2: candy pills read as a mobile template)
 	railButton(3, "SETTINGS", "dark", "gear", function() if hook.notebook then hook.notebook() end end)
 	railButton(4, "WHAT'S NEW", "dark", "scroll", function()
