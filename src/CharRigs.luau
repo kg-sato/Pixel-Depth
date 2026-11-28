@@ -1,4 +1,4 @@
--- CharRigs (ReplicatedStorage.Shared.CharRigs), started by PixelClient (2026-11-28): the v17 voxel NPC characters
+-- CharRigs (ReplicatedStorage.Shared.CharRigs), started by Shared.BossClient (2026-11-28): the v17 voxel NPC characters
 -- (design3d/chars/npcs_vox.py; uploads and rig data in Shared.CharRigData; ServerScriptService.CharRigLoader loads the meshes into
 -- ReplicatedStorage.CharMeshes) stand in for the old part-built placeholders. A placeholder stays where it is, so its
 -- ProximityPrompts, speech anchors (WickHead, SmudgeHead, MossHead, KeeperHead, Body) and boss hooks (WardenEye, Knot1..3,
