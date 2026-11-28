@@ -129,7 +129,7 @@ local function mount(g)
 	do -- a soft fill light in front of the chest: the slate Warden read as a black shape in the dark cave (still 2026-11-28)
 		local h = d.height * s
 		local at = Instance.new("Attachment")
-		at.Name, at.Position = "CharFill", Vector3.new(0, h * 0.5 - ROOT_Y * s, -math.max(2, h * 0.45))
+		at.Name, at.Position = "CharFill", Vector3.new(0, h * 0.8 - ROOT_Y * s, -math.max(2.2, h * 0.55)) -- at face height (Gemini show1128e: Bolt and Maribel faces read muddy with it at the chest)
 		local l = Instance.new("PointLight")
 		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 236, 214), math.max(8, h * 1.6), BOSS[g.char] and 1.1 or 0.8, false -- 0.8: Tock read pitch black at the night campfire (show1128c)
 		l.Parent = at
