@@ -48,7 +48,7 @@ function M.start(E)
 		local ps = hud and hud:FindFirstChild("PerfectStrike")
 		bar.Position = S(640, 70) -- directive v10 re-run: the strike dial now hangs on the knot in the world with no title bar, so the boss bar keeps its place (Gemini: "kicked out of top-centre")
 	end)
-	local jump = text(gui, "JUMP!", S(420, 110), S(640, 300), Vector2.new(0.5, 0.5), PINK, 700, false)
+	local jump = text(gui, "JUMP!", S(420, 100), S(640, 238), Vector2.new(0.5, 0.5), PINK, 700, false) -- tour1128a 296 s: at 300 STEP ASIDE! sat on the KNOT CRACKED notice (the boss-fight toast lane, 0.6)
 	jump.Visible, jump.Font = false, Enum.Font.FredokaOne
 	new("UIStroke", jump, { Color = INK, Thickness = 4 })
 
