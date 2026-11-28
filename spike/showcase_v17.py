@@ -42,8 +42,8 @@ def face(target_expr, back=7, up=0):  # caves (first person): stand the player i
 
 
 def rig_front(n, back=7, up=1.5):  # in front of a rig, not merely near it: the side its face looks to
-    S(P + "local m=workspace:FindFirstChild('CharRigsVis') and workspace.CharRigsVis:FindFirstChild('" + n + "') if not m then return 1 end local cf=m:GetPivot() "
-          "local pos=cf.Position+cf.LookVector*" + str(back) + " h.AssemblyLinearVelocity=Vector3.zero h.CFrame=CFrame.lookAt(pos+Vector3.new(0,3,0),Vector3.new(cf.X,pos.Y+3,cf.Z)) return 1")
+    C("local h=game.Players.LocalPlayer.Character.HumanoidRootPart local m=workspace:FindFirstChild('CharRigsVis') and workspace.CharRigsVis:FindFirstChild('" + n + "') if not m then return 1 end local cf=m:GetPivot() "
+      "local pos=cf.Position+cf.LookVector*" + str(back) + " h.AssemblyLinearVelocity=Vector3.zero h.CFrame=CFrame.lookAt(pos+Vector3.new(0,3,0),Vector3.new(cf.X,pos.Y+3,cf.Z)) return 1")  # the rigs live only on the client
     time.sleep(0.6)
     C("local m=workspace.CharRigsVis:FindFirstChild('" + n + "') local cam=workspace.CurrentCamera if m then cam.CFrame=CFrame.lookAt(cam.CFrame.Position,m:GetPivot().Position+Vector3.new(0," + str(up) + ",0)) end return 1")
 
@@ -68,7 +68,7 @@ time.sleep(16)
 mark("town: Bolt the smith (v17 voxel rig)"); print(rig_cam("Bolt", 5)); time.sleep(2); snap(); time.sleep(1)
 mark("town: Maribel at the hatchery"); print(rig_cam("Maribel", 5)); time.sleep(2); snap(); time.sleep(1)
 mark("town: Juniper and Tock roasting at the campfire"); print(rig_cam("Tock", 5, 1.6, -0.6)); time.sleep(2); snap(); time.sleep(1)
-mark("town: Pip the scout"); print(rig_cam("Pip", 4)); time.sleep(2); snap(); time.sleep(1)
+mark("town: Pip the scout"); print(rig_cam("Pip", 4, 1.8, -0.6)); time.sleep(2); snap(); time.sleep(1)
 mark("the signpost: Guide me opens the station picker")
 trigger("Station", "'guide'"); time.sleep(2); snap()
 C("local p=game.Players.LocalPlayer p:SetAttribute('DevGuide',nil) p:SetAttribute('DevGuide','forge') return 1"); time.sleep(0.5)
