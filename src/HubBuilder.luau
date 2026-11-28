@@ -213,8 +213,8 @@ local function rootSweep(g, tubes, step)
 			dir = dir.Magnitude > 0.1 and dir.Unit or Vector3.xAxis
 			for k = -1, 1 do
 				local d = (CFrame.Angles(0, k * 0.7, 0) * CFrame.new(dir * 1)).Position.Unit
-				local a, b = p3 + Vector3.new(0, 0.6, 0), p3 + d * (r1 * 2.6) + Vector3.new(0, -0.4, 0)
-				skin(vox(g, "RootSplay", Vector3.new(r1 * 1.2, r1 * 0.9, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), AVG.bark), "bark", 8, { N.Top, N.Left, N.Right })
+				local a, b = p3 + Vector3.new(0, 0.6, 0), p3 + d * (r1 * 1.6) + Vector3.new(0, -0.4, 0) -- 1.6 (was 2.6): the west wall root's splays reached into the town camera's bottom left at the Geode Refinery (tour 1127n 0:37)
+				skin(vox(g, "RootSplay", Vector3.new(r1 * 1.0, r1 * 0.7, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), AVG.bark), "bark", 8, { N.Top, N.Left, N.Right })
 			end
 		end
 	end
