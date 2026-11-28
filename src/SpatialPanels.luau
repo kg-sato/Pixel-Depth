@@ -103,7 +103,7 @@ function M.start(E)
 	local function readable(f) -- tour 1127n 1:31 / 2:01: the Codex tags and the Forge legend shrank to 6-7 px on the panel; scaled text keeps 12 px (11 for the small tags)
 		for _, d in f:GetDescendants() do
 			if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.TextScaled then
-				local min = d.AbsoluteSize.Y < 18 and 11 or 12
+				local min = d.AbsoluteSize.Y < 18 and 12 or 13 -- the panel draws the canvas at FILL (88%): 13 / 12 land near 12 / 11 on screen
 				local c = d:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
 				if c.MinTextSize < min then c.MinTextSize = min end
 				if c.MaxTextSize < c.MinTextSize then c.MaxTextSize = c.MinTextSize end

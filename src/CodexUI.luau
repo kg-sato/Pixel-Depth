@@ -230,7 +230,7 @@ function M.start(E)
 			c.name.TextColor3 = got and WHITE or Color3.fromRGB(150, 136, 192) -- v16.1: the ??? brighter too
 			c.got = got
 		end
-		local px = math.clamp(math.floor((cells[1] and cells[1].f.AbsoluteSize.Y or 90) * 0.125), 11, 17) -- v16.1 (audit 4:21): was 0.105 and 9 px, micro-text
+		local px = math.clamp(math.floor((cells[1] and cells[1].f.AbsoluteSize.Y or 90) * 0.125), 13, 17) -- v16.1 (audit 4:21): was 0.105 and 9 px, micro-text; 13 since tour 1127n (the 3D panel draws the canvas at 88%, so 11 read as 9-10)
 		for _, c in cells do c.name.TextSize = px end
 		local per = { all = { 0, 0 }, ore = { 0, 0 }, pet = { 0, 0 } }
 		for _, c in cells do
