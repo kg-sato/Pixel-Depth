@@ -7,11 +7,11 @@ S1 = lambda code: (N.lua(code, "Server").splitlines() or ["?"])[-1]
 C1 = lambda code: (N.lua(code, "Client").splitlines() or ["?"])[-1]
 N.play(True); time.sleep(6)
 N.key("Q"); time.sleep(30)
-pick = S1("""local deps=workspace.Caves.Deposits:GetChildren() local best
-for _,a in deps do if a:GetAttribute('Ore')>=3 and a:GetAttribute('OreName')~='Root Knot' and a:GetAttribute('OreName')~='Kiln Vent' and a.PrimaryPart and a.PrimaryPart.Transparency<1 then for _,b in deps do
+pick = S1("""local deps=workspace.Caves.Deposits:GetChildren() local best local hp=game.Players:GetPlayers()[1].Character.HumanoidRootPart.Position -- 2026-11-28: only deposits near the camp; a far layer-2 pick had no floor built under it yet and the player fell and woke at camp
+for _,a in deps do if a:GetAttribute('Ore')>=3 and (a:GetPivot().Position-hp).Magnitude<450 and a:GetAttribute('OreName')~='Root Knot' and a:GetAttribute('OreName')~='Kiln Vent' and a.PrimaryPart and a.PrimaryPart.Transparency<1 then for _,b in deps do
  if b~=a and b:GetAttribute('Layer')==a:GetAttribute('Layer') and b:GetAttribute('Ore')==a:GetAttribute('Ore') and (a:GetPivot().Position-b:GetPivot().Position).Magnitude<=16 then best=a break end end end if best then break end end
 if not best then -- 2026-11-21: some hours' seeds have no same-ore pair within 16 studs: bring one rare deposit's twin beside it
- for _,a in deps do if not best and a:GetAttribute('Ore')>=3 and a:GetAttribute('OreName')~='Root Knot' and a:GetAttribute('OreName')~='Kiln Vent' and a.PrimaryPart and a.PrimaryPart.Transparency<1 then for _,b in deps do
+ for _,a in deps do if not best and a:GetAttribute('Ore')>=3 and (a:GetPivot().Position-hp).Magnitude<450 and a:GetAttribute('OreName')~='Root Knot' and a:GetAttribute('OreName')~='Kiln Vent' and a.PrimaryPart and a.PrimaryPart.Transparency<1 then for _,b in deps do
   if not best and b~=a and b:GetAttribute('Layer')==a:GetAttribute('Layer') and b:GetAttribute('OreName')==a:GetAttribute('OreName') and b.PrimaryPart then b:PivotTo(a:GetPivot()*CFrame.new(7,0,0)) best=a end end end end
 end
 if not best then return 'none' end
@@ -20,6 +20,7 @@ local at=c.Position+Vector3.new(0,3,0) local op=OverlapParams.new() op.FilterTyp
 p:SetAttribute('FastCine',true) p:SetAttribute('DevEquip',require(game.ReplicatedStorage.Shared.Config).minTier(best:GetAttribute('Layer'),best:GetAttribute('Ore'))) -- 2026-11-27: deposits now need the pickaxe tier their hardness asks for (FastCine: no forge scene, which put the player back where it began)
 p.Character.HumanoidRootPart.CFrame=CFrame.lookAt(at,Vector3.new(c.Position.X,at.Y,c.Position.Z)) best:SetAttribute('VeinTest',true) return best:GetFullName()""")
 print("deposit:", pick)
+time.sleep(1.5)  # 2026-11-28: let the teleport replicate and DevEquip land before the prompt (it fired too soon: no rush)
 print(C1("""local p=game.Players.LocalPlayer local R=game.ReplicatedStorage.Remotes local got={} local seq
 R.Fx.OnClientEvent:Connect(function(k,a,b,c,d) if k=='mgStart' and b=='rush' then seq=d end if k=='veinChain' then got.n=#a got.ore=b end end)
 local dep for _,d in workspace.Caves.Deposits:GetChildren() do if d:GetAttribute('VeinTest') then dep=d end end
