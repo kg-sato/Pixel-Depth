@@ -220,6 +220,15 @@ function M.start()
 					if g.eyeLight then g.eyeLight.Brightness += ((fight and 2.2 or 0.4) - g.eyeLight.Brightness) * math.min(1, dt * 3) end
 					PV.animate(rig, now, dt, false)
 					if r then turnHead(g, r, dt) end
+					if r and r.piv.Lid then -- the Kiln Golem's chimney lid tips open when the fight wakes it
+						g.lid = (g.lid or 0) + ((fight and 0.55 or 0) - (g.lid or 0)) * math.min(1, dt * 2)
+						if g.lid > 0.003 then
+							local root = rig.PrimaryPart.CFrame
+							local P = (root * CFrame.new(0, -ROOT_Y * g.s, 0) * CFrame.new(r.piv.Lid * g.s)).Position
+							local turn = CFrame.new(P) * CFrame.fromAxisAngle(root.RightVector, g.lid) * CFrame.new(-P)
+							for _, pc in r.pieces do if pc.part == "Lid" then pc.p.CFrame = turn * pc.p.CFrame end end
+						end
+					end
 					if g.eyes and g.eyeHost then
 						for i, e in g.eyes do
 							if g.eyeOff[i] then e.CFrame = g.eyeHost.CFrame * g.eyeOff[i] end
