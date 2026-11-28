@@ -478,7 +478,7 @@ function M.build(parent, origin, seed, opt)
 	-- STRATA (directive v14, Recipe B): tilted, domain-warped rock beds 8 studs thick sweep across the walls instead of a random
 	-- colour per block; band 4 is a hard limestone bed that juts out one voxel where it meets open air high on a wall
 	local function strata(lx, ly, lz)
-		return math.floor((ly + 0.3 * lx + 0.22 * lz + 7 * math.noise(lx / 56, lz / 56, wob * 0.5 + 0.3)) / 12) % 5 -- 12-stud beds dipping on both axes, about 20 degrees (Gemini v14p2_r3: horizontal stripes, checkerboard)
+		return math.floor((ly + 0.14 * lx - 0.09 * lz + 4 * math.noise(lx / 72, lz / 72, wob * 0.5 + 0.3)) / 10) % 4 -- 2026-11-28 (play1128c: the 20-degree beds stepped into a light/dark checkerboard): 10-stud beds dipping about 8 degrees, four close tones
 	end
 	do
 		local add = {}
@@ -491,7 +491,7 @@ function M.build(parent, origin, seed, opt)
 						for _, dd in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 							local wx, wz = x + dd[1], z + dd[2]
 							if get(wx, y, wz) == 0 and get(x - dd[1], y, z - dd[2]) == 1 and get(x - 2 * dd[1], y, z - 2 * dd[2]) == 1
-								and strata((wx - CX + 0.5) * V, (y - CY + 0.5) * V, (wz - CZ + 0.5) * V) == 4 then
+								and strata((wx - CX + 0.5) * V, (y - CY + 0.5) * V, (wz - CZ + 0.5) * V) == 3 then
 								table.insert(add, { x, y, z })
 								break
 							end
@@ -715,7 +715,7 @@ function M.build(parent, origin, seed, opt)
 		or L == 2 and { Color3.fromRGB(62, 30, 22), Color3.fromRGB(104, 54, 42), Color3.fromRGB(140, 80, 62), Color3.fromRGB(170, 108, 82) } -- the damp foot of the walls darker (Gemini l2r1) -- layer 2: fired clay, darker low, sun-baked high
 		or { Color3.fromRGB(38, 23, 56), Color3.fromRGB(52, 32, 72), Color3.fromRGB(71, 46, 94), Color3.fromRGB(96, 70, 124) } -- deep plum-slate to mauve-indigo (Orchestrator round 3: #261738 / #342048 / #472E5E; the old amethyst read brown under the torch)
 	local ACCENT = ({ Color3.fromRGB(132, 74, 124), Color3.fromRGB(176, 92, 48), Color3.fromRGB(150, 176, 236), Color3.fromRGB(170, 54, 30) })[L] -- iron stain in the upper layers, frost in Glitterhall, ember in Muspell (Gemini v14p2_r2: no terracotta in the blue layer)
-	local STRATA = { WALL[1], WALL[2]:Lerp(Color3.fromRGB(64, 72, 132), L == 4 and 0 or 0.22), WALL[3]:Lerp(ACCENT, 0.38), WALL[2]:Lerp(WALL[3], 0.5), WALL[4]:Lerp(Color3.fromRGB(236, 222, 236), 0.22) } -- dark shale, a cool bed, an iron-stained bed, mid, and the pale hard limestone (directive v14: the bands must read under the torch)
+	local STRATA = { WALL[1]:Lerp(WALL[2], 0.55), WALL[2]:Lerp(Color3.fromRGB(64, 72, 132), L == 4 and 0 or 0.12), WALL[2]:Lerp(WALL[3], 0.5):Lerp(ACCENT, 0.2), WALL[2]:Lerp(WALL[3], 0.75) } -- 2026-11-28: four neighbouring tones in sequence, each bed one flat colour (the pale limestone bed beside dark shale read as checkerboard static) -- dark shale, a cool bed, an iron-stained bed, mid, and the pale hard limestone (directive v14: the bands must read under the torch)
 	local function colorOf(k)
 		if k == 99 then return ({ Color3.fromRGB(45, 26, 56), Color3.fromRGB(60, 34, 26), Color3.fromRGB(224, 242, 254), Color3.fromRGB(24, 18, 22) })[L] end -- the pool's shore: wet mud, wet clay, frost (Gemini l3r1), cooled obsidian
 		if k == 9 then return PAL.bark end

@@ -398,9 +398,10 @@ function Cave.build(parent, origin, seed)
 			local base = CFrame.new(W(i, j, 0)) * CFrame.Angles(0, turn, 0)
 			local S = 1.45
 			for _, s in { -1, 1 } do
-				part("Camp", "TentSide", Vector3.new(7, 0.6, 5.6) * S, base * CFrame.new(s * 1.7 * S, 2.5 * S, 0) * CFrame.Angles(0, 0, -s * 0.9), col) -- -s: the panels lean in to a ridge (s made a V, Orchestrator 2026-11-23)
+				local side = part("Camp", "TentSide", Vector3.new(7, 0.6, 5.6) * S, base * CFrame.new(s * 1.7 * S, 2.5 * S, 0) * CFrame.Angles(0, 0, -s * 0.9), col) -- -s: the panels lean in to a ridge (s made a V, Orchestrator 2026-11-23)
+				side.Material, side.Color = Enum.Material.Fabric, col:Lerp(Color3.fromRGB(40, 26, 52), 0.4) -- 2026-11-28 (show1128f): in the Root Warden's view the pastel plastic panels burned into white diagonal beams
 				for _, z in { -1.4, 1.4 } do -- two narrow stripes a panel: the reference camp's tents are candy-striped canvas (CMP-01); three wide ones turned the tent cream
-					part("Camp", "TentStripe", Vector3.new(7.12, 0.72, 0.8) * S, base * CFrame.new(s * 1.7 * S, 2.5 * S, z * S) * CFrame.Angles(0, 0, -s * 0.9), PAL.cream, DECO)
+					part("Camp", "TentStripe", Vector3.new(7.12, 0.72, 0.8) * S, base * CFrame.new(s * 1.7 * S, 2.5 * S, z * S) * CFrame.Angles(0, 0, -s * 0.9), PAL.cream:Lerp(Color3.fromRGB(60, 40, 56), 0.45), DECO).Material = Enum.Material.Fabric -- 2026-11-28: the cream plastic stripes were the Warden view's white diagonal beams
 				end
 			end
 			part("Camp", "TentBack", Vector3.new(2.4, 3.6, 0.4) * S, base * CFrame.new(0, 1.8 * S, -2.7 * S), col:Lerp(Color3.new(0, 0, 0), 0.25)) -- narrow: a wide back stuck out of the A-frame's slopes
@@ -563,7 +564,7 @@ function Cave.build(parent, origin, seed)
 		local fill = part("Camp", "WarmFill", Vector3.new(1, 1, 1), W(0, 0, 22), PAL.warm, { Transparency = 1, CanCollide = false, CanQuery = false })
 		glow(fill, Color3.fromRGB(255, 200, 150), 70, 0.5)
 		for _, at in { { -5, 5 }, { 5, 6 }, { -6.5, -1.5 } } do -- a lantern glow by each tent
-			lantern("Camp", "TentLamp", W(at[1], at[2], 1.2) + Vector3.new(2.5, 0, 2.5), PAL.warm, 24, 0.9, 0.3) -- on the ground by the tent: at 0.6 the tent and chest beside it burned out yellow
+			lantern("Camp", "TentLamp", W(at[1], at[2], 1.2) + Vector3.new(2.5, 0, 2.5), PAL.warm, 24, 0.9, 0.12) -- on the ground by the tent: at 0.6 the tent and chest beside it burned out yellow; 0.12 since 2026-11-28 (show1128f: 2 studs off, the panels still burned into white beams in the Warden's view)
 		end
 		return exits
 	end

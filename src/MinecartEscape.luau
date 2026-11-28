@@ -246,7 +246,14 @@ function M.play(opt)
 				sg.Parent = sign
 			end
 		end
-		K.fork = { at = at + 6, gold = gold }
+		K.fork = { at = at + 6, gold = gold, dark = {} }
+		for _, q in workspace:GetPartBoundsInRadius(post.Position + Vector3.new(0, 5, 0), 16) do -- 2026-11-28 (play1128c): a hanging lantern sat over the SAFE / RISKY board: the near ones go dark until the fork is passed
+			if q.Material == Enum.Material.Neon and q.Color == Color3.fromRGB(255, 200, 124) and q:FindFirstChildOfClass("BoxHandleAdornment") then
+				q.Transparency = 1
+				for _, a in q:GetChildren() do if a:IsA("BoxHandleAdornment") then a.Visible = false end end
+				table.insert(K.fork.dark, q)
+			end
+		end
 	end
 	K.dbg = plr:GetAttribute("DevCrew") -- a test asks for the run's state as the player attribute DevCrewState
 	if K.dbg and K.crew then plr:SetAttribute("DevCrewT0", K.crew.t0) end
@@ -1183,6 +1190,10 @@ function M.play(opt)
 					big.Text, big.TextTransparency, big.TextColor3 = "RISKY SIDE!  A GEM AT THE TOP", 0, Color3.fromRGB(255, 120, 190)
 					bigStroke.Transparency = 0
 					task.delay(1.1, function() big.TextTransparency = 1 bigStroke.Transparency = 1 big.TextColor3 = WHITE end)
+				end
+				for _, q in K.fork.dark or {} do
+					q.Transparency = 0
+					for _, a in q:GetChildren() do if a:IsA("BoxHandleAdornment") then a.Visible = true end end
 				end
 				K.fork = nil
 			end

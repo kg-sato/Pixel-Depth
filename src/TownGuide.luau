@@ -125,6 +125,8 @@ function M.start(E)
 		local col, row = (i - 1) % 3, (i - 1) // 3
 		local b = E.button(win, d[2], UDim2.fromScale(0.28, 0.27), UDim2.fromScale(0.05 + col * 0.31, 0.24 + row * 0.35), nil, ({ "mint", "butter", "pink", "lilac", "pink", "sky" })[i])
 		b.Name, b.ZIndex = "Guide" .. d[2], 6
+		for _, t in b:GetDescendants() do if t:IsA("TextLabel") or t:IsA("TextButton") then t:SetAttribute("IconPass", true) end end -- 2026-11-28 (show1128f): IconPass's star squeezed QUESTS into a smaller button than the five others
+		if b:IsA("TextButton") then b:SetAttribute("IconPass", true) end
 		b.Activated:Connect(function()
 			E.closePanel(win)
 			guide(d[1])

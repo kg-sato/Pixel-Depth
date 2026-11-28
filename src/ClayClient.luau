@@ -465,7 +465,7 @@ function M.start(E)
 	}
 	local line = 0
 	game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt)
-		if prompt:GetAttribute("Keeper") then
+		if prompt:GetAttribute("Keeper") and not (E.vmHook and E.vmHook.npcStageOn) then -- the Keeper talks on his own stage now (Shared.NpcStage)
 			line = line % #LINES + 1
 			sfx("pluck", 0.7)
 			toast(LINES[line], CREAM, false)

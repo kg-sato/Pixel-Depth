@@ -332,6 +332,8 @@ function M.start(E)
 		if v.Z < 0 then x, y = vp.X - x, vp.Y * 0.9 end -- behind you: point along the bottom edge
 		x = math.clamp(x, vp.X * 0.27, vp.X * 0.8) -- stay between the side columns
 		y = math.clamp(y - math.abs(math.sin(now * 3)) * vp.Y * 0.02, vp.Y * 0.28, vp.Y * 0.66) -- under the step card and the currency pills (0.24 touched the gem pill by a pixel), over the talisman
+		local sc = gui:FindFirstChild("StepCard") -- 2026-11-28 (play1128c): a MINE / RIDE sign beside the step card read as part of it; it drops below the card
+		if sc and sc.Visible and x > sc.AbsolutePosition.X - 60 then y = math.max(y, sc.AbsolutePosition.Y + sc.AbsoluteSize.Y + (gui.IgnoreGuiInset and 0 or game:GetService("GuiService"):GetGuiInset().Y) + 40) end
 		marker.Position = UDim2.fromOffset(x, y - (gui.IgnoreGuiInset and 0 or game:GetService("GuiService"):GetGuiInset().Y))
 		do -- held at the screen edge, the gold tip leaves the tag's foot and points the way (Gemini town_n2: a RIDE tag floating over empty grass)
 			local tx, ty = v.X, v.Y

@@ -9,7 +9,7 @@ import ctypes, json, os, pathlib, subprocess, sys, tempfile, time
 game = pathlib.Path(__file__).resolve().parent.parent
 root = game.parent.parent  # the Roblox workspace (tools/)
 out = game / "captures" / "night"; out.mkdir(parents=True, exist_ok=True)
-SSS = {"Shop", "Analytics", "Boss", "HubBuilder", "CaveBuilder", "ZFix", "Gloom", "Glossify", "CaveEvents", "ClayCaves", "SoulTree", "BoonShrine", "PingRelay", "Travel", "Retention", "CaveProps", "CaveV2", "GroundSnap", "CharRigLoader"}
+SSS = {"Shop", "Analytics", "Boss", "HubBuilder", "CaveBuilder", "ZFix", "Gloom", "Glossify", "CaveEvents", "ClayCaves", "SoulTree", "BoonShrine", "PingRelay", "Travel", "Retention", "CaveProps", "CaveV2", "GroundSnap", "CharRigLoader", "CaveKit"}
 SKIP = {"install_pickaxes"}
 
 
@@ -44,7 +44,20 @@ def _serial():
                 f.seek(0); msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
 
 
+TITLE = "workspace:SetAttribute('DevSkipTitleMenu', %s) return 1"
+
+
 def run(tool, args=None, shot=None, file=None, timeout=None):
+    """2026-11-28: Play started through here skips the title menu (Shared.TitleMenu reads workspace.DevSkipTitleMenu, in Studio only)
+    unless NIGHT_TITLE=1 (loop_rec5.py, title_menu_test.py); stopping clears the flag again so a saved place never carries it."""
+    start = tool == "start_stop_play" and isinstance(args, dict) and args.get("is_start")
+    if start and not os.environ.get("NIGHT_TITLE"): lua(TITLE % "true", "Edit")
+    r = _run_locked(tool, args, shot, file, timeout)
+    if tool == "start_stop_play" and isinstance(args, dict) and args.get("is_start") is False: lua(TITLE % "nil", "Edit")
+    return r
+
+
+def _run_locked(tool, args=None, shot=None, file=None, timeout=None):
     if os.environ.get("NIGHT_SERIAL"):
         with _serial():
             return _run(tool, args, shot, file, timeout)

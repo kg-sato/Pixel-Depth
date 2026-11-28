@@ -35,7 +35,7 @@ for _, seg in GS.ropes(caves) do
 	end
 end
 local parts, pebble, slabs, geo = 0, 0, 0, 0
-local GEO = { Walls = true, Floor = true, Ramps = true, Decor = true, Deposits = true, Clay = true, Landmark = true, Lights = true, Moss = true, RimGuides = true, V2Water = true } -- the cave budget's own count (spike/cv2_count.luau: L1 + L2 + the Clay hall)
+local GEO = { Walls = true, Floor = true, Ramps = true, Decor = true, Deposits = true, Clay = true, Landmark = true, Lights = true, Moss = true, RimGuides = true, V2Water = true, Kit = true } -- the cave budget's own count (spike/cv2_count.luau: L1 + L2 + the Clay hall)
 for _, p in caves:GetDescendants() do
 	if p:IsA("BasePart") then
 		parts += 1

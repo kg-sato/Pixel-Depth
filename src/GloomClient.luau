@@ -307,6 +307,13 @@ function M.start(E)
 				local bu = bubbles[name]
 				if bu and bu.head.Parent and h then
 					local near = (bu.head.Position - h.Position).Magnitude < (name == "Wick" and 18 or 12) and plr:GetAttribute("InCave") and not (E.vmHook and (E.vmHook.modalOpen or E.vmHook.homeHolding)) -- v15: quiet under a panel; v16.1 (audit 6:38): and while HOME charges
+					if near then -- 2026-11-28 (show1128f): a bubble high in the frame sat on the SPORE STORM timer: it moves beside the head, else it waits
+						local cam = workspace.CurrentCamera
+						local band = cam.ViewportSize.Y * 0.24
+						local hi = cam:WorldToViewportPoint(bu.head.Position + Vector3.new(0, 4.4, 0)).Y < band
+						bu.bb.StudsOffset = hi and Vector3.new(3.6, 0.6, 0) or Vector3.new(0, 3.6, 0)
+						if (hi and cam:WorldToViewportPoint(bu.head.Position + Vector3.new(0, 1.2, 0)).Y < band) or (E.vmHook and E.vmHook.npcStage) then near = false end
+					end
 					if near and not bu.bb.Enabled then bu.bb.Enabled = true end
 					if not near then bu.bb.Enabled = false end
 					if near and os.clock() > bu.next then

@@ -131,7 +131,7 @@ local function mount(g)
 		local at = Instance.new("Attachment")
 		at.Name, at.Position = "CharFill", Vector3.new(0, h * 0.8 - ROOT_Y * s, -math.max(2.2, h * 0.55)) -- at face height (Gemini show1128e: Bolt and Maribel faces read muddy with it at the chest)
 		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 236, 214), math.max(8, h * 1.6), BOSS[g.char] and 1.1 or 0.8, false -- 0.8: Tock read pitch black at the night campfire (show1128c)
+		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 236, 214), BOSS[g.char] and math.max(8, h * 0.9) or math.max(8, h * 1.6), BOSS[g.char] and 1.1 or 0.8, false -- 0.8: Tock read pitch black at the night campfire (show1128c)
 		l.Parent = at
 		at.Parent = rig.PrimaryPart
 	end
@@ -155,6 +155,24 @@ local function mount(g)
 	g.rig, g.s, g.anchor, g.rel, g.yaw = rig, s, anchor, anchor.CFrame:ToObjectSpace(ground), 0
 	local r = PV.rigs[rig]
 	g.head = r and r.par and headSet(r) or {}
+	g.sets = { armR = {}, armL = {}, tail = {} } -- 2026-11-28 emotions: the arm on the rig's +X side is its right (rigs look -Z)
+	if r and r.par then
+		for part in r.par do
+			local a = part
+			while a do
+				if a == "Tail1" then g.sets.tail[part] = true break end
+				if a == "ArmL1" or a == "ArmR1" then
+					local pv = r.piv[a]
+					g.sets[(pv and pv.X > 0) and "armR" or "armL"][part] = true
+					break
+				end
+				a = r.par[a]
+			end
+		end
+	end
+	local fa = rig.PrimaryPart and rig.PrimaryPart:FindFirstChild("CharFill")
+	g.fill = fa and fa:FindFirstChildOfClass("PointLight")
+	g.fillC = g.fill and g.fill.Color
 	if g.eyes and r then
 		for _, pc in r.pieces do if pc.part == "Head" then g.eyeHost = pc.p break end end
 		g.eyeOff = {}
@@ -168,7 +186,10 @@ local function turnHead(g, r, dt) -- the head turns to a player close by (bosses
 	local root = g.rig.PrimaryPart.CFrame
 	local want = 0
 	local reach = (BOSS[g.char] and 46 or 20) * math.max(g.s, 0.6)
-	if hrp and (not BOSS[g.char] or Players.LocalPlayer:GetAttribute("BossFight")) then
+	if g.lookAt then
+		local rel = root:PointToObjectSpace(g.lookAt)
+		want = math.clamp(math.atan2(-rel.X, -rel.Z), -0.9, 0.9)
+	elseif hrp and (not BOSS[g.char] or Players.LocalPlayer:GetAttribute("BossFight")) then
 		local rel = root:PointToObjectSpace(hrp.Position)
 		if rel.Magnitude < reach then want = math.clamp(math.atan2(-rel.X, -rel.Z), -0.9, 0.9) end
 	end
@@ -220,6 +241,7 @@ function M.start()
 					if g.eyeLight then g.eyeLight.Brightness += ((fight and 2.2 or 0.4) - g.eyeLight.Brightness) * math.min(1, dt * 3) end
 					PV.animate(rig, now, dt, false)
 					if r then turnHead(g, r, dt) end
+					if r and g.emo then M.emote(g, r, now) end
 					if r and r.piv.Lid then -- the Kiln Golem's chimney lid tips open when the fight wakes it
 						g.lid = (g.lid or 0) + ((fight and 0.55 or 0) - (g.lid or 0)) * math.min(1, dt * 2)
 						if g.lid > 0.003 then
@@ -281,6 +303,182 @@ function M.make(char, height)
 	return rig
 end
 function M.animate(m, now, dt, moving) PV.animate(m, now, dt, moving) end
+
+-- EMOTIONS (2026-11-28, vault Briefs/3D Visual Novel Dialogue and Emotions): M.setEmotion(char, name, duration, back) poses a mounted
+-- NPC's bones over its idle motion, tints its face fill light and pops voxel comic cues (sparkles, a gold starburst, speed lines,
+-- "!", a sweat drop, a blush swirl, "..." then "?"). duration: seconds, then it goes back to `back` (or neutral). Each pose is
+-- { pitch, yaw, roll, lift } in degrees and studs, in the rig's own axes (it looks -Z): pitch + leans back / tips up, an arm's
+-- roll + raises it outward. GuiService.ReducedMotionEnabled keeps the poses and drops the hops and shivers.
+M.CHAR = CHAR
+local calm = false
+pcall(function() calm = game:GetService("GuiService").ReducedMotionEnabled end)
+local function hop(t, f, a) return calm and 0 or math.abs(math.sin(t * f)) * a end
+local POSE = {
+	neutral = function() return {} end,
+	happy = function(t) return { body = { 0, 0, 0, t < 1.4 and hop(t, 7, 0.15) or 0 }, head = { 0, 0, 10 }, armL = { 10, 0, 22 }, armR = { 10, 0, 22 }, tail = { 0, calm and 0 or math.sin(t * 14) * 25, 0 } } end,
+	proud = function(t) return { body = { 2, 0, 0, 0.2 }, head = { 3, 0, 0 }, armR = { 70 + (calm and 0 or math.sin(t * 8) * 8), 0, 8 }, armL = { 0, 0, 6 }, tail = { 0, 10, 0 } } end,
+	excited = function(t) local s = calm and 0 or math.sin(t * 14) * 25 return { body = { 0, 0, 0, t < 1.2 and hop(t, 11, 0.3) or 0 }, head = { 6, 0, 0 }, armL = { 35 + s, 0, 15 }, armR = { 35 - s, 0, 15 }, tail = { 0, calm and 0 or math.sin(t * 24) * 35, 0 } } end,
+	surprised = function(t) return { body = { 10, 0, 0, (not calm and t < 0.3) and math.sin(t / 0.3 * math.pi) * 0.25 or 0 }, head = { 6, 0, 0 }, armL = { 15, 0, 25 }, armR = { 15, 0, 25 } } end,
+	worried = function(t) return { body = { -6, 0, calm and 0 or math.sin(t * 37.7) * 1.2, 0 }, head = { -6, 0, 0 }, armL = { 25, 0, -10 }, armR = { 25, 0, -10 }, tail = { 0, -8, 0 } } end,
+	shy = function() return { body = { 0, 18, 0, 0 }, head = { -10, 0, 6 }, armL = { 30, 0, -18 }, armR = { 30, 0, -18 } } end,
+	thinking = function(t) return { body = { 0, 0, calm and 0 or math.sin(t * 1.5) * 3, 0 }, head = { 0, 0, 14 }, armR = { 75, 0, -12 } } end,
+}
+M.EMOTIONS = { "neutral", "happy", "proud", "excited", "surprised", "worried", "shy", "thinking" }
+local TINT = { happy = Color3.fromRGB(255, 214, 150), proud = Color3.fromRGB(255, 220, 140), excited = Color3.fromRGB(255, 226, 170), worried = Color3.fromRGB(190, 170, 255), shy = Color3.fromRGB(255, 180, 205), thinking = Color3.fromRGB(255, 232, 196), surprised = Color3.fromRGB(255, 250, 236) }
+local CUE = { happy = { Color3.fromRGB(255, 170, 210), Color3.fromRGB(255, 232, 140), Color3.fromRGB(150, 240, 200) }, gold = Color3.fromRGB(255, 206, 84), teal = Color3.fromRGB(110, 220, 230), pink = Color3.fromRGB(255, 140, 186), white = Color3.fromRGB(245, 240, 255) }
+local QMARK = { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 2, 1 }, { 1, 2 }, { 2, 2 }, { 1, 4 } } -- a pixel "?" (column, row from the top)
+
+local function cube(g, size, color)
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.Color, p.Material = "EmoCue", Vector3.new(size, size, size), color, Enum.Material.Neon
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Parent = g.rig
+	table.insert(g.cues, p)
+	return p
+end
+local function clearCues(g)
+	for _, p in g.cues or {} do p:Destroy() end
+	g.cues = {}
+end
+
+local function find(char)
+	local best, bd
+	local cam = workspace.CurrentCamera.CFrame.Position
+	for _, g in groups do
+		if g.char == char and g.rig and g.rig.PrimaryPart then
+			local d = (g.rig.PrimaryPart.Position - cam).Magnitude
+			if not bd or d < bd then best, bd = g, d end
+		end
+	end
+	return best
+end
+M.find = find
+function M.list()
+	local out = {}
+	for _, g in groups do if g.rig and not BOSS[g.char] then table.insert(out, g) end end
+	return out
+end
+function M.setLook(char, pos)
+	local g = find(char)
+	if g then g.lookAt = pos end
+end
+function M.setEmotion(char, name, dur, back)
+	local g = type(char) == "table" and char or find(char)
+	if not g or not g.rig then return end
+	clearCues(g)
+	if not name or name == "neutral" or not POSE[name] then
+		g.emo = nil
+		if g.fill and g.fillC then g.fill.Color = g.fillC end
+		return
+	end
+	g.emo = { name = name, t0 = os.clock(), dur = dur, back = back }
+	if g.fill then g.fill.Color = TINT[name] or g.fillC end
+end
+
+function M.emote(g, r, now)
+	local e = g.emo
+	local t = now - e.t0
+	if e.dur and t > e.dur then M.setEmotion(g, e.back) return end
+	local w = 1 - (1 - math.clamp(t / 0.25, 0, 1)) ^ 3
+	if e.dur then w *= math.clamp((e.dur - t) / 0.3, 0, 1) end
+	local q = POSE[e.name](t)
+	local root = g.rig.PrimaryPart.CFrame
+	local rot = root - root.Position
+	local s = g.s
+	local feet = root * CFrame.new(0, -ROOT_Y * s, 0)
+	local function about(bone, a)
+		local pv = r.piv[bone]
+		if not pv or not a then return CFrame.identity end
+		local P = (feet * CFrame.new(pv * s)).Position
+		return CFrame.new(P) * rot * CFrame.Angles(math.rad(a[1] or 0) * w, math.rad(a[2] or 0) * w, math.rad(a[3] or 0) * w) * rot:Inverse() * CFrame.new(-P)
+	end
+	local B = q.body or {}
+	local Tb = CFrame.new(root.UpVector * (B[4] or 0) * s * w) * about("Body", B)
+	local Th = about("Head", q.head)
+	local function arm(a, side) return a and { a[1], a[2], (a[3] or 0) * side } end
+	local armR, armL = "ArmR1", "ArmL1"
+	if r.piv.ArmR1 and r.piv.ArmR1.X < 0 then armR, armL = "ArmL1", "ArmR1" end
+	local Tr, Tl, Tt = about(armR, arm(q.armR, 1)), about(armL, arm(q.armL, -1)), about("Tail1", q.tail)
+	for _, pc in r.pieces do
+		local T = Tb
+		if g.head[pc.part] then T = Tb * Th
+		elseif g.sets.armR[pc.part] then T = Tb * Tr
+		elseif g.sets.armL[pc.part] then T = Tb * Tl
+		elseif g.sets.tail[pc.part] then T = Tb * Tt end
+		pc.p.CFrame = T * pc.p.CFrame
+	end
+	-- the comic cues, built on the first frame and moved every frame (head top in the rig's axes)
+	local k = math.clamp(s, 0.7, 1.4)
+	local R, U = root.RightVector, root.UpVector
+	local top = feet.Position + U * (CHAR[g.char].height * s + 0.15 * k) - R * (0.9 * k) -- beside the head on its left: the stage camera keeps that side of the frame open
+	g.cues = g.cues or {}
+	local n = e.name
+	if #g.cues == 0 then
+		if n == "happy" then for i = 1, 3 do cube(g, 0.24 * k, CUE.happy[i]) end
+		elseif n == "proud" then for _ = 1, 6 do cube(g, 0.16 * k, CUE.gold) end
+		elseif n == "excited" then for _ = 1, 4 do cube(g, 0.14 * k, CUE.white) end
+		elseif n == "surprised" then for _ = 1, 4 do cube(g, 0.24 * k, CUE.gold) end
+		elseif n == "worried" then cube(g, 0.3 * k, CUE.teal) cube(g, 0.17 * k, CUE.teal)
+		elseif n == "shy" then for _ = 1, 3 do cube(g, 0.2 * k, CUE.pink) end
+		elseif n == "thinking" then for _ = 1, #QMARK do cube(g, 0.2 * k, CUE.white) end end
+	end
+	local c = g.cues
+	if n == "happy" then -- three pastel sparkles rise off the shoulders, again and again
+		for i, p in c do
+			local u = ((t + i * 0.4) % 1.2) / 1.2
+			p.CFrame = CFrame.new(top + R * ((i - 2) * 0.9 * k) - U * (0.8 * k) + U * (u * 1.4 * k)) * CFrame.Angles(0.8, t * 3 + i, 0.8)
+			p.Transparency = u
+		end
+	elseif n == "proud" then -- one gold starburst over the head
+		local u = math.clamp(t / 0.55, 0, 1)
+		for i, p in c do
+			local a = i / 6 * math.pi * 2
+			p.Size = Vector3.new(0.12 * k, 0.12 * k, (0.3 + u * 0.6) * k)
+			p.CFrame = CFrame.lookAt(top + U * 0.3 * k, top + U * 0.3 * k + R * math.cos(a) + U * math.sin(a)) * CFrame.new(0, 0, -(0.4 + u * 0.8) * k)
+			p.Transparency = u
+		end
+	elseif n == "excited" then -- speed lines off both sides
+		for i, p in c do
+			local u = ((t * 2 + i * 0.25) % 1)
+			local side = i % 2 == 0 and 1 or -1
+			p.Size = Vector3.new(0.7 * k, 0.08 * k, 0.08 * k)
+			p.CFrame = CFrame.new(top - U * (1.2 + (i % 3) * 0.5) * k + R * side * (1.4 + u * 1.2) * k) * rot
+			p.Transparency = u
+		end
+	elseif n == "surprised" then -- a voxel "!" pops over the head for half a second
+		local sc = math.clamp(t / 0.12, 0, 1) * (t < 0.6 and 1 or 0)
+		for i, p in c do
+			local row = i == 4 and 4 or i - 1
+			p.CFrame = CFrame.new(top + U * ((1.2 - row * 0.26) * k)) * rot
+			p.Transparency = 1 - sc
+		end
+	elseif n == "worried" then -- a teal sweat drop slides down beside the brow
+		local u = (t % 0.9) / 0.9
+		local at = top - U * ((0.6 + u * 0.7) * k) + R * (0.75 * k)
+		c[1].CFrame, c[2].CFrame = CFrame.new(at) * rot, CFrame.new(at + U * 0.22 * k) * rot * CFrame.Angles(0, 0, math.pi / 4)
+		c[1].Transparency, c[2].Transparency = u * 0.8, u * 0.8
+	elseif n == "shy" then -- a pink swirl round the face
+		for i, p in c do
+			local a = t * 2.4 + i * 2.1
+			p.CFrame = CFrame.new(top - U * 0.9 * k + R * math.cos(a) * 0.9 * k + root.LookVector * (0.5 + math.sin(a) * 0.4) * k) * CFrame.Angles(a, a, 0)
+			p.Transparency = 0.25
+		end
+	elseif n == "thinking" then -- "..." pulsing, then a "?"
+		local q2 = t > 1.6
+		for i, p in c do
+			if q2 then
+				local px = QMARK[i]
+				p.CFrame = CFrame.new(top + R * ((0.5 + px[1] * 0.22) * k) + U * ((0.9 - px[2] * 0.22) * k)) * rot
+				p.Transparency = 0
+			elseif i <= 3 then
+				p.CFrame = CFrame.new(top + R * ((0.5 + (i - 1) * 0.32) * k) + U * (0.2 + (math.floor(t * 3) % 3 == i - 1 and 0.12 or 0)) * k) * rot
+				p.Transparency = 0
+			else
+				p.Transparency = 1
+			end
+		end
+	end
+end
 M.ROOT_Y = ROOT_Y
 
 return M

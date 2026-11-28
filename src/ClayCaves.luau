@@ -98,7 +98,7 @@ function M.build(caves)
 		if i < 0 or j < 0 or k < 0 or i >= NXc or j >= NYc or k >= NZc then return false end
 		return cell[(i * NYc + j) * NZc + k]
 	end
-	local SB = { CLAY, Color3.fromRGB(176, 120, 72), Color3.fromRGB(150, 70, 50), CREAM:Lerp(CLAY, 0.45), Color3.fromRGB(86, 58, 80) } -- terracotta, ochre, red clay, cream, plum shale
+	local SB = { CLAY, Color3.fromRGB(176, 120, 72):Lerp(CLAY, 0.5), Color3.fromRGB(150, 70, 50):Lerp(CLAY, 0.45), CREAM:Lerp(CLAY, 0.72), Color3.fromRGB(86, 58, 80):Lerp(CLAY, 0.45) } -- terracotta, ochre, red clay, cream, plum shale; 2026-11-28 pulled toward one terracotta (Gemini arch5: checkerboard strata banding)
 	local function band(cx, cy, cz) return math.floor((cy + 0.24 * cx - 0.1 * cz + 5 * math.noise(cx / 40, cz / 40, 1.3)) / 10) % 5 + 1 end
 	local ck = {}
 	for i = 0, NXc - 1 do for j = 0, NYc - 1 do for k = 0, NZc - 1 do
@@ -278,16 +278,22 @@ function M.build(caves)
 	for _, x in { -2.7, 2.7 } do part("KilnArch", Vector3.new(0.9, 3.4, 1), kiln * CFrame.new(x, 1.5, 6.4), CLAY_D, ROCK) end -- sunk 0.2 into the floor: its foot was level with the kiln's
 	-- the stall: a counter, an awning on four posts, pots on the counter, and the Kiln Keeper (a mole potter) behind it
 	local stall = O * CFrame.new(-10, 0, -10) * CFrame.Angles(0, 0.5, 0)
-	part("StallMat", Vector3.new(11, 0.3, 7.4), stall * CFrame.new(0, 0.84, -0.6), PLUM:Lerp(CLAY, 0.4), { CanCollide = false })
-	part("Counter", Vector3.new(8, 2.6, 2.4), stall * CFrame.new(0, 2.05, 0), BARK, { Material = Enum.Material.Wood })
-	part("CounterTop", Vector3.new(8.6, 0.4, 3), stall * CFrame.new(0, 3.55, 0), Color3.fromRGB(176, 150, 124), { Material = Enum.Material.Sandstone })
+	part("StallMat", Vector3.new(11, 0.7, 7.4), stall * CFrame.new(0, 0.64, -0.6), PLUM:Lerp(CLAY, 0.4), { CanCollide = false }) -- a low plinth, not a paper-thin mat (Gemini arch5)
+	-- 2026-11-28 (show1128f: the Keeper half sunk behind the counter): the counter opens in a cut-out 1.1 lower in front of him
+	for _, c in { { -2.45, 3.1 }, { 2.85, 2.3 } } do part("Counter", Vector3.new(c[2], 2.6, 2.4), stall * CFrame.new(c[1], 2.05, 0), BARK, { Material = Enum.Material.Wood }) end
+	part("Counter", Vector3.new(2.6, 1.5, 2.4), stall * CFrame.new(0.4, 1.5, 0), BARK, { Material = Enum.Material.Wood })
+	for _, c in { { -2.6, 3.4 }, { 3.0, 2.6 } } do part("CounterTop", Vector3.new(c[2], 0.4, 3), stall * CFrame.new(c[1], 3.55, 0), Color3.fromRGB(176, 150, 124), { Material = Enum.Material.Sandstone }) end
+	part("CounterTop", Vector3.new(2.6, 0.4, 2.8), stall * CFrame.new(0.4, 2.45, 0), Color3.fromRGB(176, 150, 124), { Material = Enum.Material.Sandstone })
 	for _, x in { -4, 4 } do for _, z in { -2.6, 1.4 } do part("Post", Vector3.new(0.5, 8, 0.5), stall * CFrame.new(x, 4.75, z), BARK, { Material = Enum.Material.Wood }) end end
 	for k = 0, 4 do part("Awning", Vector3.new(1.84, 0.4, 5.4), stall * CFrame.new(-3.68 + k * 1.84, 9 + (k % 2) * 0.06, -0.6) * CFrame.Angles(0.14, 0, 0), k % 2 == 0 and CLAY_L or CREAM, DECO) end
 	for i, x in { -3.45, -1.95, 2.9 } do -- 2026-11-28: the pots stand to the sides, so the Kiln Keeper's voxel face shows over the counter
 		part("Pot", Vector3.new(1.1, 1.2 + i * 0.2, 1.1), stall * CFrame.new(x, 4.35 + i * 0.1, 0.2), i % 2 == 0 and CLAY_L or CLAY, DECO)
 		part("PotRim", Vector3.new(1.34, 0.26, 1.34), stall * CFrame.new(x, 5.08 + i * 0.2, 0.2), CLAY_D, DECO)
 	end
-	local keeper = stall * CFrame.new(0.4, 0, -1.9)
+	for i, t in { { 4.6, 0.75, 4.0 }, { 3.8, 0.7, 3.4 } } do -- a stepped terracotta podium: the Keeper stands 1.4 studs up, waist-up over the counter
+		part("StallPodium", Vector3.new(t[1], t[2] + 0.3, t[3]), stall * CFrame.new(0.4, 0.75 + (i - 1) * 0.7 + t[2] / 2 - 0.15, -1.9), i == 1 and CLAY_D or CLAY, ROCK)
+	end
+	local keeper = stall * CFrame.new(0.4, 1.4, -1.9)
 	local MOLE, SNOUT = Color3.fromRGB(88, 70, 84), Color3.fromRGB(232, 168, 160)
 	local body = part("Keeper", Vector3.new(3, 3.2, 2.6), keeper * CFrame.new(0, 2.35, 0), MOLE, { CanCollide = false })
 	part("KeeperHead", Vector3.new(2.8, 2.4, 2.5), keeper * CFrame.new(0, 5.15, 0.1), MOLE, DECO)
@@ -296,7 +302,7 @@ function M.build(caves)
 	part("KeeperApron", Vector3.new(2.4, 2.2, 0.2), keeper * CFrame.new(0, 2.3, 1.36), CREAM, DECO)
 	for _, x in { -1.9, 1.9 } do part("KeeperPaw", Vector3.new(0.9, 0.9, 1.1), keeper * CFrame.new(x, 3.2, 0.9), SNOUT, DECO) end
 	part("KeeperHat", Vector3.new(3, 0.5, 2.7), keeper * CFrame.new(0, 6.6, 0.1), CLAY_L, DECO)
-	prompt(body, "Talk", "Kiln Keeper", "Keeper", true, 12)
+	prompt(body, "Talk", "Kiln Keeper", "Keeper", true, 12).UIOffset = Vector2.new(-90, 0) -- side by side with Buy egg, not stacked (show1128f)
 	-- the Keeper is also the caves' trader (roadmap pt2_21, the user 2026-11-09: rooms where eggs can be bought, some free):
 	-- an egg in a clay pot on the counter, for coins (ClayCaves.init)
 	local pot = part("EggPot", Vector3.new(1.5, 1.1, 1.5), stall * CFrame.new(3.2, 4.3, 0.2), CLAY_D, { CanCollide = false })
@@ -304,6 +310,7 @@ function M.build(caves)
 	part("EggPotSpot", Vector3.new(0.5, 0.3, 0.2), stall * CFrame.new(3.2, 5.3, 0.72), AMBER, DECO)
 	local buy = prompt(pot, "Buy egg", K.eggCost .. " coins", "ClayEgg", true, 9)
 	buy.KeyboardKeyCode = Enum.KeyCode.E
+	buy.UIOffset = Vector2.new(90, 0)
 	lamp(Vector3.new(-2, 22, 6), 0.7)
 	for _, x in { -42, -12, 18 } do for _, z in { -34, 34 } do lamp(Vector3.new(x, 26, z), 1.0) end end -- two rows of lamps down the hall: without them it was a dark red box
 
@@ -401,8 +408,10 @@ function M.build(caves)
 			local a = k / 8 * math.pi * 2
 			part("PadCollar", Vector3.new(1.2, 0.8, 1.2), O * CFrame.new(x + math.cos(a) * 1.7, y + 0.15, z + math.sin(a) * 1.7) * CFrame.Angles(0, a + 0.3, 0), Color3.fromRGB(70, 74, 84), { Material = Enum.Material.Slate, CanCollide = false })
 		end
-		part("PadStem", Vector3.new(3.4, 1.1, 3.4), O * CFrame.new(x, y + 0.25, z), CREAM:Lerp(CLAY_D, 0.25), { CanCollide = false }) -- the foot, sunk into the floor (tour 1127n 5:52: the thin stem hid under the cap and the pad read as a floating glowing shelf)
-		part("PadStem", Vector3.new(2.6, 1.2, 2.6), O * CFrame.new(x, y + 1.05, z), CREAM, { CanCollide = false })
+		-- 2026-11-28 (show1128f: still a floating glowing shelf): three stepped terracotta tiers from the floor (sunk 0.3) up under the cap
+		for i, t in { { 5.0, -0.3, 0.75 }, { 4.2, 0.45, 0.55 }, { 3.4, 1.0, 0.55 } } do
+			part("PadStem", Vector3.new(t[1], t[3], t[1]), O * CFrame.new(x, y + t[2] + t[3] / 2, z) * CFrame.Angles(0, i * 0.4, 0), i == 2 and CLAY or CLAY_D:Lerp(CLAY, 0.4), { CanCollide = false, Material = Enum.Material.Sandstone })
+		end
 		local cap = part("BouncePad", Vector3.new(5.4, 1.1, 5.4), O * CFrame.new(x, y + 1.95, z), Color3.fromRGB(226, 140, 52), { Material = Enum.Material.SmoothPlastic, CanCollide = false, Transparency = 1 }) -- the pad's box: invisible, the mushroom draws it
 		cap:SetAttribute("BouncePad", power)
 		part("PadCap", Vector3.new(5.2, 0.7, 5.2), O * CFrame.new(x, y + 1.9, z), Color3.fromRGB(214, 128, 46), { CanCollide = false })
@@ -414,9 +423,9 @@ function M.build(caves)
 		motes.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(1, 0.05) })
 		motes.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.3), NumberSequenceKeypoint.new(1, 1) })
 		motes.Parent = dome
-		local gills = part("PadGills", Vector3.new(4.6, 0.16, 4.6), O * CFrame.new(x, y + 1.47, z), Color3.fromRGB(255, 196, 110), { Material = Enum.Material.Neon, CanCollide = false, Transparency = 0.6 })
+		local gills = part("PadGills", Vector3.new(4.6, 0.16, 4.6), O * CFrame.new(x, y + 1.47, z), Color3.fromRGB(255, 196, 110), { Material = Enum.Material.Neon, CanCollide = false, Transparency = 0.75 })
 		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 180, 90), 12, 0.45, false
+		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 180, 90), 10, 0.3, false
 		l.Parent = gills
 		for k = 0, 4 do -- cream spots on the dome
 			local a = k / 5 * math.pi * 2 + 0.4
@@ -782,6 +791,8 @@ function M.build(caves)
 		part("BreachLintel", Vector3.new(20.6, 2, 2.2), O * CFrame.new(52.5, 35.6, -53), BARK, { Material = Enum.Material.Wood, CanCollide = false })
 		sign("FOSSIL DIG", O * CFrame.new(52.5, 38.6, -53.4) * CFrame.Angles(0, math.pi, 0))
 	end
+	pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("CaveKit")).clayBays(folder, O, depF) end)
+	pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("CaveKit")).gallery(folder, O) end) -- 2026-11-28 (play1128c: a flat warehouse box): stone piers and terraced bays on the hall walls
 	do -- directive v14 (Gemini: "a dead-flat ballroom floor"): clay sediment mounds along the wall feet, two stepped blocks each, only where
 		-- nothing else of the hall stands (doors, stalls, echo walls, crystals and ore keep their space); decor, no collision
 		local qp = OverlapParams.new()
@@ -1029,7 +1040,12 @@ function M.init(ctx)
 			ctx.fx:FireClient(plr, "fossilBrush", i)
 		end)
 	end
+	local eggBuy, eggAt = nil, {} -- the Keeper's egg, also asked for from his dialogue stage (Shared.NpcStage, 2026-11-28)
 	remote.OnServerEvent:Connect(function(plr, what, i, ...)
+		if what == "buyEgg" then
+			if eggBuy and os.clock() - (eggAt[plr] or 0) > 0.6 then eggAt[plr] = os.clock() eggBuy(plr) end
+			return
+		end
 		if what == "echo" then return echoTap(plr, i, ...) end
 		if what == "geode" then return geodeTap(plr, i) end
 		local s, b = ctx.data[plr], brushing[plr]
@@ -1053,7 +1069,7 @@ function M.init(ctx)
 	end)
 	for _, d in clay:GetDescendants() do
 		if d:IsA("ProximityPrompt") and d:GetAttribute("ClayEgg") then
-			d.Triggered:Connect(function(plr) -- the Keeper's egg: coins for one egg (hatch it at the incubator in town)
+			eggBuy = function(plr) -- the Keeper's egg: coins for one egg (hatch it at the incubator in town)
 				local s = ctx.data[plr]
 				if not s or not near(plr, d.Parent, 16) then return end
 				if s.gold < K.eggCost then ctx.fx:FireClient(plr, "clayEgg", false, K.eggCost - s.gold) return end
@@ -1063,7 +1079,8 @@ function M.init(ctx)
 				ctx.fx:FireClient(plr, "egg", s.eggs)
 				ctx.fx:FireClient(plr, "clayEgg", true, K.eggCost)
 				ctx.sendState(s)
-			end)
+			end
+			d.Triggered:Connect(eggBuy)
 		elseif d:IsA("ProximityPrompt") and d:GetAttribute("Critter") then
 			d.Triggered:Connect(function(plr) -- the lost critter: free it once, ever; it leaves an egg
 				local s = ctx.data[plr]

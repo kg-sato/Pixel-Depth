@@ -405,9 +405,9 @@ new("UIStroke", marker, { Color = INK, Thickness = 2 })
 
 local stepCard = panel(gui, S(330, 62), S(1262, 202), Vector2.new(1, 0), "card") -- NEXT UP sits under the minimap (directive v10 HUD anchor 3, Shared.HubMinimap)
 fit(stepCard, 330, 62)
-local stepIcon = icon(stepCard, "pick", UDim2.fromScale(0.2, 0.74), UDim2.fromScale(0.035, 0.52), Vector2.new(0, 0.5)) -- clear of the card's cut corner; 2026-11-18 twice the size (Gemini: the 12 px pickaxe was illegible)
+local stepIcon = icon(stepCard, "pick", UDim2.fromScale(0.2, 0.62), UDim2.fromScale(0.08, 0.52), Vector2.new(0, 0.5)) -- clear of the card's cut corner; 2026-11-18 twice the size (Gemini: the 12 px pickaxe was illegible)
 new("UIAspectRatioConstraint", stepIcon, { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height })
-local stepText = text(stepCard, "", UDim2.fromScale(0.78, 0.8), UDim2.fromScale(0.585, 0.52), Vector2.new(0.5, 0.5), INK, 700, false)
+local stepText = text(stepCard, "", UDim2.fromScale(0.74, 0.8), UDim2.fromScale(0.6, 0.52), Vector2.new(0.5, 0.5), INK, 700, false)
 stepText.TextWrapped = true -- a long step takes two lines instead of shrinking to phone-unreadable size
 new("UITextSizeConstraint", stepText, { MaxTextSize = 30 }) -- directive v13: a short step stays a crisp line, not a shout
 stepCard.Name = "StepCard"
@@ -2659,7 +2659,7 @@ end)()
 	forgeUI.spatialExtra = forgeUI.spatialExtra or {} -- the small panels built in this script stand in the world too (Shared.SpatialPanels); the forge keeps its own staged screen
 	for _, f in { night, odds, mapP, forge } do table.insert(forgeUI.spatialExtra, { frame = f, home = gui, menu = true, on = function() return f.Visible end }) end
 	E.getState = E.getState or function() return state end
-	for _, name in { "InventoryUI", "UpgradeTracker", "WorldFX", "SurvivalHUD", "ViewHands", "WardrobeUI", "QuestUI", "Juice", "AudioManager", "DeathScreen", "PetCompanion", "CaveWeather", "ClayClient", "CoopMining", "WayHome", "Sonar", "Compass", "UtilityWheel", "SoulTreeUI", "BoonUI", "Ping", "LightGovernor", "Notebook", "ARSettings", "TouchControls", "SpatialWorldUI", "MiningReticle", "StrikeJuice", "Charms", "HubMinimap", "JellySkin", "JellyHUD", "GumText", "IconPass", "SpatialPanels", "TapJuiceFX", "DepthGauge", "ArrivalBanner", "Hearth", "GlassLift", "CampChoice", "JellyPress", "RetentionTimers", "LanternTether", "SellFountain", "VoxelFractureFX", "NearFade", "Marquee", "Trophies", "TownFill", "CodexUI", "HudCompact", "GeodeCrack", "CrystalChimes", "MiningLoops", "DynamicHud", "InputGate", "TraversalFeel", "CrewHearth", "MuckPeeks", "FtueGate", "Clink", "WeakPoint", "RoofFade", "RefineryFX", "TownChronicle", "SignFade", "OreReveal", "WaterFX", "HatcheryUI", "TownGuide", "TextFloor", "CaveSwim", "TierGate", "JourneyUI", "BossPhases" } do
+	for _, name in { "InventoryUI", "UpgradeTracker", "WorldFX", "NpcStage", "TitleMenu", "SurvivalHUD", "ViewHands", "WardrobeUI", "QuestUI", "Juice", "AudioManager", "DeathScreen", "PetCompanion", "CaveWeather", "ClayClient", "CoopMining", "WayHome", "Sonar", "Compass", "UtilityWheel", "SoulTreeUI", "BoonUI", "Ping", "LightGovernor", "Notebook", "ARSettings", "TouchControls", "SpatialWorldUI", "MiningReticle", "StrikeJuice", "Charms", "HubMinimap", "JellySkin", "JellyHUD", "GumText", "IconPass", "SpatialPanels", "TapJuiceFX", "DepthGauge", "ArrivalBanner", "Hearth", "GlassLift", "CampChoice", "JellyPress", "RetentionTimers", "LanternTether", "SellFountain", "VoxelFractureFX", "NearFade", "Marquee", "Trophies", "TownFill", "CodexUI", "HudCompact", "GeodeCrack", "CrystalChimes", "MiningLoops", "DynamicHud", "InputGate", "TraversalFeel", "CrewHearth", "MuckPeeks", "FtueGate", "Clink", "WeakPoint", "RoofFade", "RefineryFX", "TownChronicle", "SignFade", "OreReveal", "WaterFX", "HatcheryUI", "TownGuide", "TextFloor", "CaveSwim", "TierGate", "JourneyUI", "BossPhases" } do
 		task.spawn(function()
 			local ok, err = pcall(function() require(RS.Shared:WaitForChild(name)).start(E) end)
 			if not ok then warn("[" .. name .. "] " .. tostring(err)) end

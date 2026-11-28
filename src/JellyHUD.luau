@@ -36,7 +36,7 @@ function M.start(E)
 	local VIOLET = Color3.fromRGB(156, 118, 255)
 	local function auto(d)
 		if not d:IsA("TextLabel") or not HEADS[d.Font] or d:FindFirstChild("Jelly") or d.MaxVisibleGraphemes == 0 then return end
-		if d:FindFirstAncestor("PixelLoading") or d:FindFirstAncestor("KeyHint") then return end
+		if d:FindFirstAncestor("PixelLoading") or d:FindFirstAncestor("KeyHint") or d:GetAttribute("NoGum") then return end -- NoGum: a label that draws itself (the NpcStage typewriter)
 		if d.AbsoluteSize.Y < 18 or d.AbsoluteSize.X < 18 then return end
 		local c = d.TextColor3
 		local dark = c.R * 0.3 + c.G * 0.59 + c.B * 0.11 < 0.42

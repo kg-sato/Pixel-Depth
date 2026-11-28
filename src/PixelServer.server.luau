@@ -1874,6 +1874,8 @@ if caveDeposits then -- Town and Mine Map Overhaul 2026-11-27: every deposit sta
 	print(string.format("[GroundSnap] deposits moved %d, pruned %d; zip path props cleared %d", moved, pruned, cleared))
 	local okW, errW = pcall(GS.wayfinding, workspace.Caves, C) -- lanterns on the main route, fork signposts
 	if not okW then warn("[GroundSnap] wayfinding: " .. tostring(errW)) end
+	local okK, errK = pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("CaveKit")).dress(workspace.Caves, C) end) -- 2026-11-28: timber frames, talus, the Warden's ribs, the Camp 1 hearth
+	if not okK then warn("[CaveKit] " .. tostring(errK)) end
 end
 for _, dep in caveDeposits and caveDeposits:GetChildren() or {} do
 	local core = dep.PrimaryPart

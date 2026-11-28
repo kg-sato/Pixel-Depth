@@ -306,6 +306,7 @@ function M.start(E)
 			end)
 		end
 	end)
+	if E.vmHook then E.vmHook.openSell = function() open(true) end end -- Pip's dialogue (Shared.NpcStage)
 	R.Fx.OnClientEvent:Connect(function(kind, gold, moved)
 		if kind == "openSell" then
 			open(true)

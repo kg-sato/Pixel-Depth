@@ -251,6 +251,18 @@ function M.build(caves)
 	rp.FilterType = Enum.RaycastFilterType.Include
 	rp.FilterDescendantsInstances = { caves:FindFirstChild("Walls"), caves:FindFirstChild("Floor"), caves:FindFirstChild("Ceiling") }
 	local floor = caves:FindFirstChild("Floor")
+	local bosses = {} -- 2026-11-28 (show1128f): crystals by the Root Warden glared white across the boss stance; near a boss they are petrified
+	local gate = caves:FindFirstChild("Gate")
+	for _, d in gate and gate:GetChildren() or {} do if d:IsA("Model") then table.insert(bosses, d:GetPivot().Position) end end
+	local function nearBoss(p) for _, b in bosses do if (b - p).Magnitude < 40 then return true end end return false end
+	local function petrify(m) -- dark stone, a faint fissure glow (light 0.3 at most), no glow pool on the floor
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") and d.Material == Enum.Material.Neon and d.Transparency > 0.5 then d:Destroy()
+			elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon then d.Material, d.Color, d.Transparency = Enum.Material.Slate, d.Color:Lerp(Color3.new(0, 0, 0), 0.72), 0
+			elseif d:IsA("BasePart") and d.Material == Enum.Material.Glass then d.Material, d.Color, d.Transparency, d.Reflectance = Enum.Material.Slate, Color3.fromRGB(62, 50, 50), 0, 0
+			elseif d:IsA("PointLight") then d.Brightness, d.Range = math.min(d.Brightness, 0.3), math.min(d.Range, 10) end
+		end
+	end
 	local placed = {}
 	local count = 0
 	for _, f in floor and floor:GetChildren() or {} do
@@ -298,6 +310,7 @@ function M.build(caves)
 						m.WorldPivot = base
 						m:ScaleTo(M.SCALE[kind])
 					end
+					if kind == "crystal" and nearBoss(at) then petrify(m) end
 					table.insert(placed, spot)
 					count += 1
 				end

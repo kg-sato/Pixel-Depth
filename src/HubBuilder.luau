@@ -968,7 +968,9 @@ function Hub.build(parent, origin)
 		local counter = g:FindFirstChild("CounterTop")
 		prompt(counter, "Sell ore", "Sell stall", "sell")
 		vox(g, "SellPoint", Vector3.new(1, 1, 1), at(0, 3, 7.4), PAL.wood[1], { Transparency = 1, CanCollide = false, CanQuery = false })
-		villager("Pip", at(1.6, 2, -2.2), PAL.pink[2], PAL.cream[2])
+		tvox(g, "PipStep", Vector3.new(3.6, 1.5, 3.6), at(11.2, 1.55, 4.4), "planks_light", 2) -- 2026-11-28 (show1128f: Pip was buried behind the counter and crates): on a 1.2-stud timber step beside the counter front
+		tvox(g, "PipStepTread", Vector3.new(3.0, 0.5, 1.2), at(11.2, 1.05, 6.6), "planks", 2)
+		villager("Pip", at(11.2, 2.3, 4.4), PAL.pink[2], PAL.cream[2])
 	end
 
 	-- 4. Forge (north-west; ref art/hub/pdv4_forge_s61.jpg): a stone brick ground floor with an open workshop alcove under a
