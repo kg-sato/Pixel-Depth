@@ -122,7 +122,7 @@ function M.init(ctx)
 		-- across the Root Cathedral, one line each way along its length, each sloping down the way it runs (rope numbers 1 and 2).
 		-- The ends sit 10 studs under the floor spot so ground() casts from 4 above the floor, inside the room: from higher up
 		-- its ray started in the roof rock and stood the west posts on top of the cave (2026-11-19). x -8 to 40: the roof is 17+ high.
-		line(c + Vector3.new(-8, -10, -15), c + Vector3.new(40, -10, -15), 14, 8) -- z 15 (was 12) and 14 to 8 high (was 10 to 6): the rider brushed the World Root's flares and strands, 1.4 studs (terrain doctor 2026-11-29)
+		line(c + Vector3.new(-8, -10, -16), c + Vector3.new(40, -10, -16), 14, 8) -- z 16 on this side (doctor 2026-11-29 evening: 2.4 studs from two flares at 15); z 15 (was 12) and 14 to 8 high (was 10 to 6): the rider brushed the World Root's flares and strands, 1.4 studs (terrain doctor 2026-11-29)
 		line(c + Vector3.new(40, -10, 15), c + Vector3.new(-8, -10, 15), 14, 8)
 		-- across the camp's room, both ways (rope 3, prompts 3 and 4: the old grotto line's numbers)
 		zipN = math.max(zipN, 2) -- the camp line keeps prompts 3 and 4 even when an hour's seed leaves a Cathedral end without floor (travel_test found no handle 4, 2026-11-21)

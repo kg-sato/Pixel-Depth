@@ -34,6 +34,10 @@ game.ReplicatedStorage.Remotes.Fx.OnClientEvent:Connect(function(kind, a, b2, c)
   if kind == "bossTide" then local hrp=game.Players.LocalPlayer.Character.HumanoidRootPart local r=((hrp.Position-b.Position)*Vector3.new(1,0,1)).Magnitude jumpAt(a + r / b2) end
   if kind == "bossSweep" then task.delay(0.4, function() local hrp=game.Players.LocalPlayer.Character.HumanoidRootPart hrp.CFrame = hrp.CFrame + Vector3.new(-b2.Z, 0, b2.X) * 7 end) end
   if kind == "bossCore" then task.delay(0.5, function() _G.B3FLARE = true end) end
+  if kind == "bossMagma" then task.delay(0.35, function() local hrp=game.Players.LocalPlayer.Character.HumanoidRootPart local p0=hrp.Position -- step out of every shadow ring (show1129: four magma hits lost the fight)
+    for r=5,11,3 do for k=0,11 do local q=p0+Vector3.new(math.cos(k*math.pi/6)*r,0,math.sin(k*math.pi/6)*r) local ok=true
+      for _,pt in b2 do if ((q-pt)*Vector3.new(1,0,1)).Magnitude<4.6 then ok=false end end
+      if ok then hrp.CFrame=hrp.CFrame+(q-p0) return end end end end) end
 end)
 return 1''', "Client")
 L(f'game.Players:GetPlayers()[1]:SetAttribute("DevBoss", {BID}) return 1')
@@ -44,7 +48,7 @@ STRIKE = ('local hud=game.Players.LocalPlayer.PlayerGui.PixelHUD.CaveHud.Perfect
           'while os.clock()-t0<3 do local d=math.abs((nd.Rotation-ar.Rotation+180)%360-180) if d<4 then break end task.wait() end '
           'table.insert(out,string.format("%d:%.0f",n,math.abs((nd.Rotation-ar.Rotation+180)%360-180))) local a0=ar.Rotation R:FireServer("strike",workspace:GetServerTimeNow()) local tw=os.clock() while ar.Rotation==a0 and os.clock()-tw<1 do task.wait() end task.wait(0.1) end return table.concat(out," ")')
 shots = 0
-for k in range(14):
+for k in range(30 if len(sys.argv) > 3 else 14):  # no flares: no stagger, so the knots come slower
     r = L(STRIKE, "Client")
     print("step", k, r)
     if r == "flare":

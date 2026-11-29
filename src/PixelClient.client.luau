@@ -2440,7 +2440,8 @@ R.Fx.OnClientEvent:Connect(function(kind, ...)
 		openPanel(night)
 	elseif kind == "hatch" then
 		sfx("hatch")
-		task.spawn(hatchShow, ...)
+		local a = { ... }
+		task.spawn(function() while hatchBusy do task.wait(0.2) end hatchShow(table.unpack(a)) end) -- one scene at a time: two shared the HatchScene camera step and the second froze on its caption (show1129)
 	elseif kind == "petDig" then
 		local i, p = ...
 		local pet = petObjs[i]
@@ -2755,7 +2756,7 @@ RunService:BindToRenderStep("PixelCam", Enum.RenderPriority.Camera.Value + 1, fu
 	caveHud.Visible = inCave and not modal -- the cave HUD and its tip ribbon step back behind a modal
 	layerPill.Visible, goldPill.Parent.Parent.Visible = not (modal or cave.mgBusy or forgeUI.cardUp) and os.clock() < layerShowUntil, not (modal or cave.mgBusy) -- so do the location pill and the left column (Gemini r2: they floated over the blur)
 	if PPS.Enabled ~= promptsOn then PPS.Enabled = promptsOn end
-	stepCard.Visible = not modal and stepShown ~= "" and not stepExpired and not (caveHud.Visible and caveHud.TipBanner.Visible) and not cave.mgBusy and not (card and card.Visible) and (not inCave or ((forgeUI.questHint ~= nil or (forgeUI.caveUrgent ~= nil and forgeUI.caveUrgent() ~= nil)))) -- prompt bubbles step below the card (see the prompt placement loop)
+	stepCard.Visible = not modal and not forgeUI.wheelOpen and stepShown ~= "" and not stepExpired and not (caveHud.Visible and caveHud.TipBanner.Visible) and not cave.mgBusy and not (card and card.Visible) and (not inCave or ((forgeUI.questHint ~= nil or (forgeUI.caveUrgent ~= nil and forgeUI.caveUrgent() ~= nil)))) -- prompt bubbles step below the card (see the prompt placement loop)
 	if modal ~= scrim.Visible then
 		scrim.Visible = true
 		tween(scrim, 0.25, { BackgroundTransparency = (modal and not forgeUI.arOpen and not (forgeUI.noScrim and forgeUI.noScrim())) and 0.34 or 1 }) -- no dim behind the look-around settings: its panels stand in the world
@@ -2797,7 +2798,7 @@ RunService:BindToRenderStep("PixelCam", Enum.RenderPriority.Camera.Value + 1, fu
 		if forgeUI.vmHands then forgeUI.vmHands(cave.tvm, cave.tvm.PrimaryPart, cave.tvm.PrimaryPart.CFrame * CFrame.new(0, -0.2, 0), 0.72) end -- the left hand holds it (audit 15)
 		cave.tvm.Parent = cam
 	end
-	if cave.tvm and (inMine or inCave) and not cave.mgBusy then
+	if cave.tvm and (inMine or inCave) and not cave.mgBusy and not forgeUI.npcStage then
 		local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
 		local bob = hum and hum.MoveDirection.Magnitude > 0.1 and math.sin(now * 10 + 1.5) * 0.07 or math.sin(now * 2 + 1) * 0.02
 		cave.tvm:PivotTo(cam.CFrame * (forgeUI.vmTorchPose and forgeUI.vmTorchPose(dt, hum and hum.MoveDirection.Magnitude > 0.1, now, cave) or CFrame.new(-1.3, -1.1 + bob, -2.4) * CFrame.Angles(0.3, 0.25, -0.32))) -- leaning out toward the screen edge; sway, flare thrust and flicker: Shared.ViewHands
@@ -2876,13 +2877,15 @@ RunService:BindToRenderStep("PixelCam", Enum.RenderPriority.Camera.Value + 1, fu
 		stepSmall = small
 		tween(scaler(stepCard), 0.35, { Scale = small and 0.74 or 1 })
 	end
-	if msg ~= stepShown then
+	if msg ~= stepShown or stepCard:GetAttribute("Cave") ~= inCave then -- a trip down or up re-docks the card too
+		stepCard:SetAttribute("Cave", inCave)
 		stepShown, stepExpired, stepSince = msg, false, now
 		stepText.Text = msg
 		stepCard:SetAttribute("BandH", #msg > 21 and 78 or 62) -- two lines get room to breathe (Shared.UpgradeTracker sizes the card)
 		stepCard.Visible = msg ~= ""
-		stepCard.Position = S(1262, (forgeUI.stepY or 202) - 40)
-		tween(stepCard, 0.5, { Position = S(1262, forgeUI.stepY or 202) }, Enum.EasingStyle.Bounce)
+		local sy = inCave and forgeUI.stepYCave or forgeUI.stepY or 202 -- in the caves below the radar's brass ring
+		stepCard.Position = S(1262, sy - 40)
+		tween(stepCard, 0.5, { Position = S(1262, sy) }, Enum.EasingStyle.Bounce)
 		stepDoneAt = (state.step >= 6 and not forgeUI.questHint and not (forgeUI.caveUrgent and forgeUI.caveUrgent())) and now + 6 or nil -- an urgent cave warning never times out (Codex)
 	end
 	if stepDoneAt and now > stepDoneAt then

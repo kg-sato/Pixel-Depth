@@ -49,9 +49,9 @@ function M.start(E)
 	close.Activated:Connect(function() E.closePanel(win) end)
 	R.Fx.OnClientEvent:Connect(function(kind) if kind == "openHatchery" and not win.Visible then refresh() E.openPanel(win) end end)
 	E.vmHook.hatchery = function() if not win.Visible then refresh() E.openPanel(win) end end
-	E.plr:GetAttributeChangedSignal("DevHatchery"):Connect(function() -- Studio test hook: "open" the panel, "odds" its ODDS button
+	E.plr:GetAttributeChangedSignal("DevHatchery"):Connect(function() -- Studio test hook: "open" the panel, "odds" its ODDS button, "close" it
 		local v = E.plr:GetAttribute("DevHatchery")
-		if v == "open" then E.vmHook.hatchery() elseif v == "odds" then odds() end
+		if v == "open" then E.vmHook.hatchery() elseif v == "odds" then odds() elseif v == "close" and win.Visible then E.closePanel(win) end
 	end)
 end
 

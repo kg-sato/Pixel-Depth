@@ -102,7 +102,7 @@ function M.start(E)
 		if not h then return end
 		local here = "town"
 		if plr:GetAttribute("InCave") then
-			here = (C.CAVE2_ORIGIN and (h.Position - C.CAVE2_ORIGIN).Magnitude < 130) and "clay" or "camp1"
+			here = (C.CAVE2_ORIGIN and (h.Position - C.CAVE2_ORIGIN).Magnitude < (h.Position - C.CAVE_ORIGIN).Magnitude) and "clay" or "camp1" -- the nearer camp: past 130 studs of the hall the Clay Caves were greeted as ROOTHOLM (show1129 7:00)
 		end
 		if here ~= place then
 			place = here

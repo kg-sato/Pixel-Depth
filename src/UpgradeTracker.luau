@@ -324,6 +324,7 @@ function M.start(E)
 					end
 				end
 				local free = 2 * (math.min(vp.X / 2 - left, right - vp.X / 2) - 26) -- a clear gap to both columns (the ribbon's tails stick out past its frame)
+				if b.o.AnchorPoint.X == 1 then free = math.min(b.o.AbsolutePosition.X + b.o.AbsoluteSize.X, right) - left - 26 end -- docked right (NEXT UP under the map): only what lies to its left counts; centred maths squeezed it to 219 px at 1274 x 619 (ui_doctor u1129s)
 				local full = b.w * k
 				local w = math.clamp(free, 160, full) -- 160: a 34-character step never breaks into three lines
 				local h = b.o:GetAttribute("BandH") or b.h -- the step card asks for 78 when its line wraps (directive v13)

@@ -299,6 +299,20 @@ function M.make(char, height)
 		l.Parent = at
 		at.Parent = rig.PrimaryPart
 	end
+	if a and char == "Gloomling" then -- two Neon amber eyes riding the head: the old sprite's amber rings read down a dark corridor, the voxel face did not (Gemini, show1128 stills)
+		local head = rig:FindFirstChild("Head")
+		for _, sx in { -1, 1 } do
+			local e = Instance.new("Part")
+			e.Name, e.Size, e.Material, e.Color, e.Shape = "EyeAmber", Vector3.new(0.12, 0.5, 0.5), Enum.Material.Neon, Color3.fromRGB(255, 176, 84), Enum.PartType.Cylinder
+			e.CanCollide, e.CanQuery, e.CanTouch, e.CastShadow, e.Massless, e.Anchored = false, false, false, false, true, head == nil
+			e.CFrame = rig.PrimaryPart.CFrame * CFrame.new(-(a[2].X + sx * 0.42), a[2].Y - ROOT_Y, -(a[2].Z + 0.06)) * CFrame.Angles(0, math.rad(90), 0) -- a disc facing -Z
+			if head then
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1, w.Parent = head, e, e
+			end
+			e.Parent = rig
+		end
+	end
 	if rig then rig:ScaleTo(math.clamp(height / d.height, 0.2, 3)) end
 	return rig
 end

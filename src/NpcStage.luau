@@ -13,7 +13,9 @@
 --   bottom centre at y 0.94; nameplate tab over its top-left; choices x 0.72-0.94, y 0.30-0.66 (touch: over the plate's right).
 -- 2 Kit: Shared.CharRigs (rig, setEmotion, setLook), the modal system (E.addModal: HUD off, prompts off), E.vmHook hooks.
 -- 3 Bands: the camera at the NPC's eye line, 5.5-7 studs off (small NPCs closer: 1.15 x height, at least 3.4).
--- 4 Light: key warm 0.6 at 35 degrees camera-left, rim cool 0.5 behind; no light over 0.65; removed on close.
+-- 4 Light: key warm 0.6 at 35 degrees camera-left, rim cool 0.5 behind; no light over 0.65 (a CAST entry's `lit` scales key and
+--   fill for a dark spot: Moss at the bottom of the Swallow Hole); removed on close. A CAST entry's `yaw` replaces the 22 degree
+--   turn that puts the NPC in the left third (Pip: his curled tail ran off the frame's left edge).
 -- 5 Gameplay: never during a ride, a minigame or another panel; the server prompts keep their own jobs (Moss's find, the Keeper's
 --   egg goes through the server's own check); test hooks: player attribute DevNpcStage = name ("" closes), DevNpcEmotion.
 -- 6 Cameras: spike/npc_stage_test.py (all nine, a still each, the open and close checks in NpcStageCheck / NpcStageClosed).
@@ -33,13 +35,13 @@ M.CAST = {
 			{ "Ask about deeper ores", "surprised", say = { { "excited", "Deeper layers hold harder ore: Titan clay, glitter quartz, ember glass!" }, { "worried", "A weak pick just sparks off them. Forge up first." } } } } },
 	Maribel = { title = "MARIBEL  \u{00B7}  EGG KEEPER", color = PINK, pitch = 1.2, lines = { { "happy", "Welcome to the hatchery, dear! Every egg's warm and ready." }, { "shy", "I sing to them at night. Don't tell Bolt." } },
 		choices = { { "Buy / Hatch Eggs", "excited", act = "eggs" }, { "Show Egg Odds", "thinking", act = "eggs" }, { "Tell me about Rare Pets", "surprised", say = { { "excited", "Rare pets glow! Legendary ones wear halos, and a Secret... oh, you'll know." }, { "happy", "Keep hatching. Luck likes the patient." } } } } },
-	Pip = { title = "PIP  \u{00B7}  SCOUT & TRADER", color = MINT, pitch = 1.35, lines = { { "excited", "Pip's stall! Best prices this side of the World Tree!" }, { "happy", "Ore from deeper layers sells for a lot more." } },
+	Pip = { title = "PIP  \u{00B7}  SCOUT & TRADER", color = MINT, pitch = 1.35, yaw = 13, far = 1.12, lines = { { "excited", "Pip's stall! Best prices this side of the World Tree!" }, { "happy", "Ore from deeper layers sells for a lot more." } },
 		choices = { { "Sell my ore", "happy", act = "sell" }, { "Today's layer prices", "thinking", say = { { "thinking", "Hollow ore pays plain. Clay ore pays double. Deeper still? Even more!" }, { "proud", "And rare veins always beat common rock." } } } } },
 	Wick = { title = "WICK  \u{00B7}  CAMP KEEPER", color = MINT, pitch = 1.1, lines = { { "happy", "Welcome to Camp 1. One rule down here: stay in the light." }, { "worried", "If your torch runs low, come back to my fire. I'll relight it." } },
 		choices = { { "Any tips?", "thinking", say = { { "thinking", "Gloomlings hate flares. Press R when one gets close." }, { "proud", "And bank your ore at camp. Banked ore is safe ore." } } }, { "Tell me about the caves", "surprised", say = { { "surprised", "Past the Deep Gate sleeps the Root Warden. Crack its three knots!" }, { "worried", "Mind the Swallow Hole. My apprentice Moss fell in." } } }, { "Show my quests", "happy", act = "quests" } } },
 	Smudge = { title = "SMUDGE  \u{00B7}  SOOT SPRITE", color = LILAC, pitch = 1.5, lines = { { "shy", "...oh. You can see me?" }, { "worried", "The dark is SO dark. Can I sit by your light?" } },
 		choices = { { "Are you okay?", "shy", say = { { "shy", "I'm not scary. Promise. I just like warm things." }, { "happy", "You're warm. Thank you." } } }, { "Why hide here?", "worried", say = { { "worried", "The other gloomlings are grumpy. I'm not like them." } } } } },
-	Moss = { title = "MOSS  \u{00B7}  LOST APPRENTICE", color = MOSS, pitch = 1.25, lines = { { "surprised", "Oh! A light! I fell down the hole..." }, { "worried", "I'm fine. Mostly. My lamp's out." } },
+	Moss = { title = "MOSS  \u{00B7}  LOST APPRENTICE", color = MOSS, pitch = 1.25, lit = 1.6, lines = { { "surprised", "Oh! A light! I fell down the hole..." }, { "worried", "I'm fine. Mostly. My lamp's out." } },
 		choices = { { "How did you fall?", "worried", say = { { "worried", "I chased a copper glint and the floor just... stopped." }, { "shy", "Don't tell Wick. Okay, tell Wick." } } }, { "Need a hand?", "happy", say = { { "happy", "Climb the rope up and tell Wick I'm here. He'll come!" }, { "excited", "And there's copper down here. Lots!" } } } } },
 	KilnKeeper = { title = "KILN KEEPER  \u{00B7}  POTTER", color = TERRA, pitch = 0.6, lines = { { "proud", "The kiln stays lit. You're safe in my ring." }, { "thinking", "I sell eggs fired in clay. Warm ones." } },
 		choices = { { "Buy an egg", "happy", act = "clayEgg" }, { "Any advice?", "thinking", say = { { "worried", "Claylings creep when you look away. Stare them down!" }, { "thinking", "Brush the pale slabs gently. Fossils crack." } } }, { "The quick way home?", "proud", say = { { "proud", "The rope on the high ledge. Mind the vents, they throw you to the roof." } } } } },
@@ -214,7 +216,7 @@ function M.start(E)
 		elseif k.Value >= Enum.KeyCode.One.Value and k.Value <= Enum.KeyCode.Four.Value then pick(k.Value - Enum.KeyCode.One.Value + 1) end
 	end)
 
-	local function frame(g) -- the stage camera: head-to-waist above the plate, the NPC in the left third (Gemini vn3: centred, sunk behind the plate, bulky props in front)
+	local function frame(g, c) -- the stage camera: head-to-waist above the plate, the NPC in the left third (Gemini vn3: centred, sunk behind the plate, bulky props in front)
 		local rig = g.rig
 		local rootCF = rig.PrimaryPart.CFrame
 		local d = CR.CHAR[g.char]
@@ -224,7 +226,7 @@ function M.start(E)
 		local right = look:Cross(Vector3.yAxis)
 		local aim = feet + Vector3.new(0, h * 0.5, 0) -- the waist-to-chest line: it lands a little under the screen's middle
 		local face = feet + Vector3.new(0, h * 0.8, 0)
-		local D = math.clamp(h * 1.9, 3.2, 9.5) -- small NPCs (Wick, Smudge) closer (Gemini vn4: dwarfed by the campfire)
+		local D = math.clamp(h * 1.9, 3.2, 9.5) * (c.far or 1) -- small NPCs (Wick, Smudge) closer (Gemini vn4: dwarfed by the campfire)
 		local skip = { plr.Character, workspace.CurrentCamera, workspace:FindFirstChild("GloomVis"), workspace:FindFirstChild("NpcStageLights") }
 		for p in g.parts or {} do table.insert(skip, p) end -- its own hidden placeholder
 		for _, m in (workspace:FindFirstChild("CharRigsVis") or Instance.new("Folder")):GetChildren() do if m ~= rig then table.insert(skip, m) end end -- other NPCs may stand in the back
@@ -244,7 +246,7 @@ function M.start(E)
 			end
 			if clear then break end
 		end
-		local cf = CFrame.lookAt(best, aim) * CFrame.Angles(0, -math.rad(22), 0) * CFrame.Angles(math.rad(2), 0, 0)
+		local cf = CFrame.lookAt(best, aim) * CFrame.Angles(0, -math.rad(c.yaw or 22), 0) * CFrame.Angles(math.rad(2), 0, 0)
 		return cf, clear, h, feet, look, right
 	end
 
@@ -257,7 +259,9 @@ function M.start(E)
 		st = { char = char, g = g, conns = {}, hidden = {}, t0 = os.clock(), punch = 0, px = 0, py = 0,
 			saved = { type = cam.CameraType, cf = cam.CFrame, fov = cam.FieldOfView, pets = plr:GetAttribute("HidePetsUntil") } }
 		hook.npcStage = true
-		local cf, clear, h, feet, look, right = frame(g)
+		local c = M.CAST[char]
+		local cf, clear, h, feet, look, right = frame(g, c)
+		local lit = c.lit or 1
 		st.from, st.to = cam.CFrame, cf
 		-- the portrait lights (client only)
 		local folder = Instance.new("Folder")
@@ -271,17 +275,17 @@ function M.start(E)
 			p.Parent = folder
 		end
 		local keyDir = CFrame.Angles(0, math.rad(35), 0):VectorToWorldSpace(look)
-		lamp(feet + Vector3.new(0, h * 0.72, 0) + keyDir * math.max(h * 0.45, 2.2), Color3.fromRGB(255, 226, 190), 0.65, math.max(h * 1.8, 8)) -- under the face line, close: it lights under a hat brim (Gemini vn3: Maribel's face in shadow)
+		lamp(feet + Vector3.new(0, h * 0.72, 0) + keyDir * math.max(h * 0.45, 2.2), Color3.fromRGB(255, 226, 190), 0.65 * lit, math.max(h * 1.8, 8) * lit) -- under the face line, close: it lights under a hat brim (Gemini vn3: Maribel's face in shadow)
 		lamp(feet + Vector3.new(0, h * 0.95, 0) - look * math.max(h * 0.5, 1.8) - right * 0.6, Color3.fromRGB(150, 190, 255), 0.5, math.max(h * 1.6, 6))
-		lamp(cf.Position + Vector3.new(0, 0.4, 0), Color3.fromRGB(255, 240, 225), 0.4, (cf.Position - feet).Magnitude + 3) -- a soft fill from the lens: faces read over the bright forge and campfire behind them (Gemini vn4)
+		lamp(cf.Position + Vector3.new(0, 0.4, 0), Color3.fromRGB(255, 240, 225), 0.4 * lit, ((cf.Position - feet).Magnitude + 3) * lit) -- a soft fill from the lens: faces read over the bright forge and campfire behind them (Gemini vn4)
 		folder.Parent = workspace
 		st.lights = folder
 		-- out of the frame: the player's body and view model, the pet
 		local function hideIn(m) for _, p in m:GetDescendants() do if (p:IsA("BasePart") or p:IsA("Decal")) and st.hidden[p] == nil then st.hidden[p] = p.LocalTransparencyModifier p.LocalTransparencyModifier = 1 end end end
 		if plr.Character then hideIn(plr.Character) end
+		hideIn(workspace.CurrentCamera) -- the first-person pickaxe and torch (show1129: in the caves the torch's flame covered Moss's face; PixelClient parks the torch while hook.npcStage)
 		plr:SetAttribute("HidePetsUntil", os.clock() + 3600)
 		CR.setLook(char, cf.Position)
-		local c = M.CAST[char]
 		name.Text = c.title
 		tab.BackgroundColor3, edge.Color = c.color, c.color
 		root.Visible = true

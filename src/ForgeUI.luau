@@ -150,7 +150,7 @@ function M.start(E)
 		lv.ZIndex = 7
 		local ok = check(face, UDim2.fromScale(0.22, 0.22), UDim2.fromScale(0.95, 0.96), Vector2.new(1, 1))
 		ok.ZIndex = 7
-		local eq = panel(face, UDim2.fromScale(0.6, 0.17), UDim2.fromScale(0.97, 0.96), Vector2.new(1, 1), "mint") -- 0.6 and a fuller label: EQUIPPED ran 8 px out at the 12 px floor and drew 7.7 px on the flat HUD (ui_doctor 2026-11-28)
+		local eq = panel(face, UDim2.fromScale(0.92, 0.15), UDim2.fromScale(0.5, 0.79), Vector2.new(0.5, 1), "mint") -- a ribbon over the art, clear of the LV box: at a phone-sized view (1274 x 619) 0.6 still clipped EQUIPPED by 5 px (ui_doctor u1129) -- 0.6 and a fuller label: EQUIPPED ran 8 px out at the 12 px floor and drew 7.7 px on the flat HUD (ui_doctor 2026-11-28)
 		eq.Name, eq.ZIndex = "Equipped", 7
 		text(eq, "EQUIPPED", UDim2.fromScale(0.94, 0.8), UDim2.fromScale(0.5, 0.48), Vector2.new(0.5, 0.5), WHITE).ZIndex = 8
 		local price = panel(face, UDim2.fromScale(0.62, 0.18), UDim2.fromScale(0.96, 0.96), Vector2.new(1, 1), "butter")
@@ -452,7 +452,9 @@ function M.start(E)
 				local fill, rim = tones(rarityOf(tab, i)[3])
 				cd.face.BackgroundColor3, cd.rim.Color, cd.lip.BackgroundColor3 = fill, rim, rim
 				cd.halo.ImageColor3 = rim:Lerp(Color3.new(1, 1, 1), 0.4)
-				cd.name.Text = short(def.name) -- mixed case: capitals crowded the tile edges (Gemini UI review, 2026-11-10)
+				local s = short(def.name)
+				cd.name.Text = #s > 12 and (s:gsub("%-", "-\n", 1)) or s -- the long hyphenated names on two lines: "Kobold-Copper" ran 7 px past the card at 1274 x 619 (ui_doctor u1129)
+				cd.name.Size = UDim2.fromScale(0.94, string.find(cd.name.Text, "\n") and 0.24 or 0.12) -- mixed case: capitals crowded the tile edges (Gemini UI review, 2026-11-10)
 				cd.art.Image = tab == "pick" and (CARD_ART[i] or PICK_ART[i]) or (tab == "charm" and ICON.star) or ICON.bag
 				local own, nxt = i <= cur, i == cur + 1
 				if tab == "charm" then own, nxt = has[def.id] == true, has[def.id] ~= true end -- charms are not a ladder: each is bought on its own

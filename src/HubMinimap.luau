@@ -15,10 +15,11 @@ local STOPS = { -- the places worth finding: model name in workspace.Hub, letter
 local ICON = (require(game:GetService("ReplicatedStorage").Shared:WaitForChild("Config")).UI_GLASS or {}).icon or {}
 M.TOP, M.SIZE = 14, 150 -- board pixels (1280 x 592): the map's top edge and its diameter
 M.STEP_Y = M.TOP + M.SIZE + 10 -- the NEXT UP card's top edge, docked just under the map (Gemini v10n_r7: "a large empty gap")
+M.STEP_Y_CAVE = M.TOP + M.SIZE + 34 -- the cave radar's brass ring (1.17 x) and its N badge reach about 20 px lower (play1128d 3:30: "Reward ready" touched the rim)
 
 function M.start(E)
 	local S, new = E.S, E.new
-	E.vmHook.stepY = M.STEP_Y
+	E.vmHook.stepY, E.vmHook.stepYCave = M.STEP_Y, M.STEP_Y_CAVE
 	local root = new("Frame", E.gui, { Name = "HubMinimap", Size = S(M.SIZE, M.SIZE), Position = S(1262, M.TOP), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1, ZIndex = 2, Visible = false })
 	new("UIAspectRatioConstraint", root, { AspectRatio = 1 })
 	local face = new("CanvasGroup", root, { Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2 })
@@ -87,5 +88,5 @@ function M.start(E)
 	return root
 end
 
-assert(M.STEP_Y + 64 < 592 / 2, "HubMinimap: NEXT UP would fall into the lower half of the screen") -- self-check of the stack
+assert(M.STEP_Y_CAVE + 64 < 592 / 2, "HubMinimap: NEXT UP would fall into the lower half of the screen") -- self-check of the stack
 return M

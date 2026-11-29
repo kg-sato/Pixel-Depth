@@ -234,14 +234,17 @@ function M.play(opt)
 	-- then a rock) and a gem at the top if the cart takes it. CYAN: the safe side. The gems (2 a run at most) are the cart's
 	-- word in its report, bounded by the server like the rest of the bonus.
 	K.forkSign = function(post, gold, at)
-		part(world, Vector3.new(0.5, 4.6, 0.5), post * CFrame.new(0, 2.3, 0), BARK)
+		part(world, Vector3.new(0.5, 4.6, 0.2), post * CFrame.new(0, 2.3, 0), BARK) -- thinner than the boards (0.3): at 0.5 it stood over the E of SAFE (show1129)
 		for _, d in { { LANES[gold] * 0.875, Color3.fromRGB(255, 0, 127), "RISKY  +GEM" }, { -LANES[gold] * 0.875, Color3.fromRGB(0, 240, 255), "SAFE" } } do
-			local sign = part(world, Vector3.new(2.6, 1.1, 0.3), post * CFrame.new(d[1], 4.1, 0), d[2], { Material = Enum.Material.Neon })
+			local sign = part(world, Vector3.new(2.6, 1.1, 0.3), post * CFrame.new(d[1], 4.1, 0), d[2], { Material = Enum.Material.SmoothPlastic }) -- not Neon: its bloom drowned the letters (play1129_tour 7:49); the face below is full-bright instead
+			local glow = Instance.new("PointLight")
+			glow.Color, glow.Brightness, glow.Range, glow.Shadows = d[2], 0.8, 7, false
+			glow.Parent = sign
 			for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 				local sg = Instance.new("SurfaceGui")
 				sg.Face, sg.LightInfluence, sg.SizingMode, sg.PixelsPerStud = face, 0, Enum.SurfaceGuiSizingMode.PixelsPerStud, 60
 				local tl = Instance.new("TextLabel")
-				tl.Size, tl.BackgroundTransparency, tl.Text, tl.TextScaled, tl.Font, tl.TextColor3 = UDim2.fromScale(1, 1), 1, d[3], true, Enum.Font.FredokaOne, Color3.fromRGB(22, 8, 30)
+				tl.Size, tl.BackgroundTransparency, tl.BackgroundColor3, tl.Text, tl.TextScaled, tl.Font, tl.TextColor3 = UDim2.fromScale(1, 1), 0, d[2], d[3], true, Enum.Font.FredokaOne, Color3.fromRGB(22, 8, 30)
 				tl.Parent = sg
 				sg.Parent = sign
 			end
