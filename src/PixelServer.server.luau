@@ -2884,7 +2884,8 @@ while true do
 				sell(s)
 			end
 		end
-		if hrp and not plr:GetAttribute("InCave") then
+		local inCaveSpace = hrp and C.CAVES_ON and ((hrp.Position - C.CAVE_ORIGIN).Magnitude < 600 or (hrp.Position - C.CAVE2_ORIGIN).Magnitude < 600) -- terrain_doctor 2026-11-28: a test teleport into the caves without InCave grew old mine cubes in the canyon
+		if hrp and not plr:GetAttribute("InCave") and not inCaveSpace then
 			local r, c, d = cellOf(s, hrp.Position)
 			if r ~= s.pr or c ~= s.pc or d ~= s.pd then
 				s.pr, s.pc, s.pd = r, c, d

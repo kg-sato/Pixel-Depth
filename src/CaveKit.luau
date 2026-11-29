@@ -131,7 +131,7 @@ end
 
 -- a lip round water: cells = the water surface's 4-stud cell centres (world), waterY = the surface height. A lip runs along every
 -- cell edge with no water beyond it; collinear edges merge into one stone.
-function M.RimstoneCurb(parent, cells, waterY, pal, V)
+function M.RimstoneCurb(parent, cells, waterY, pal, V, solid)
 	pal = pal or M.SLATE
 	V = V or 4
 	local has = {}
@@ -160,8 +160,11 @@ function M.RimstoneCurb(parent, cells, waterY, pal, V)
 			local mid = (a + b) / 2 + Vector3.new(dx * (V / 2 + 0.35), 0, dz * (V / 2 + 0.35))
 			local len = ((b - a) * Vector3.new(1, 0, 1)).Magnitude + V + 0.7
 			local size = dx ~= 0 and Vector3.new(1.3, 1.5, len) or Vector3.new(len, 1.5, 1.3)
-			part(parent, "RimstoneCurb", size, CFrame.new(mid.X, waterY + 1.2 - 0.75, mid.Z), pal[3], Enum.Material.Slate, DECO)
-			n += 1
+			local cf = CFrame.new(mid.X, waterY + 1.2 - 0.75, mid.Z)
+			if not solid or #workspace:GetPartBoundsInBox(cf, size * Vector3.new(0.6, 0.4, 0.6), solid) == 0 then -- not inside rock (terrain_doctor 2026-11-28: 49 curbs were buried)
+				part(parent, "RimstoneCurb", size, cf, pal[3], Enum.Material.Slate, DECO)
+				n += 1
+			end
 			i = j + 1
 		end
 	end
@@ -347,15 +350,22 @@ function M.dress(caves, C)
 						local u = q[i]
 						i += 1
 						table.insert(pool, u)
-						for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
-							local nk = (u[1] + d[1]) .. ":" .. u[2] .. ":" .. (u[3] + d[2])
-							if surf[nk] and not seen[nk] then seen[nk] = true table.insert(q, surf[nk]) end
+						for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do -- a voxel up or down too: the canyon stream steps down with the dip and is one body, not 30 pools
+							for dy = -1, 1 do
+								local nk = (u[1] + d[1]) .. ":" .. (u[2] + dy) .. ":" .. (u[3] + d[2])
+								if surf[nk] and not seen[nk] then seen[nk] = true table.insert(q, surf[nk]) end
+							end
 						end
 					end
-					if #pool <= 40 then
+					local flat = true
+					for _, u in pool do if u[2] ~= pool[1][2] then flat = false break end end
+					if #pool <= 40 and flat then -- a still pool on one level only
 						local cells = {}
 						for _, u in pool do table.insert(cells, base + Vector3.new((u[1] - 0.5) * 4, 0, (u[3] - 0.5) * 4)) end
-						nCurb += M.RimstoneCurb(kit, cells, base.Y + pool[1][2] * 4, M.SLATE)
+						local solid = OverlapParams.new()
+						solid.FilterType = Enum.RaycastFilterType.Include
+						solid.FilterDescendantsInstances = GS.solids(caves)
+						nCurb += M.RimstoneCurb(kit, cells, base.Y + pool[1][2] * 4, M.SLATE, 4, solid)
 					end
 				end
 			end
