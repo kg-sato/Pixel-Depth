@@ -71,7 +71,7 @@ for r = 0, ROWS - 1 do
 					local d = (l.Parent.Position - hit.Position).Magnitude
 					if d < 5 then lit = math.max(lit, l.Brightness) end
 				end
-				parts[k] = { path = p:GetFullName(), name = p.Name, folder = f, model = m and m.Name or nil, cls = p.ClassName, mat = p.Material.Name,
+				parts[k] = { path = p:GetFullName() .. string.format("@%.1f,%.1f,%.1f", p.Position.X, p.Position.Y, p.Position.Z), name = p.Name, folder = f, model = m and m.Name or nil, cls = p.ClassName, mat = p.Material.Name,
 					color = { math.floor(p.Color.R * 255), math.floor(p.Color.G * 255), math.floor(p.Color.B * 255) }, size = { p.Size.X, p.Size.Y, p.Size.Z },
 					neon = p.Material == Enum.Material.Neon, pale = lum(p.Color) >= 0.72, lit = lit, n = 0, near = math.huge, sx = 0, sy = 0 }
 			end
@@ -86,4 +86,9 @@ for r = 0, ROWS - 1 do
 end
 for _, p in flipped do p.CanQuery = false end
 for _, e in parts do e.cx, e.cy, e.sx, e.sy = e.sx / e.n, e.sy / e.n, nil, nil end
-return HS:JSONEncode({ cols = COLS, rows = ROWS, cam = { cam.CFrame.Position.X, cam.CFrame.Position.Y, cam.CFrame.Position.Z }, fov = cam.FieldOfView, inside = inside, cells = table.concat(cells), parts = parts })
+local target
+if _G.DOC_TARGET then
+	local sp, on = cam:WorldToViewportPoint(_G.DOC_TARGET)
+	if on then target = { sp.X / vp.X, sp.Y / vp.Y } end
+end
+return HS:JSONEncode({ target = target, cols = COLS, rows = ROWS, cam = { cam.CFrame.Position.X, cam.CFrame.Position.Y, cam.CFrame.Position.Z }, fov = cam.FieldOfView, inside = inside, cells = table.concat(cells), parts = parts })
