@@ -177,6 +177,10 @@ end
 local function inRock(pt, pad, phys) -- inside VISIBLE rock; phys = true counts invisible collision rock too (walking checks)
 	return near(pt, pt, function(q) return shell[q] and (phys or q.Transparency < 0.95) and insidePart(q, pt, pad) end)
 end
+local function cramped(pt, r) -- visible rock within r studs: a sample in a slit no player can stand in (the 2-stud gap behind a wall)
+	local v = Vector3.new(r, r, r)
+	return near(pt - v, pt + v, function(q) return shell[q] and q.Transparency < 0.95 and insidePart(q, pt, r) end)
+end
 local rockList = {}
 for _, root in ROOTS do
 	for _, c in root:GetChildren() do
@@ -576,7 +580,7 @@ for _, p in floors do
 			end
 		end
 		for _, pt in pts do
-			if not inRock(pt) then
+			if not inRock(pt) and not cramped(pt, 1.2) then -- the eye must fit: a leak seen only from inside a slit behind a wall is not one (s865c, the Clay hall's moat)
 				local esc
 				for _, d in DIRS do
 					if seenThrough(pt, d, 800) then
@@ -603,7 +607,9 @@ for _, p in floors do
 			local served = near(slo, shi, function(r) return top(r) == "Ramps" or r:IsA("WedgePart") end) -- a ramp anywhere on this side: walk to it
 			for _, sv in served and {} or samples do
 				local o = n.X ~= 0 and Vector3.new(plane + n.X, topY + 1, sv) or Vector3.new(sv, topY + 1, plane + n.Z)
-				if not inRock(o, nil, true) and not waterAt(o) then
+				-- and nothing stands between the floor's edge and that point: a drop behind a wall is not a ledge (Cave v2's thin seals
+				-- round the Clay hall: the hall's floor edge sat behind one, 4 studs over a layer-2 passage)
+				if not inRock(o, nil, true) and not waterAt(o) and not workspace:Raycast(o - n * 1.2, n * 1.2, rockRP) then
 					local hit = workspace:Raycast(o, Vector3.new(0, -7, 0), rockRP)
 					if hit then
 						local d = topY - hit.Position.Y

@@ -62,7 +62,9 @@ function M.build(caves)
 	-- cut from tilted clay strata (terracotta, ochre, red clay, cream, plum shale), darker overhead. Rimstone slip pools and
 	-- breakdown talus are set along the wall feet at the end of build (decor, no collision).
 	do -- a plum-brown floor under terracotta walls: one colour everywhere read as soup
-		local fl = part("Floor", Vector3.new(166, 6, 126), O * CFrame.new(0, -3, 0), Color3.fromRGB(88, 50, 58), ROCK)
+		-- 160 x 120: the box Cave v2 leaves for the hall (x 80, z 60). At 166 x 126 the slab ran 3 studs past it into the layer-2 passage
+		-- along the south wall, a knee-high shelf there (terrain doctor 2026-11-29: a step with no ramp; its corner saw the sky)
+		local fl = part("Floor", Vector3.new(160, 6, 120), O * CFrame.new(0, -3, 0), Color3.fromRGB(88, 50, 58), ROCK)
 		local cr = Instance.new("Texture") -- dried-clay crack plates (art/tex/clay_cracks.png; Gemini full1122d: "large expanses of flat floor lack detail"), no parts
 		cr.Name, cr.Texture, cr.Face, cr.StudsPerTileU, cr.StudsPerTileV, cr.Transparency = "ClayCracks", "rbxassetid://126454815185079", Enum.NormalId.Top, 26, 26, 0.15
 		cr.Parent = fl
@@ -98,7 +100,10 @@ function M.build(caves)
 		if i < 0 or j < 0 or k < 0 or i >= NXc or j >= NYc or k >= NZc then return false end
 		return cell[(i * NYc + j) * NZc + k]
 	end
-	local SB = { CLAY, Color3.fromRGB(176, 120, 72):Lerp(CLAY, 0.5), Color3.fromRGB(150, 70, 50):Lerp(CLAY, 0.45), CREAM:Lerp(CLAY, 0.72), Color3.fromRGB(86, 58, 80):Lerp(CLAY, 0.45) } -- terracotta, ochre, red clay, cream, plum shale; 2026-11-28 pulled toward one terracotta (Gemini arch5: checkerboard strata banding)
+	-- 2026-11-29 (terrain doctor: 26 checkerboard faces): the beds climb from dark to light in order, red clay 0.35, terracotta 0.36,
+	-- ochre 0.43, cream 0.50, then the plum shale 0.30 starts the next set; the old order zigzagged (0.36 0.43 0.35 0.50 0.30), so the
+	-- red and cream beds each sat between two beds of one tone, a patch. Plum stays 5th: the vault's undersides use it.
+	local SB = { Color3.fromRGB(150, 70, 50):Lerp(CLAY, 0.45), CLAY, Color3.fromRGB(176, 120, 72):Lerp(CLAY, 0.5), CREAM:Lerp(CLAY, 0.72), Color3.fromRGB(86, 58, 80):Lerp(CLAY, 0.45) } -- red clay, terracotta, ochre, cream, plum shale; 2026-11-28 pulled toward one terracotta (Gemini arch5: checkerboard strata banding)
 	local function band(cx, cy, cz) return math.floor((cy + 0.24 * cx - 0.1 * cz + 5 * math.noise(cx / 40, cz / 40, 1.3)) / 10) % 5 + 1 end
 	local ck = {}
 	for i = 0, NXc - 1 do for j = 0, NYc - 1 do for k = 0, NZc - 1 do
@@ -672,7 +677,7 @@ function M.build(caves)
 
 	-- THE JAR GALLERY: x -6..28, z -104..-60, 22 high. Four jars on the floor and on three stone steps, bounce pads between them.
 	do
-		part("GalleryFloor", Vector3.new(37, 6, 47), O * CFrame.new(9.5, -3, -86.5), Color3.fromRGB(96, 56, 60), ROCK) -- ends where the dig's floor begins (x 28)
+		part("GalleryFloor", Vector3.new(37, 6, 50), O * CFrame.new(9.5, -3, -85), Color3.fromRGB(96, 56, 60), ROCK) -- ends where the dig's floor begins (x 28); from z -60, where the hall's floor now ends, so the doorway has floor
 		-- walls stand on the floors (from y 0): a wall that starts lower shares an outer face with its floor and z-fights
 		part("GalleryRoof", Vector3.new(37, 6, 44), O * CFrame.new(9.5, 25, -82), PLUM, ROCK)
 		part("GalleryWall", Vector3.new(6, 22, 44), O * CFrame.new(-9, 11, -82), CLAY, ROCK) -- up to the roof's underside: a top level with the roof's top would z-fight
@@ -732,7 +737,7 @@ function M.build(caves)
 		lantern(Vector3.new(11, 17.5, -94))
 		for _, x in { 5.2, 16.8 } do part("DoorPost", Vector3.new(1.4, 14.6, 1.4), O * CFrame.new(x, 7.3, -53.2), BARK, { Material = Enum.Material.Wood }) end
 		part("DoorLintel", Vector3.new(14.4, 1.4, 1.6), O * CFrame.new(11, 15.3, -53.2), BARK, { Material = Enum.Material.Wood, CanCollide = false })
-		sign("JAR GALLERY", O * CFrame.new(11, 18, -52) * CFrame.Angles(0, math.pi, 0)) -- 1.5 studs out from the wall: it cut into the rock (Gemini full1119e)
+		sign("JAR GALLERY", O * CFrame.new(11, 17.28, -52.6) * CFrame.Angles(0, math.pi, 0)) -- standing on the lintel (terrain doctor 2026-11-28: 0.7 studs over it, it floated); off the wall: at -53.4 it cut into the rock (Gemini full1119e)
 	end
 
 	-- THE FOSSIL DIG: x 34..74, z -110..-60, 46 high. Two dug terraces rise to the back, where a giant hammer head lies half
@@ -740,7 +745,7 @@ function M.build(caves)
 	-- are on its walls.
 	do
 		local IRON, IRON_L = Color3.fromRGB(70, 66, 92), Color3.fromRGB(112, 108, 138)
-		part("DigFloor", Vector3.new(52, 6, 53), O * CFrame.new(54, -3, -89.5), Color3.fromRGB(84, 48, 52), ROCK)
+		part("DigFloor", Vector3.new(52, 6, 56), O * CFrame.new(54, -3, -88), Color3.fromRGB(84, 48, 52), ROCK) -- from z -60, where the hall's floor ends
 		part("DigRoof", Vector3.new(52, 6, 56), O * CFrame.new(54, 49, -88), PLUM, ROCK)
 		part("DigWall", Vector3.new(6, 46, 50), O * CFrame.new(31, 23, -85), CLAY, ROCK) -- also the gallery's east wall
 		part("DigWall", Vector3.new(6, 46, 50), O * CFrame.new(77, 23, -85), CLAY, ROCK)
@@ -770,7 +775,7 @@ function M.build(caves)
 			local at = Vector3.new(55 + math.cos(a) * 12, 2.84, -99 + math.sin(a) * 7.5)
 			if at.Z > -109 then
 				part("DigCrack", Vector3.new(5 + k % 3, 0.2, 0.7), O * CFrame.new(at) * CFrame.Angles(0, -a + 0.6 * (k % 2), 0), TEALG, { Material = Enum.Material.Neon, CanCollide = false, CastShadow = false })
-				if k % 2 == 0 then glow(at + Vector3.new(0, 1.2, 0), TEALG, 30, 1.3) end
+				if k % 2 == 0 then glow(at + Vector3.new(0, 1.2, 0), TEALG, 34, 0.95) end -- under 1.0 so close to the terrace: 1.3 burned it white (terrain doctor glare)
 			end
 		end
 		glow(Vector3.new(55, 20, -92), CREAM:Lerp(TEALG, 0.5), 70, 1.1) -- a soft fill high in the room so the handle reads
@@ -789,7 +794,7 @@ function M.build(caves)
 		lantern(Vector3.new(66, 15, -78))
 		for _, x in { 44.2, 60.8 } do part("BreachPost", Vector3.new(2, 34.6, 2), O * CFrame.new(x, 17.3, -53), BARK, { Material = Enum.Material.Wood }) end
 		part("BreachLintel", Vector3.new(20.6, 2, 2.2), O * CFrame.new(52.5, 35.6, -53), BARK, { Material = Enum.Material.Wood, CanCollide = false })
-		sign("FOSSIL DIG", O * CFrame.new(52.5, 38.6, -53.4) * CFrame.Angles(0, math.pi, 0))
+		sign("FOSSIL DIG", O * CFrame.new(52.5, 37.88, -53.4) * CFrame.Angles(0, math.pi, 0)) -- standing on the lintel: 0.7 studs over it, it floated (terrain doctor 2026-11-28)
 	end
 	pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("CaveKit")).clayBays(folder, O, depF) end)
 	pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("CaveKit")).gallery(folder, O) end) -- 2026-11-28 (play1128c: a flat warehouse box): stone piers and terraced bays on the hall walls

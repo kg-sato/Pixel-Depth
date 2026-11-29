@@ -90,10 +90,11 @@ function M.start(E)
 	local gemP, gemT = pill(0.83, 0.12, "gem", Color3.fromRGB(140, 30, 62))
 
 	do -- the three currencies, one line each (Progression and Boss Fight Overhaul 1.3, 2026-11-27): what each one buys
+		-- short lines: the panel keeps a 12 px floor, and the longer "PICKS, PACKS, CHARMS" ran 33 px out of the legend (ui_doctor 2026-11-28)
 		local legend = new("Frame", forge, { Name = "Currencies", Size = UDim2.fromScale(0.175, 0.2), Position = UDim2.fromScale(0.025, 0.76), BackgroundColor3 = Color3.fromRGB(26, 18, 46), BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 3 })
 		round(legend, 0.12)
 		new("UIPadding", legend, { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) })
-		for k, l in { { "GOLD: PICKS, PACKS, CHARMS", Color3.fromRGB(255, 214, 107) }, { "GEMS: FORGE TEMPER, EGGS", Color3.fromRGB(255, 140, 190) }, { "SHARDS: SOUL TREE", Color3.fromRGB(196, 170, 255) } } do
+		for k, l in { { "GOLD: GEAR, CHARMS", Color3.fromRGB(255, 214, 107) }, { "GEMS: TEMPER, EGGS", Color3.fromRGB(255, 140, 190) }, { "SHARDS: SOUL TREE", Color3.fromRGB(196, 170, 255) } } do
 			local t = text(legend, l[1], UDim2.fromScale(1, 0.3), UDim2.fromScale(0, (k - 1) * 0.34), nil, l[2], 700, false)
 			t.TextXAlignment, t.ZIndex = Enum.TextXAlignment.Left, 4
 		end
@@ -139,19 +140,19 @@ function M.start(E)
 		local glow = new("Frame", b, { Name = "Selected", Size = UDim2.new(1, 10, 1, 10), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, ZIndex = 3, Visible = false })
 		round(glow, 0.16)
 		new("UIStroke", glow, { Color = WHITE, Thickness = 3 })
-		local nm = text(face, "", UDim2.fromScale(0.84, 0.12), UDim2.fromScale(0.5, 0.065), Vector2.new(0.5, 0), INK, 700, false) -- a little narrower: long names ran into the card edge (Gemini full1119p)
+		local nm = text(face, "", UDim2.fromScale(0.94, 0.12), UDim2.fromScale(0.5, 0.065), Vector2.new(0.5, 0), INK, 700, false) -- 0.94: at the panel's 12 px floor "Kobold-Copper" ran 12 px past 0.84 (ui_doctor 2026-11-28); the top corners curve in only 1-2 px at this height
 		nm.ZIndex = 6
 		local halo = new("ImageLabel", face, { Name = "Halo", Image = FX_GLOW, BackgroundTransparency = 1, ImageTransparency = 0.25, Size = UDim2.fromScale(0.9, 0.7), Position = UDim2.fromScale(0.5, 0.53), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 4 }) -- a soft rarity glow behind the art, so dark heads (Ashcoal, Bog-Iron) stand off the card (Gemini full1119p)
 		local art = new("ImageLabel", face, { Name = "Art", BackgroundTransparency = 1, Size = UDim2.fromScale(0.94, 0.7), Position = UDim2.fromScale(0.5, 0.53), AnchorPoint = Vector2.new(0.5, 0.5), ScaleType = Enum.ScaleType.Fit, ZIndex = 5 })
-		local lvBox = panel(face, UDim2.fromScale(0.32, 0.17), UDim2.fromScale(0.04, 0.96), Vector2.new(0, 1), "dark") -- 0.32 and EQUIPPED 0.52: they touched at 0.41 (Orchestrator 2026-11-23)
+		local lvBox = panel(face, UDim2.fromScale(0.3, 0.17), UDim2.fromScale(0.04, 0.96), Vector2.new(0, 1), "dark") -- 0.3 and EQUIPPED 0.6 leave a 0.03 gap (they touched at 0.41, Orchestrator 2026-11-23)
 		lvBox.ZIndex = 6
 		local lv = text(lvBox, "LV 1", UDim2.fromScale(0.8, 0.62), UDim2.fromScale(0.5, 0.48), Vector2.new(0.5, 0.5), WHITE, 700, false)
 		lv.ZIndex = 7
 		local ok = check(face, UDim2.fromScale(0.22, 0.22), UDim2.fromScale(0.95, 0.96), Vector2.new(1, 1))
 		ok.ZIndex = 7
-		local eq = panel(face, UDim2.fromScale(0.52, 0.17), UDim2.fromScale(0.97, 0.96), Vector2.new(1, 1), "mint")
+		local eq = panel(face, UDim2.fromScale(0.6, 0.17), UDim2.fromScale(0.97, 0.96), Vector2.new(1, 1), "mint") -- 0.6 and a fuller label: EQUIPPED ran 8 px out at the 12 px floor and drew 7.7 px on the flat HUD (ui_doctor 2026-11-28)
 		eq.Name, eq.ZIndex = "Equipped", 7
-		text(eq, "EQUIPPED", UDim2.fromScale(0.86, 0.56), UDim2.fromScale(0.5, 0.46), Vector2.new(0.5, 0.5), WHITE).ZIndex = 8
+		text(eq, "EQUIPPED", UDim2.fromScale(0.94, 0.8), UDim2.fromScale(0.5, 0.48), Vector2.new(0.5, 0.5), WHITE).ZIndex = 8
 		local price = panel(face, UDim2.fromScale(0.62, 0.18), UDim2.fromScale(0.96, 0.96), Vector2.new(1, 1), "butter")
 		price.ZIndex = 7
 		local pic = icon(price, "coin", UDim2.fromScale(0.3, 0.74), UDim2.fromScale(0.07, 0.48), Vector2.new(0, 0.5))

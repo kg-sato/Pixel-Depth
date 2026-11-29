@@ -419,7 +419,7 @@ function Cave.build(parent, origin, seed)
 		part("Camp", "Counter", Vector3.new(8, 3.4, 2.6), stall * CFrame.new(0, 1.7, 0), PAL.plank)
 		part("Camp", "CounterTop", Vector3.new(8.4, 0.4, 3), stall * CFrame.new(0, 3.6, 0), Color3.fromRGB(210, 160, 120))
 		for _, x in { -3.8, 3.8 } do part("Camp", "Post", Vector3.new(0.5, 7, 0.5), stall * CFrame.new(x, 3.5, -1), PAL.bark) end
-		for k = 0, 4 do part("Camp", "Awning", Vector3.new(1.7, 0.3, 4), stall * CFrame.new(-3.4 + k * 1.7, 7.2, 0.4) * CFrame.Angles(-0.35, 0, 0), k % 2 == 0 and PAL.pink or PAL.cream) end
+		for k = 0, 4 do part("Camp", "Awning", Vector3.new(1.7, 0.3, 4), stall * CFrame.new(-3.4 + k * 1.7, 7.2, 0.4) * CFrame.Angles(-0.35, 0, 0), k % 2 == 0 and PAL.pink or PAL.cream:Lerp(PAL.plank, 0.45)) end -- tan, not cream: the pale stripe under the stall lamp burned white (terrain doctor glare, 2026-11-29)
 		for k = 0, 2 do -- plank crates with an iron band and ore heaped in the open ones (Orchestrator round 2: "two bare untextured peach cubes")
 			local cf = stall * CFrame.new(-2.6 + k * 2.6, 4.8, 0) * CFrame.Angles(0, k * 0.3, 0)
 			part("Camp", "Crate", Vector3.new(2, 2, 2), cf, Color3.fromRGB(150, 102, 70), { Material = Enum.Material.WoodPlanks })
@@ -516,7 +516,7 @@ function Cave.build(parent, origin, seed)
 			part("Camp", "StationCap", Vector3.new(m[3] * 0.9, 0.35, m[3] * 0.9), st * CFrame.new(m[1], m[3] + 0.15, m[2]) * CFrame.Angles(0, k, 0), m[4], { Material = Enum.Material.Neon, CanCollide = false, CastShadow = false })
 		end
 		part("Camp", "StationBarrel", Vector3.new(1.3, 1.7, 1.3), st * CFrame.new(-2.9, 0.85, railZ1 + 0.6), PAL.barkLt, { Shape = Enum.PartType.Cylinder, Orientation = Vector3.new(0, 0, 90) })
-		for _, z in { -5, 5 } do -- lantern posts on the platform light the arrival
+		for _, z in { -5, 2 } do -- lantern posts on the platform light the arrival (2, not 5: the camp zip line's rider ran into the lamp at 5, terrain doctor 2026-11-29)
 			part("Camp", "PlatformPost", Vector3.new(0.6, 5, 0.6), st * CFrame.new(6.6, 3.5, z), PAL.bark)
 			part("Camp", "PlatformArm", Vector3.new(1.6, 0.4, 0.4), st * CFrame.new(5.9, 5.8, z), PAL.bark)
 			lantern("Camp", "PlatformLamp", st * CFrame.new(5.3, 5.1, z), PAL.warm:Lerp(PAL.cream, 0.5), 24, 0.9, 0.42)

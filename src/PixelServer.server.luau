@@ -84,11 +84,12 @@ local caveLanding
 if C.CAVES_ON then
 	local oldCaves = workspace:FindFirstChild("Caves") -- an Edit-mode preview may be saved in the place
 	if oldCaves then oldCaves:Destroy() end
-	local caves = CaveBuilder.build(workspace, C.CAVE_ORIGIN, os.time() // 3600)
+	local caveSeed = workspace:GetAttribute("DevCaveSeed") or os.time() // 3600 -- the hour's seed; DevCaveSeed (set in Edit) pins it so a terrain doctor scan compares one layout before and after a fix
+	local caves = CaveBuilder.build(workspace, C.CAVE_ORIGIN, caveSeed)
 	caveLanding = caves:FindFirstChild("LiftLanding", true)
 	require(game:GetService("ServerScriptService"):WaitForChild("ClayCaves")).build(caves) -- Camp 2's hall; its ore joins Caves.Deposits
 	if C.CAVE_V2 and C.CAVE_V2_L2 then -- Cave v2 layer 2 round the Clay hall (in progress, off by default): its folders join workspace.Caves
-		local l2 = require(game:GetService("ServerScriptService"):WaitForChild("CaveV2")).build(workspace, C.CAVE2_ORIGIN, os.time() // 3600, { layer = 2, hall = true })
+		local l2 = require(game:GetService("ServerScriptService"):WaitForChild("CaveV2")).build(workspace, C.CAVE2_ORIGIN, caveSeed, { layer = 2, hall = true })
 		for _, f in l2:GetChildren() do
 			local mine = caves:FindFirstChild(f.Name)
 			if mine and f:IsA("Folder") then for _, c in f:GetChildren() do c.Parent = mine end f:Destroy() else f.Name = "L2_" .. f.Name f.Parent = caves end
@@ -1876,6 +1877,8 @@ if caveDeposits then -- Town and Mine Map Overhaul 2026-11-27: every deposit sta
 	if not okW then warn("[GroundSnap] wayfinding: " .. tostring(errW)) end
 	local okK, errK = pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("CaveKit")).dress(workspace.Caves, C) end) -- 2026-11-28: timber frames, talus, the Warden's ribs, the Camp 1 hearth
 	if not okK then warn("[CaveKit] " .. tostring(errK)) end
+	local okB, nB = pcall(GS.cullBuried, workspace.Caves) -- last: every builder has placed its pieces
+	print("[GroundSnap] buried pieces cut " .. tostring(nB))
 end
 for _, dep in caveDeposits and caveDeposits:GetChildren() or {} do
 	local core = dep.PrimaryPart

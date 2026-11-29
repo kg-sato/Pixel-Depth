@@ -91,6 +91,7 @@ do
 	P("Decor", "Rune", Vector3.new(4.6, 0.2, 0.7), CFrame.new(o + Vector3.new(0, 0.1, 6)), Color3.fromRGB(150, 225, 170), { Material = Enum.Material.Neon, Transparency = 0.4 })
 	local orb = P("Decor", "SporeGlow", Vector3.new(0.9, 0.9, 0.9), CFrame.new(o + Vector3.new(-3, 5, 4)), Color3.fromRGB(255, 186, 90), { Material = Enum.Material.Neon }) -- a hovering light orb
 	local ol = Instance.new("PointLight") ol.Brightness, ol.Range = 0.7, 16 ol.Parent = orb
+	P("Floor", "Floor", Vector3.new(2, 4, 14), CFrame.new(o + Vector3.new(-11, -2, 0)), FLOOR) -- a floor's lip in the 2-stud slit outside the -X wall, open to the sky: no one stands there, no leak
 	P("Floor", "Floor", Vector3.new(6, 4, 6), CFrame.new(o + Vector3.new(-5, 2, -5)), FLOOR) -- raised floor in the -X/-Z corner
 	P("Ramps", "Ramp", Vector3.new(6, 4, 3), CFrame.new(o + Vector3.new(-5, 2, -0.5)), FLOOR, { Class = "WedgePart" }) -- on its +Z side
 	P("Ramps", "Ramp", Vector3.new(3, 4, 6), CFrame.new(o + Vector3.new(-0.5, 2, -5)), FLOOR, { Class = "WedgePart" }) -- on its +X side
@@ -245,6 +246,13 @@ do
 		P("Walls", "Rock", Vector3.new(W * 2 + 4, 4, 2), CFrame.new(o + Vector3.new(0, -2, -W - 1)), ROCK2)
 	end })
 	waterCell(o + Vector3.new(2, 2, 2), "water")
+end
+-- 14b: a raised floor with a thin wall on its open edge and the room's floor 4 studs down beyond it: no step (the wall is in
+-- the way; Cave v2 seals the Clay hall's box with 0.25-stud plates like it)
+do
+	local o = room()
+	P("Floor", "Floor", Vector3.new(8, 4, 16), CFrame.new(o + Vector3.new(-4, 2, 0)), FLOOR)
+	P("Walls", "Rock", Vector3.new(0.5, 12, 16), CFrame.new(o + Vector3.new(0.25, 6, 0)))
 end
 -- 15 and 16 (last, their holes look out of the end of the row): leak. 16 is a 32-wide room 7 tall (its walls show only
 -- 7 studs) with a 2 x 2 hole in the far corner, too small to see from the floor's centre

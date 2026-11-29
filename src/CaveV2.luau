@@ -545,13 +545,39 @@ function M.build(parent, origin, seed, opt)
 			end
 		end
 	end
+	-- WATER BANKS (terrain doctor 2026-11-28: 11 stream and sump cells stood as walls of water): terrain water does not flow, so air
+	-- beside a water voxel at its own level showed the water's side as a standing wall. That air becomes a rock bank (a stream's end,
+	-- the sump box's edge); one voxel up is still a walkable step.
+	for x = 1, NX - 2 do
+		for z = 1, NZ - 2 do
+			for y = 1, NY - 2 do
+				if get(x, y, z) == 2 then
+					for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+						if get(x + d[1], y, z + d[2]) == 1 then set(x + d[1], y, z + d[2], 0) end
+					end
+				end
+			end
+		end
+	end
+
+	-- CRAWL HOLES (terrain doctor 2026-11-29: 57-68 floors a seed had one voxel of headroom beside a walkable floor, a slot a
+	-- player walks into and sticks): an air voxel with rock under and over it is filled; one voxel is too low to stand in anyway
+	-- (raising each into a two-voxel alcove instead went over the part budget, 2026-11-29)
+	for x = 1, NX - 2 do
+		for z = 1, NZ - 2 do
+			for y = 1, NY - 2 do
+				if get(x, y, z) == 1 and get(x, y - 1, z) == 0 and get(x, y + 1, z) == 0 and not inCamp(x, z) then set(x, y, z, 0) end
+			end
+		end
+	end
 
 	-- REACH: which places a player can walk to from the camp, on the voxels (a standing cell is air on rock with air above;
 	-- a step moves one cell sideways and at most one voxel up, or any distance down). Model attributes Reach_<place>.
 	local function isAirV(v) return v == 1 or v == 2 end
 	local function stand(x, y, z) return isAirV(get(x, y, z)) and not isAirV(get(x, y - 1, z)) and isAirV(get(x, y + 1, z)) end -- shallow water is walked through
 	local reach = {}
-	do
+	local function walk()
+		table.clear(reach)
 		local q, qi = {}, 1
 		local function push(x, y, z) local k = idx(x, y, z) if not reach[k] then reach[k] = true table.insert(q, { x, y, z }) end end
 		for _, sp in { spots.Camp, spots.HallEast } do
@@ -575,6 +601,7 @@ function M.build(parent, origin, seed, opt)
 			end
 		end
 	end
+	walk()
 	local function reached(p)
 		local vx, vy, vz = toVox(p)
 		for r = 0, 2 do
@@ -585,6 +612,38 @@ function M.build(parent, origin, seed, opt)
 			end
 		end
 		return false
+	end
+	local function nearestReached(p) -- the standing cell the walk from camp got closest to p on (local studs, at floor level)
+		local vx, vy, vz = toVox(p)
+		local best, bk = math.huge, nil
+		for k in reach do
+			local z = k % NZ
+			local y = math.floor(k / NZ) % NY
+			local x = math.floor(k / (NZ * NY))
+			local dd = (x - vx) ^ 2 + ((y - vy) * 1.5) ^ 2 + (z - vz) ^ 2
+			if dd < best then best, bk = dd, toWorld(x, y, z) - origin - Vector3.new(0, V / 2, 0) end
+		end
+		return bk
+	end
+	-- A PLACE THE WALK CANNOT REACH gets a short tunnel from the closest cell it did reach (terrain doctor 2026-11-29: at seed 498864
+	-- the B3 nest sat one voxel step too high past the end of its passage). Only short ones, and never through ClayCaves' hall.
+	for _, name in { "B1", "B2", "B3", "B4", "B5", "SwallowHole", "OldTube", "Cathedral", "Canyon", "SumpGate" } do
+		local p = spots[name]
+		if p and not reached(p) then
+			local g = nearestReached(p)
+			local clear = g and (g - p).Magnitude < 48
+			if clear and opt.hall then
+				for t = 0, 1, 0.1 do
+					local q = g:Lerp(p, t)
+					if math.abs(q.X) < 84 and math.abs(q.Z) < 64 or (q.X > -16 and q.X < 84 and q.Z > -120 and q.Z < -52) then clear = false end
+				end
+			end
+			if clear then
+				local a, b = g + Vector3.new(0, 3, 0), p + Vector3.new(0, 1, 0)
+				passage({ a - Vector3.new(0, dipY(a.X), 0), b - Vector3.new(0, dipY(b.X), 0) }, 4.2, 5, { flat = 0.6, keyhole = false })
+				walk()
+			end
+		end
 	end
 
 	-- ORE SPOTS, chosen before the mesh (directive v14, Recipe F: each deposit sits in a real vug, a niche one voxel deep cut into its
@@ -671,6 +730,11 @@ function M.build(parent, origin, seed, opt)
 		return p
 	end
 	local function isAir(v) return v == 1 or v == 2 end
+	local function hallBox(x, y, z) -- the voxels ClayCaves draws its own walls in (the hall, the Jar Gallery and the Fossil Dig)
+		if not opt.hall then return false end
+		local lx, ly, lz = (x - CX + 0.5) * V, (y - CY + 0.5) * V, (z - CZ + 0.5) * V
+		return (math.abs(lx) < 80 and math.abs(lz) < 60 and ly > -6) or (lx > -12 and lx < 80 and lz > -116 and lz < -56 and ly > -6 and ly < 52)
+	end
 	local key = {} -- colour key per shell voxel; 0 = not shell
 	local nShell = 0
 	for x = 0, NX - 1 do
@@ -678,7 +742,7 @@ function M.build(parent, origin, seed, opt)
 			for z = 0, NZ - 1 do
 				local v = get(x, y, z)
 				local lx, ly, lz = (x - CX + 0.5) * V, (y - CY + 0.5) * V, (z - CZ + 0.5) * V
-				local hallRock = opt.hall and ((math.abs(lx) < 80 and math.abs(lz) < 60 and ly > -6) or (lx > -12 and lx < 80 and lz > -116 and lz < -56 and ly > -6 and ly < 52)) -- ClayCaves draws its own walls there
+				local hallRock = hallBox(x, y, z) -- ClayCaves draws its own walls there
 				if (v == 0 or v == 3) and not hallRock then
 					local touch = false
 					for dx = -1, 1 do for dy = -1, 1 do for dz = -1, 1 do
@@ -762,6 +826,29 @@ function M.build(parent, origin, seed, opt)
 					end
 					p.CastShadow = h > 1
 					nParts += 1
+				end
+			end
+		end
+	end
+	-- HALL SEALS (terrain doctor 2026-11-28: two sky holes by the Clay hall): ClayCaves draws the walls inside the hall's box, but its
+	-- shell stops short of the box (a 2-stud moat round the hall, an open strip over the Jar Gallery's west wall), so a passage that
+	-- ran along the box saw through it to the sky. Each face where a passage meets a solid voxel of the box gets a thin rock plate on
+	-- the passage's side: the passage's own wall (or floor), flush with the box.
+	if opt.hall then
+		for x = 1, NX - 2 do
+			for y = 1, NY - 2 do
+				for z = 1, NZ - 2 do
+					if isAir(get(x, y, z)) and not hallBox(x, y, z) then
+						for _, d in { { 1, 0, 0 }, { -1, 0, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } } do -- not up: the hall's 6-stud floor slab already roofs a passage under the box (a plate there lay buried in it, and crystals hung from it)
+							if hallBox(x + d[1], y + d[2], z + d[3]) and not isAir(get(x + d[1], y + d[2], z + d[3])) then
+								local n = Vector3.new(d[1], d[2], d[3])
+								local size = Vector3.new(d[1] ~= 0 and 0.25 or V, d[2] ~= 0 and 0.25 or V, d[3] ~= 0 and 0.25 or V)
+								local lx, ly, lz = (x - CX + 0.5) * V, (y - CY + 0.5) * V, (z - CZ + 0.5) * V
+								part("Walls", "Rock", size, CFrame.new(toWorld(x, y, z) + n * (V / 2 - 0.125)), colorOf((ly > 26 and 10 or 0) + 1 + strata(lx, ly, lz))).CastShadow = false
+								nParts += 1
+							end
+						end
+					end
 				end
 			end
 		end
@@ -859,9 +946,13 @@ function M.build(parent, origin, seed, opt)
 			-- directive v13 (story01 12:00, light01): warm excavation light rises from the floor along the face, so its brow and
 			-- chin cut a silhouette against the dark (old dig lamps left at its chin)
 			for k, o in { P(-9, -11, -5), P(9, -11, -5), P(0, -15, -3) } do
-				local lamp = part("Landmark", "DigLamp", Vector3.new(0.9, 1.2, 0.9), face * CFrame.new(o), Color3.fromRGB(255, 190, 110), { Material = Enum.Material.Neon, MaterialVariant = "", CanCollide = false, CastShadow = false })
+				-- each stands on the floor under its spot (terrain doctor 2026-11-29: the chin lamp lay buried in the floor) and stays
+				-- under 1.0: a brighter light this close to rock burns a white slab in the Realistic style
+				local at = (face * CFrame.new(o)).Position - origin
+				local fl = floorUnder(at - Vector3.new(0, dipY(at.X), 0))
+				local lamp = part("Landmark", "DigLamp", Vector3.new(0.9, 1.2, 0.9), fl and CFrame.new(fl + Vector3.new(0, 0.6, 0)) or face * CFrame.new(o), Color3.fromRGB(255, 190, 110), { Material = Enum.Material.Neon, MaterialVariant = "", CanCollide = false, CastShadow = false })
 				local sl = Instance.new("SpotLight")
-				sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color, sl.Shadows = Enum.NormalId.Top, 70, 34, 2.2, Color3.fromRGB(255, 176, 96), k == 3
+				sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color, sl.Shadows = Enum.NormalId.Top, 70, 40, 0.95, Color3.fromRGB(255, 176, 96), k == 3
 				sl.Parent = lamp
 			end
 		end
@@ -917,7 +1008,7 @@ function M.build(parent, origin, seed, opt)
 			if f then
 				local lamp = part("Landmark", "DigLamp", Vector3.new(0.9, 1.2, 0.9), CFrame.new(f + Vector3.new(0, 0.6, 0)), Color3.fromRGB(255, 190, 110), { Material = Enum.Material.Neon, MaterialVariant = "", CanCollide = false, CastShadow = false })
 				local sl = Instance.new("SpotLight")
-				sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color, sl.Shadows = Enum.NormalId.Top, 75, 26, 1.8, Color3.fromRGB(255, 176, 96), false
+				sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color, sl.Shadows = Enum.NormalId.Top, 75, 30, 0.95, Color3.fromRGB(255, 176, 96), false -- under 1.0 on the floor: 1.8 burned the rock beside it white (terrain doctor glare)
 				sl.Parent = lamp
 			end
 		end
@@ -1074,16 +1165,21 @@ function M.build(parent, origin, seed, opt)
 		end
 	end
 
-	-- RAMPS: a floor one voxel higher next door gets a wedge, so a step is a slope you walk, not a ledge you jump
+	-- RAMPS: a floor one voxel higher next door gets a wedge, so a step is a slope you walk, not a ledge you jump (one per cell:
+	-- a wedge on every rising side added 480 parts and no ledge the terrain doctor missed, 2026-11-29)
 	local nRamp = 0
 	local DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+	local function riser(x, y, z, dd) -- a floor cell with a one-voxel step up on side dd
+		local nx, nz = x + dd[1], z + dd[2]
+		return get(x, y, z) == 1 and get(x, y - 1, z) == 0 and get(x, y + 1, z) == 1 and get(nx, y, nz) == 0 and isAir(get(nx, y + 1, nz)) and isAir(get(nx, y + 2, nz))
+	end
 	for x = 1, NX - 2 do
 		for y = 1, NY - 3 do
 			for z = 1, NZ - 2 do
 				if get(x, y, z) == 1 and get(x, y - 1, z) == 0 and get(x, y + 1, z) == 1 then
 					for _, dd in DIRS do
 						local nx, nz = x + dd[1], z + dd[2]
-						if get(nx, y, nz) == 0 and isAir(get(nx, y + 1, nz)) and isAir(get(nx, y + 2, nz)) and not (trench[idx(x, y, z)] and hash(x, z, 91) > 0.3) then -- every one-voxel step, also in one-wide crawls (walk test 2026-11-19); a keyhole slot keeps one side ramp in three (directive v14)
+						if get(nx, y, nz) == 0 and isAir(get(nx, y + 1, nz)) and isAir(get(nx, y + 2, nz)) and not (trench[idx(x, y, z)] and (x * dd[2] + z * dd[1]) % 3 ~= 0 and riser(x + dd[2], y, z + dd[1], dd) and riser(x - dd[2], y, z - dd[1], dd)) then -- a slot's ramps every third cell along its bench and at both ends of each run: by a hash a run could get none, and a one-cell bench end none at all (terrain doctor 2026-11-29) -- every one-voxel step, also in one-wide crawls (walk test 2026-11-19); a keyhole slot keeps one side ramp in three (directive v14)
 							local c = toWorld(x, y, z)
 							local look = Vector3.new(-dd[1], 0, -dd[2]) -- a WedgePart rises toward its -Z: face it away from the step
 							local w = Instance.new("WedgePart")
@@ -1386,6 +1482,18 @@ function M.build(parent, origin, seed, opt)
 		for k = 0, 3 do
 			local a = k * 1.6
 			local at = origin + top + Vector3.new(math.cos(a) * 4.2, -4 - k * 7, math.sin(a) * 4.2)
+			-- terrain doctor 2026-11-28: where the shaft is wider or opens into a passage two ledges hung in the air. Turn each toward the
+			-- nearest wall (its own bearing first) and slide it out until its outer edge bites the rock.
+			for _, da in { 0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1 } do
+				local dir = Vector3.new(math.cos(a + da), 0, math.sin(a + da))
+				local base = origin + top + Vector3.new(0, -4 - k * 7, 0) + dir * 4.2
+				local hit
+				for r = 0, 16 do
+					local vx, vy, vz = toVox(base + dir * (r * 0.5 + 1.4) - origin)
+					if get(math.floor(vx), math.floor(vy), math.floor(vz)) == 0 then hit = r break end
+				end
+				if hit then at, a = base + dir * (hit * 0.5), a + da break end
+			end
 			part("Decor", "ShaftLedge", Vector3.new(3.4, 0.8, 3), CFrame.new(at) * CFrame.Angles(0, -a, 0), WALL[3], {})
 			if k % 2 == 0 then
 				local s2 = part("Decor", "SporeGlow", Vector3.new(0.9, 0.9, 0.9), CFrame.new(at + Vector3.new(0, 2, 0)), Color3.fromRGB(255, 186, 90), { Material = Enum.Material.Neon, MaterialVariant = "", CanCollide = false })
@@ -1512,7 +1620,10 @@ function M.build(parent, origin, seed, opt)
 	for name, p in spots do
 		local r = reached(p)
 		model:SetAttribute("Reach_" .. name, r)
-		if r then nReach += 1 end
+		if r then nReach += 1 else -- where the walk from camp got closest: the terrain doctor's lead for an unreachable place (world)
+			local g = nearestReached(p)
+			if g then model:SetAttribute("ReachGap_" .. name, origin + g) end
+		end
 	end
 	model:SetAttribute("Reached", nReach)
 	model:SetAttribute("Shell", nShell)

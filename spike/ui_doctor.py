@@ -41,7 +41,8 @@ here_scan = (here / "ui_doctor.luau").read_text(encoding="utf-8")
 
 
 GENERIC = {"TextLabel", "TextButton", "TextBox", "Frame", "ImageLabel", "ImageButton", "ScrollingFrame", "CanvasGroup", "ViewportFrame", "Face", "Skin",
-           "Gloss", "Glow", "Edge", "Icon", "Label", "Title", "Body", "Inner", "Holder", "Content", "Row", "Grid", "Text", "Word"}
+           "Gloss", "Glow", "Edge", "Icon", "Label", "Title", "Body", "Inner", "Holder", "Content", "Row", "Grid", "Text", "Word",
+           "SpatialPanels"}  # the 3D panels' holder: its menus are built by their own modules (it mapped the forge to ArrivalBanner)
 
 
 def src_of(f):
@@ -113,6 +114,9 @@ FX = "game.ReplicatedStorage.Remotes.Fx:FireClient(game.Players:GetPlayers()[1],
 def tour(tag, only=None):
     """Each screen opened the way a player opens it (spike/ui_audit_run.py's list), scanned, then closed: <tag>_<screen>_scan.md,
     and one summary line per screen."""
+    for _ in range(30):  # the loading screen first (a tour started just after Play scanned its wobbling slime as 116 misaligned strips)
+        if "up" not in N.lua('local g = game.Players.LocalPlayer.PlayerGui:FindFirstChild("PixelLoading") return (g and g.Enabled) and "up" or "gone"', "Client"): break
+        time.sleep(1)
     for name, op, close in SCREENS:
         if only and name not in only: continue
         if op and op[0] == "key": N.key(op[1])

@@ -60,12 +60,13 @@ end
 
 local TRACK_SMALL = 0.05 -- extra advance (share of the cell) under 18 px: small letters ran together (Gemini round 1)
 local track = 0
+local tight = false -- set for one layout: the text spills even at its floor size, so the small-text spacing goes first
 local function adv(ch) local g = G.glyphs[ch] return (g and g[2] or G.space) + track end
 
 -- Lines of the text at text size s (px) in a box w px wide: { {text, width} }. Wrapping breaks at spaces; a word wider than the
 -- box stays whole on its own line (the fit then shrinks it).
 local function lines(text, s, w, wrap)
-	track = s < 18 and TRACK_SMALL or 0
+	track = (s < 18 and not tight) and TRACK_SMALL or 0
 	local cell = s * CAP_TO_SIZE / G.cap
 	local out = {}
 	for para in (text .. "\n"):gmatch("(.-)\n") do
@@ -168,7 +169,9 @@ function M.attach(label, opt)
 			s = lo
 		end
 		s = math.floor(s * 2) / 2 -- round down: rounding up let long lines spill a few px past their box
+		tight = not fits(text, s, w, h, wrap) -- at a UITextSizeConstraint floor a long word still spilled ("Kobold-Copper" 6 px past its forge card, ui doctor 2026-11-29): close the spacing up before it spills
 		local ls, cell = lines(text, s, w, wrap)
+		tight = false
 		local lineH = s * LINE * label.LineHeight
 		local total = #ls * lineH
 		local ya = label.TextYAlignment

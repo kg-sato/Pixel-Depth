@@ -5,6 +5,8 @@
 --     A deposit with no floor within 2.5 studs is moved down to the floor under it (up to 14 studs) or, with none, taken away.
 --   clearZips(caves, r): no prop, crystal or decor piece within r studs of a zip line's ride path (the rope, the rider hanging
 --     3 studs under it): a cyan prism sliced across the L1 Root Zipline and the camera (audit mesh 1, 6:14).
+--   cullBuried(caves): a set-dressing piece whose eight corners all lie in visible rock is never seen (the terrain doctor found
+--     48-69 a seed: crystal bases, mushroom stems, timber posts, mural dots); it goes, with any light it held inside the rock.
 local M = {}
 local SOLID = { Walls = true, Floor = true, Ramps = true, Clay = true, Camp = true, Gate = true }
 
@@ -76,6 +78,11 @@ function M.clearZips(caves, r)
 			for _, p in f and f:GetDescendants() or {} do
 				if p:IsA("BasePart") and p.Parent and (fname ~= "Landmark" or string.find(p.Name, "Crystal")) and math.max(p.Size.X, p.Size.Y, p.Size.Z) < 24 and distToSeg(p.Position, seg[1], seg[2]) < r + math.max(p.Size.X, p.Size.Y, p.Size.Z) / 2 then
 					local m = p:FindFirstAncestorOfClass("Model")
+					if fname == "Decor" and not (m and m:IsDescendantOf(f)) then -- a stacked prop goes whole: clearing a stalagmite's lower steps left its tip in the air (terrain doctor 2026-11-29, seed 498863)
+						for _, q in f:GetChildren() do
+							if q ~= p and q.Name == p.Name and q:IsA("BasePart") and Vector2.new(q.Position.X - p.Position.X, q.Position.Z - p.Position.Z).Magnitude < 1.5 then q:Destroy() n += 1 end
+						end
+					end
 					if fname ~= "Landmark" and m and m ~= f and m:IsDescendantOf(f) then m:Destroy() else p:Destroy() end -- a landmark loses only the crystal, never the whole model
 					n += 1
 				end
@@ -83,6 +90,39 @@ function M.clearZips(caves, r)
 		end
 	end
 	caves:SetAttribute("ZipCleared", n)
+	return n
+end
+
+local DRESSING = { Props = true, Decor = true, Kit = true, Vignettes = true, Shrines = true, Wayfinding = true }
+function M.cullBuried(caves)
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	op.FilterDescendantsInstances = solids(caves)
+	local function inRock(pt)
+		for _, q in workspace:GetPartBoundsInRadius(pt, 0.05, op) do
+			if q.Transparency < 0.95 then
+				local l = q.CFrame:PointToObjectSpace(pt)
+				if math.abs(l.X) <= q.Size.X / 2 and math.abs(l.Y) <= q.Size.Y / 2 and math.abs(l.Z) <= q.Size.Z / 2 then return true end
+			end
+		end
+		return false
+	end
+	local n = 0
+	for _, f in caves:GetChildren() do
+		if DRESSING[(f.Name:gsub("^L2_", ""))] then
+			for _, p in f:GetDescendants() do
+				local m = p:IsA("BasePart") and p.Parent and p:FindFirstAncestorOfClass("Model")
+				if p:IsA("BasePart") and p.Parent and not p:FindFirstChildWhichIsA("ProximityPrompt", true) and not p:FindFirstChildWhichIsA("ClickDetector", true) and not (m and m.PrimaryPart == p) then
+					local all = true
+					for _, c in { Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, 1), Vector3.new(-1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(-1, 1, -1), Vector3.new(1, -1, -1), Vector3.new(-1, -1, -1) } do
+						if not inRock(p.CFrame:PointToWorldSpace(p.Size * c / 2)) then all = false break end
+					end
+					if all then p:Destroy() n += 1 end
+				end
+			end
+		end
+	end
+	caves:SetAttribute("BuriedCut", n)
 	return n
 end
 
