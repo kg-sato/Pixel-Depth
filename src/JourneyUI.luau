@@ -41,9 +41,14 @@ function M.start(E)
 		new("UITextSizeConstraint", t, { MinTextSize = lo or 12, MaxTextSize = h or 26 })
 		return t
 	end
+	local function body(t) -- a description row: Nunito, wrapped
+		t:SetAttribute("UiRole", "body")
+		t.TextWrapped = true
+		return t
+	end
 	local cards = {}
 	local function card(i)
-		local f = new("Frame", list, { Name = "Stop" .. i, LayoutOrder = i, Size = UDim2.new(1, 0, 0, i == 0 and 64 or 148), BackgroundColor3 = INK, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 6 })
+		local f = new("Frame", list, { Name = "Stop" .. i, LayoutOrder = i, Size = UDim2.new(1, 0, 0, i == 0 and 72 or 180), BackgroundColor3 = INK, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 6 })
 		new("UICorner", f, { CornerRadius = UDim.new(0, 12) })
 		local edge = new("UIStroke", f, { Color = DIM, Thickness = 2, Transparency = 0.2 })
 		new("UIPadding", f, { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) })
@@ -51,19 +56,19 @@ function M.start(E)
 		c.name = label(f, "", UDim2.new(0.62, 0, 0, 26), UDim2.new(0, 0, 0, 0), E.WHITE, nil, 28)
 		c.status = label(f, "", UDim2.new(0.38, 0, 0, 22), UDim2.new(0.62, 0, 0, 2), GOLD, Enum.TextXAlignment.Right, 22)
 		if i > 0 then
-			c.ores = label(f, "", UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 0, 30), LILAC, nil, 20, 14) -- 2026-11-28 (show1128f): the subtitle rows were too small to read
-			c.boss = label(f, "", UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 0, 56), Color3.fromRGB(186, 172, 214), nil, 20, 14)
-			local track = new("Frame", f, { Size = UDim2.new(0.62, 0, 0, 14), Position = UDim2.new(0, 0, 0, 88), BackgroundColor3 = Color3.fromRGB(46, 34, 72), BorderSizePixel = 0, ZIndex = 7 })
+			c.ores = body(label(f, "", UDim2.new(1, 0, 0, 30), UDim2.new(0, 0, 0, 30), LILAC, nil, 16, 13)) -- 2026-11-29 (native type brief): rows 22% taller, Nunito wrapped, so two lines never clip
+			c.boss = body(label(f, "", UDim2.new(1, 0, 0, 30), UDim2.new(0, 0, 0, 64), Color3.fromRGB(186, 172, 214), nil, 16, 13))
+			local track = new("Frame", f, { Size = UDim2.new(0.62, 0, 0, 14), Position = UDim2.new(0, 0, 0, 104), BackgroundColor3 = Color3.fromRGB(46, 34, 72), BorderSizePixel = 0, ZIndex = 7 })
 			new("UICorner", track, { CornerRadius = UDim.new(0.5, 0) })
 			c.fill = new("Frame", track, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 8 })
 			new("UICorner", c.fill, { CornerRadius = UDim.new(0.5, 0) })
 			c.track = track
-			c.tier = label(f, "", UDim2.new(0.62, 0, 0, 20), UDim2.new(0, 0, 0, 106), Color3.fromRGB(186, 172, 214), nil, 18, 13)
-			c.guide = E.button(f, "GUIDE ME", UDim2.new(0.3, 0, 0, 44), UDim2.new(1, 0, 0, 76), Vector2.new(1, 0), "mint", "map")
+			c.tier = label(f, "", UDim2.new(0.62, 0, 0, 22), UDim2.new(0, 0, 0, 124), Color3.fromRGB(186, 172, 214), nil, 18, 13)
+			c.guide = E.button(f, "GUIDE ME", UDim2.new(0.3, 0, 0, 44), UDim2.new(1, 0, 0, 100), Vector2.new(1, 0), "mint", "map")
 			c.guide.Name, c.guide.ZIndex = "GuideMe", 8
 			c.guide.Visible = false
 		else
-			c.ores = label(f, "", UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 0, 30), LILAC, nil, 20, 14)
+			c.ores = body(label(f, "", UDim2.new(1, 0, 0, 30), UDim2.new(0, 0, 0, 30), LILAC, nil, 16, 13))
 		end
 		cards[i] = c
 		return c

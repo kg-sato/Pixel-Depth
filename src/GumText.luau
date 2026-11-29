@@ -95,6 +95,7 @@ local function fits(text, s, w, h, wrap)
 end
 
 function M.attach(label, opt)
+	if not C.GUM or not C.GUM.on then return nil end -- off (2026-11-29): a safe no-op, the label keeps its own native text
 	opt = opt or {}
 	if label:FindFirstChild("Gum") then return nil end
 	local holder = Instance.new("Frame")

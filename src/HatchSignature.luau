@@ -53,11 +53,13 @@ local function edgeCracks(ctx, u, tint)
 		local rnd = Random.new(7)
 		for e = 1, 10 do -- ten cracks from the four edges, each a chain of six jagged segments toward the middle
 			local side = (e - 1) % 4 + 1
-			local p = ({ Vector2.new(0, rnd:NextNumber(0.12, 0.88)), Vector2.new(1, rnd:NextNumber(0.12, 0.88)), Vector2.new(rnd:NextNumber(0.1, 0.9), 0), Vector2.new(rnd:NextNumber(0.1, 0.9), 1) })[side]
+			-- every crack stays above y 0.83: the caption bar is below it (2026-11-29, Redo C: cracks ran through the caption)
+			local p = ({ Vector2.new(0, rnd:NextNumber(0.12, 0.78)), Vector2.new(1, rnd:NextNumber(0.12, 0.78)), Vector2.new(rnd:NextNumber(0.1, 0.9), 0), Vector2.new(rnd:NextNumber(0.1, 0.9), 0.83) })[side]
 			local dir = (Vector2.new(0.5, 0.5) - p).Unit
 			for k = 1, 6 do
 				local ang = math.atan2(dir.Y, dir.X) + rnd:NextNumber(-0.75, 0.75)
 				local q = p + Vector2.new(math.cos(ang), math.sin(ang)) * rnd:NextNumber(0.025, 0.055)
+				q = Vector2.new(q.X, math.min(q.Y, 0.83))
 				local f = Instance.new("Frame")
 				f.BorderSizePixel, f.BackgroundColor3, f.AnchorPoint, f.Visible = 0, Color3.fromRGB(240, 252, 255), Vector2.new(0.5, 0.5), false
 				local gl = Instance.new("UIStroke")
@@ -500,11 +502,12 @@ end
 M.BY_NAME = { Fafnir = hoard, Kirin = storm, Ouro = coil, Ninering = void }
 do -- 2026-11-27 (vault Briefs/Pet Hatch Cutscenes): the Rare and Epic vignettes join by name, and the high tiers grow into acts
 	local ok, HT = pcall(require, script.Parent:WaitForChild("HatchHighTier", 5))
-	if ok and HT then HT.apply({ hoard = hoard, storm = storm, coil = coil, void = void }) end
+	if ok and HT then HT.apply({ hoard = hoard, storm = storm, coil = coil, void = void, edgeCracks = edgeCracks }) end
 	for _, n in { "HatchRare", "HatchEpic" } do
 		local ok2, T = pcall(require, script.Parent:WaitForChild(n, 5))
 		if ok2 and T then for name, sig in T.BY_NAME do M.BY_NAME[name] = sig end end
 	end
+	if ok and HT and HT.vignettes then HT.vignettes(M.BY_NAME, { "Shinemane", "Goldbristle", "Pixiu", "Glimwisp", "Selkie", "Zharbird" }) end -- orbital arcs, impact frames, set pieces (Redo C)
 end
 M.BY_RARITY = { Legendary = hoard, Mythic = coil, Secret = void }
 function M.get(name, rarity)

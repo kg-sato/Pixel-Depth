@@ -16,6 +16,12 @@
 --   a respawn closes it; Studio tests skip it with workspace.DevSkipTitleMenu (ignored outside Studio; spike/night.py sets it
 --   for every scripted Play unless NIGHT_TITLE=1); player attributes DevTitlePlay / DevTitleHover / DevTitlePanel drive it in
 --   tests, TitleState and TitleCheck report.
+-- 2026-11-29 (vault Briefs/High-Craft Animations, Redo B; Director's Canvas):
+--   Story: Stalk (the camera cranes slowly round the miner on a 10-stud arc, the town alive behind) -> Foreshadow (SYNCED fades,
+--   then the gold PIXEL DEPTH sheen and the four buttons cascade in, 60 ms apart) -> Impact (PLAY: the miner hops, the UI glides
+--   aside, the camera dips back, then dives on a cubic Bezier up over the lantern strings, FOV +8, fireflies trailing) ->
+--   Settle (Quint Out into the live town camera, a small FOV settle, the HUD back).
+--   Focus: Shared.Cine.focus keeps the miner crisp (DepthOfFieldEffect, NearIntensity 0); no BlurEffect. Proof: spike/motion_verify.py title.
 -- 6 Cameras: spike/title_menu_test.py (SYNCED, the title, PLAY hovered + WHAT'S NEW, mid-sweep, settled), loop_rec5.py's start.
 local M = {}
 local Players = game:GetService("Players")
@@ -23,6 +29,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
+local Cine = require(script.Parent:WaitForChild("Cine"))
 
 M.NOTES = { "New 3D NPC conversations", "Improved karst caves", "3-phase bosses" }
 local shown = false
@@ -90,7 +97,7 @@ function M.start(E)
 		b.MouseEnter:Connect(function() over(true) end)
 		b.MouseLeave:Connect(function() over(false) end)
 		b.Activated:Connect(fn)
-		buttons[label] = { b = b, over = over }
+		buttons[label] = { b = b, over = over, sc = sc }
 		return b
 	end
 	-- the welcome card
@@ -153,14 +160,36 @@ function M.start(E)
 		new("ParticleEmitter", em, { Rate = 10, Lifetime = NumberRange.new(1.5, 3), Speed = NumberRange.new(2, 4), SpreadAngle = Vector2.new(18, 18), LightEmission = 0.9, Color = ColorSequence.new(Color3.fromRGB(255, 160, 70)), Size = NumberSequence.new(0.2, 0), Acceleration = Vector3.new(0.6, 1.5, 0) })
 		em.Parent = fx
 	end
-	local blur = new("BlurEffect", Lighting, { Name = "TitleBlur", Size = 0 })
-	TweenService:Create(blur, TweenInfo.new(0.6), { Size = touch and 6 or 10 }):Play()
-	TweenService:Create(ui, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { GroupTransparency = 0 }):Play()
+	local focus = Cine.focus(function() return hrp.Position + Vector3.new(0, 1.5, 0) end, { far = 0.5 }) -- the miner stays crisp, the town softens behind
+	local closed = false
+	local order = { "PLAY", "JOURNEY", "SETTINGS", "WHAT'S NEW" }
+	local cardHome = card.Position
+	task.delay(calm and 0 or 1.65, function() -- after SYNCED has faded (tour 1129 0:06: they crossed): the staged entrance
+		if closed then return end
+		Cine.mark("titleIntro")
+		for _, n in order do local b = buttons[n] if b then b.b.Position = UDim2.fromOffset(-70, 0) b.sc.Scale = 0.6 end end -- the rail is still invisible here
+		card.Position = cardHome + UDim2.fromScale(0.12, 0)
+		TweenService:Create(ui, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { GroupTransparency = 0 }):Play()
+		local sheen = new("TextLabel", emblem, { Name = "Sheen", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = FONT, TextScaled = true, Text = emblem.Text, TextColor3 = Color3.new(1, 1, 1), TextXAlignment = emblem.TextXAlignment, ZIndex = emblem.ZIndex + 1 })
+		sheen:SetAttribute("NoType", true)
+		local g = new("UIGradient", sheen, { Rotation = 20, Offset = Vector2.new(-1, 0), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 1), NumberSequenceKeypoint.new(0.5, 0.1), NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1) }) })
+		TweenService:Create(g, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0, false, 0.15), { Offset = Vector2.new(1, 0) }):Play()
+		task.delay(1.2, function() sheen:Destroy() end)
+		for i, n in order do
+			local b = buttons[n]
+			if b then task.delay(0.12 + (i - 1) * 0.06, function()
+				TweenService:Create(b.b, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, 0) }):Play()
+				TweenService:Create(b.sc, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			end) end
+		end
+		TweenService:Create(card, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.35), { Position = cardHome }):Play()
+	end)
 	local cam = workspace.CurrentCamera
 	local fov0 = cam.FieldOfView
 	local px, py = 0, 0
 	local sweep -- set by PLAY: { t0, from }
-	local closed = false
+	local tOpen, pivot = os.clock(), hrp.Position
+	local fly = fx:FindFirstChild("Fireflies")
 	plr:SetAttribute("TitleState", "open")
 	RunService:BindToRenderStep("TitleMenuCam", 2002, function(dt)
 		local live = cam.CFrame -- the town camera Pixel's own code set this frame: where the sweep lands
@@ -170,12 +199,31 @@ function M.start(E)
 		if touch or calm then mx, my = 0, 0 end
 		px += (mx - px) * math.min(1, dt * 2.5)
 		py += (my - py) * math.min(1, dt * 2.5)
-		local held = titleCF * CFrame.new(px * 2.5, -py * 0.8, 0) * CFrame.Angles(0, -math.rad(3) * px, 0)
+		-- the living crane: a slow 10-stud arc round the miner (+-5 studs) with a gentle rise and fall, the mouse parallax on top
+		local s = os.clock() - tOpen
+		local arm = eye - pivot
+		local arc = calm and 0 or math.sin(s * 0.16) * (5 / math.max(arm.Magnitude, 1))
+		local e2 = pivot + CFrame.Angles(0, arc, 0):VectorToWorldSpace(arm) + Vector3.new(0, calm and 0 or math.sin(s * 0.23) * 0.6, 0)
+		local held = CFrame.lookAt(e2, look) * CFrame.new(px * 2.5, -py * 0.8, 0) * CFrame.Angles(0, -math.rad(3) * px, 0)
 		cam.CameraType = Enum.CameraType.Scriptable
 		if sweep then
-			local a = 1 - (1 - math.clamp((os.clock() - sweep.t0) / 1.1, 0, 1)) ^ 5
-			cam.CFrame = sweep.from:Lerp(live, a)
-			cam.FieldOfView = fov0
+			local t = os.clock() - sweep.t0
+			if t < 0.35 and not calm then -- beat 1, anticipation: the camera eases back and down as the miner hops
+				local a = Cine.smooth(t / 0.35)
+				cam.CFrame = sweep.from * CFrame.new(0, -0.4 * a, 1.6 * a)
+				cam.FieldOfView = fov0 - 2 * a
+				sweep.p0 = cam.CFrame
+			else -- beat 2-4: the dive on a cubic Bezier, up over the lantern strings and down into the live camera; FOV +8, then a settle
+				local p0cf = sweep.p0 or sweep.from
+				local u = Cine.quintOut((t - (calm and 0 or 0.35)) / 1.05)
+				local p0, p3 = p0cf.Position, live.Position
+				local lift = Vector3.new(0, math.max(8, (p3 - p0).Magnitude * 0.35), 0)
+				local pos = Cine.bezier(p0, p0 + lift * 0.8 + (p3 - p0) * 0.15, p3 + lift * 0.6 - live.LookVector * 6, p3, u)
+				cam.CFrame = CFrame.new(pos) * p0cf.Rotation:Lerp(live.Rotation, Cine.smooth(u))
+				cam.FieldOfView = fov0 + (calm and 0 or (8 * math.sin(math.pi * u) - (u > 0.85 and 1.5 * math.sin((u - 0.85) / 0.15 * math.pi) or 0)))
+				focus.far(0.5 * (1 - u))
+				if fly then fx.CFrame = CFrame.new(pos + cam.CFrame.LookVector * 7) fly.Rate = 40 end -- a firefly trail along the dive
+			end
 		else
 			cam.CFrame = held
 		end
@@ -189,7 +237,7 @@ function M.start(E)
 		addGuard:Disconnect()
 		for g in hidden do if g.Parent then g.Enabled = true end end
 		if hum and hum.Parent then hum.WalkSpeed, hum.JumpPower, hum.JumpHeight = speed or 16, jump or 50, jumpH or 7.2 end
-		if blur.Parent then blur:Destroy() end
+		focus.stop()
 		if lift and lift.Parent then lift:Destroy() end
 		fx:Destroy()
 		sg:Destroy()
@@ -207,15 +255,22 @@ function M.start(E)
 		plr:SetAttribute("TitleState", "sweep")
 		if E.sfx then pcall(E.sfx, "open", 1.15) end
 		sweep = { t0 = os.clock(), from = cam.CFrame }
+		Cine.mark("titlePlay")
 		TweenService:Create(ui, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { GroupTransparency = 1 }):Play()
-		TweenService:Create(blur, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = 0 }):Play()
+		TweenService:Create(rail, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Position = rail.Position - UDim2.fromScale(0.3, 0) }):Play() -- the UI glides aside
+		TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Position = card.Position + UDim2.fromScale(0.3, 0) }):Play()
+		if hum and not calm then -- the miner's eager hop before the dive
+			hum.JumpHeight, hum.JumpPower = 4, 40
+			hum.Jump = true
+			task.delay(0.3, function() if hum.Parent and not closed then hum.JumpHeight, hum.JumpPower = 0, 0 end end)
+		end
 		if not calm then
 			lift = new("ColorCorrectionEffect", Lighting, { Name = "TitleLift", Brightness = 0 })
 			local up = TweenService:Create(lift, TweenInfo.new(0.25, Enum.EasingStyle.Sine), { Brightness = 0.2 })
 			up.Completed:Connect(function() if lift.Parent then TweenService:Create(lift, TweenInfo.new(0.5, Enum.EasingStyle.Sine), { Brightness = 0 }):Play() end end)
 			up:Play()
 		end
-		task.delay(1.15, finish)
+		task.delay(calm and 1.1 or 1.45, finish)
 	end
 	local okRail = pcall(railButton, 1, "PLAY", "butter", "pick", play)
 	if not okRail then finish() return end -- never a title with no way out: the world and the HUD come straight back

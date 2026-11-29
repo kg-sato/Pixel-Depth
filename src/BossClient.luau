@@ -214,6 +214,91 @@ function M.start(E)
 	end
 
 	local ID_AT = { bossStart = 2, bossKnot = 3, bossSlam = 2, bossWin = 3, bossLose = 1, bossLocked = 2, bossOpen = 1, bossHit = 2, bossDodge = 1, bossHold = 1, bossSweep = 3, bossRings = 2 }
+	-- the Boss Awakening Cut (2026-11-29, vault Briefs/High-Craft Animations, Redo D; Director's Canvas, 1.2 s):
+	--   Stalk (0-0.2 s): the arena dims (a grade on the camera), a low look up from the player's knees at the sleeping bulk
+	--   Foreshadow (0.2-0.7 s): a crane swoops up a Bezier curve to its face, FOV 70 -> 52, the face held in depth of field
+	--   Impact (0.7-0.9 s): the roar: its eye light flares (0.4 -> 4.5, then the fight's 2.2), a shock ring rolls out over the floor,
+	--   trauma on the camera, the frame held on the face
+	--   Settle (0.9-1.2 s): the camera eases back into the fight view and the grade lifts; the name banner slams in after it
+	local function wakeCut()
+		local w = warden()
+		local h = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") -- this module's E carries no hrp()
+		if not (w and w.PrimaryPart and h) or (E.cave and E.cave.mgBusy) then plr:SetAttribute("BossWakeCut", "skip: " .. tostring(w) .. " " .. tostring(h) .. " busy=" .. tostring(E.cave and E.cave.mgBusy)) return end
+		local okC, Cine = pcall(function() return require(script.Parent:WaitForChild("Cine", 5)) end)
+		if not okC or not Cine then return end
+		local cf, size = w:GetBoundingBox()
+		if (h.Position - cf.Position).Magnitude > 160 then plr:SetAttribute("BossWakeCut", "skip: far") return end
+		local RS = game:GetService("RunService")
+		local cam = workspace.CurrentCamera
+		local toP = (h.Position - cf.Position) * Vector3.new(1, 0, 1)
+		toP = toP.Magnitude > 0.1 and toP.Unit or Vector3.zAxis
+		local H = math.max(size.Y, 6)
+		local face = cf.Position + Vector3.new(0, H * 0.42, 0) + toP * math.min(size.X, size.Z) * 0.3
+		local feet = cf.Position - Vector3.new(0, H / 2, 0)
+		local p0 = h.Position + toP * 2.5 + Vector3.new(0, -1.4, 0)
+		local p3 = face + toP * math.max(9, H * 0.85) + Vector3.new(0, H * 0.08, 0)
+		local hidden = {}
+		for _, d in cam:GetDescendants() do if d:IsA("BasePart") then hidden[d] = d.LocalTransparencyModifier d.LocalTransparencyModifier = 1 end end -- the first-person pick and torch
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.Name = "BossWakeGrade"
+		cc.Parent = cam
+		local focus = Cine.focus(function() return face end, { far = 0.5 })
+		local g = CR and CR.find and CR.BOSSNAME and CR.find(CR.BOSSNAME[now])
+		local t0, flared, ring = os.clock(), false, nil
+		Cine.mark("bossWake")
+		local fov0 = cam.FieldOfView
+		pcall(function() RS:UnbindFromRenderStep("BossWakeCut") end)
+		RS:BindToRenderStep("BossWakeCut", Enum.RenderPriority.Camera.Value + 60, function()
+			local t = os.clock() - t0
+			local live = cam.CFrame
+			local shot, fov
+			if t < 0.2 then
+				local a = Cine.smooth(t / 0.2)
+				cc.Brightness, cc.Contrast = -0.14 * a, 0.14 * a
+				shot, fov = CFrame.lookAt(p0, feet:Lerp(face, 0.45)), 70
+			elseif t < 0.7 then
+				local u = Cine.quintOut((t - 0.2) / 0.5)
+				local lift = Vector3.new(0, H * 0.7, 0)
+				local pos = Cine.bezier(p0, p0 + lift * 0.35, p3 + lift * 0.45, p3, u)
+				shot, fov = CFrame.lookAt(pos, feet:Lerp(face, 0.45 + 0.55 * u)), 70 - 18 * u
+			elseif t < 0.9 then
+				if not flared then
+					flared = true
+					if g and g.eyeLight then g.eyeLight.Brightness = 4.5 end
+					ring = Instance.new("Part")
+					ring.Name, ring.Shape, ring.Material, ring.Color = "WakeRing", Enum.PartType.Cylinder, Enum.Material.Neon, now == 2 and Color3.fromRGB(255, 150, 70) or Color3.fromRGB(120, 255, 240)
+					ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.CastShadow = true, false, false, false, false
+					ring.Size, ring.CFrame = Vector3.new(0.3, 2, 2), CFrame.new(feet + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+					ring.Parent = workspace:FindFirstChild("ClientFX") or workspace
+					shake(0.5)
+				end
+				local k = (t - 0.7) / 0.2
+				shot, fov = CFrame.lookAt(p3, face) * Cine.shake(t, (1 - k) * 1.4, 7), 52 - 4 * math.sin(k * math.pi)
+			else
+				local u = Cine.smooth((t - 0.9) / 0.3)
+				shot, fov = CFrame.lookAt(p3, face):Lerp(live, u), 52 + (fov0 - 52) * u
+				cc.Brightness, cc.Contrast = -0.14 * (1 - u), 0.14 * (1 - u)
+			end
+			if ring then
+				local k = math.clamp((t - 0.7) / 0.6, 0, 1)
+				ring.Size = Vector3.new(0.3, 2 + k * H * 4, 2 + k * H * 4)
+				ring.Transparency = 0.1 + k * 0.9
+			end
+			cam.CFrame, cam.FieldOfView = shot, fov
+			if t >= 1.2 then
+				RS:UnbindFromRenderStep("BossWakeCut")
+				focus.stop()
+				cc:Destroy()
+				if ring then ring:Destroy() end
+				for p, v in hidden do if p.Parent then p.LocalTransparencyModifier = v end end
+				plr:SetAttribute("BossWakeCut", string.format("done %.2f s", t))
+			end
+		end)
+	end
+	E.vmHook.bossWakeCut = wakeCut
+	if game:GetService("RunService"):IsStudio() then -- test hook (spike/motion_verify.py boss): DevBossWake plays the cut alone, even after a win
+		plr:GetAttributeChangedSignal("DevBossWake"):Connect(function() if plr:GetAttribute("DevBossWake") then plr:SetAttribute("DevBossWake", nil) wakeCut() end end)
+	end
 	R.Fx.OnClientEvent:Connect(function(kind, a, b, c)
 		if ID_AT[kind] then use(({ a, b, c })[ID_AT[kind]]) end
 		if CR and RIGACT[kind] then CR.act(CR.BOSSNAME[now], RIGACT[kind]) end
@@ -225,11 +310,14 @@ function M.start(E)
 			prompt(false)
 			tents(true)
 			bar.Visible = true
-			banner.Text, banner.Visible, bannerScale.Scale = TITLES[now], true, 1.7
-			tween(bannerScale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
-			task.delay(1.2, function()
-				tween(bannerScale, 0.2, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-				task.delay(0.22, function() banner.Visible = false end)
+			task.spawn(wakeCut)
+			task.delay(0.95, function() -- after the wake cut's roar, so the face shot is clean: the name slams in on a Back overshoot
+				banner.Text, banner.Visible, bannerScale.Scale = TITLES[now], true, 1.7
+				tween(bannerScale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
+				task.delay(1.2, function()
+					tween(bannerScale, 0.2, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+					task.delay(0.22, function() banner.Visible = false end)
+				end)
 			end)
 			eyes(true)
 			shake(0.6)

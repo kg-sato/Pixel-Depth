@@ -51,7 +51,7 @@ function M.start(opt)
 
 	-- the air bar: a soft pill with a bubble icon and a fill that turns pink when low
 	local bar = Instance.new("Frame")
-	bar.Name, bar.Size, bar.Position, bar.AnchorPoint = "AirBar", UDim2.fromScale(0.22, 0.035), UDim2.fromScale(0.5, 0.8), Vector2.new(0.5, 0.5)
+	bar.Name, bar.Size, bar.Position, bar.AnchorPoint = "AirBar", UDim2.fromScale(0.22, 0.035), UDim2.fromScale(0.5, 0.71), Vector2.new(0.5, 0.5) -- 0.71, not 0.8: clear above the hotbar hexes (show1129 sheet 4)
 	bar.BackgroundColor3, bar.Visible, bar.BorderSizePixel = CREAM, false, 0
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)

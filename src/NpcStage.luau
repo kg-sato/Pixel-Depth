@@ -13,6 +13,11 @@
 --   bottom centre at y 0.94; nameplate tab over its top-left; choices x 0.72-0.94, y 0.30-0.66 (touch: over the plate's right).
 -- 2 Kit: Shared.CharRigs (rig, setEmotion, setLook), the modal system (E.addModal: HUD off, prompts off), E.vmHook hooks.
 -- 3 Bands: the camera at the NPC's eye line, 5.5-7 studs off (small NPCs closer: 1.15 x height, at least 3.4).
+-- 2026-11-29 (vault Briefs/High-Craft Animations, Redo A): a DepthOfFieldEffect locked on the face (Shared.Cine.focus) replaces
+--   the full-screen blur, the camera arcs in on a Bezier and reacts to each line's emotion (surprised snap-zoom + Dutch tilt +
+--   tremor, proud low angle, excited double bounce, worried/shy pull-back), cave stages add a warm key spot and a cool rim spot,
+--   and the plate, nameplate and choices land on Back Out beats (nameplate slam from the left, plate spring from below, choices
+--   cascading in from the right 45 ms apart with a lit hover bar).
 -- 4 Light: key warm 0.6 at 35 degrees camera-left, rim cool 0.5 behind; no light over 0.65 (a CAST entry's `lit` scales key and
 --   fill for a dark spot: Moss at the bottom of the Swallow Hole); removed on close. A CAST entry's `yaw` replaces the 22 degree
 --   turn that puts the NPC in the left third (Pip: his curled tail ran off the frame's left edge).
@@ -23,6 +28,7 @@ local M = {}
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Cine = require(script.Parent:WaitForChild("Cine"))
 local UIS = game:GetService("UserInputService")
 local PPS = game:GetService("ProximityPromptService")
 local CR = require(script.Parent:WaitForChild("CharRigs"))
@@ -84,6 +90,8 @@ function M.start(E)
 	new("UITextSizeConstraint", name, { MinTextSize = 14, MaxTextSize = 30 })
 	local body = new("TextLabel", plate, { Name = "Line", Size = UDim2.fromScale(0.92, 0.6), Position = UDim2.fromScale(0.04, 0.24), BackgroundTransparency = 1, Font = FONT, TextScaled = true, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = Color3.fromRGB(250, 244, 255), Text = "", ZIndex = 3 })
 	new("UITextSizeConstraint", body, { MinTextSize = 16, MaxTextSize = 30 })
+	body:SetAttribute("UiRole", "body") -- Nunito dialogue (Shared.UiType)
+	body:SetAttribute("NoTruncate", true) -- the typewriter reveals it
 	local more = new("TextLabel", plate, { Name = "More", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(0.97, 0.94), Size = UDim2.fromScale(0.2, 0.16), BackgroundTransparency = 1, Font = FONT, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = GOLD, Text = touch and "TAP \u{25B8}" or "SPACE \u{25B8}", ZIndex = 3 })
 	new("UITextSizeConstraint", more, { MinTextSize = 14, MaxTextSize = 20 })
 	local list = new("Frame", root, { Name = "Choices", AnchorPoint = Vector2.new(1, 0), Position = touch and UDim2.fromScale(0.94, 0.3) or UDim2.fromScale(0.94, 0.3), Size = touch and UDim2.fromScale(0.42, 0.36) or UDim2.fromScale(0.22, 0.36), BackgroundTransparency = 1, Visible = false })
@@ -96,7 +104,9 @@ function M.start(E)
 		local t = new("TextLabel", b, { Name = "Label", Size = UDim2.fromScale(0.86, 0.62), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Font = FONT, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(250, 244, 255), Text = "" })
 		new("UITextSizeConstraint", t, { MinTextSize = 16, MaxTextSize = 26 })
 		t:SetAttribute("IconPass", true)
-		pills[i] = { b = b, t = t, st = st }
+		local bar = new("Frame", b, { Name = "Lit", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.035, 0.5), Size = UDim2.fromScale(0, 0.5), BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 3 })
+		new("UICorner", bar, { CornerRadius = UDim.new(0.5, 0) })
+		pills[i] = { b = b, t = t, st = st, bar = bar, sc = new("UIScale", b, {}) }
 	end
 
 	local st -- the open stage
@@ -110,8 +120,7 @@ function M.start(E)
 		body.Text, body.MaxVisibleGraphemes = text, 0
 		more.Visible = false
 		CR.setEmotion(st.g, emo)
-		st.emo = emo
-		if emo == "excited" then st.punch = -2 end
+		st.emo, st.emoT = emo, os.clock()
 	end
 	local function showChoices(on)
 		list.Visible = on
@@ -123,7 +132,14 @@ function M.start(E)
 		for i, p in pills do
 			local o = opts[i]
 			p.b.Visible = o ~= nil
-			if o then p.t.Text = "[" .. i .. "]  " .. o[1] end
+			if o then
+				p.t.Text = "[" .. i .. "]  " .. o[1]
+				p.sc.Scale, p.t.Position = 0.4, UDim2.fromScale(1.1, 0.5) -- cascade in from the right, 45 ms apart (Persona / Hades staging)
+				task.delay((i - 1) * 0.045, function()
+					TweenService:Create(p.sc, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+					TweenService:Create(p.t, TweenInfo.new(0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+				end)
+			end
 		end
 	end
 	local function close()
@@ -133,6 +149,7 @@ function M.start(E)
 		RunService:UnbindFromRenderStep("NpcStageCam")
 		for _, c in s.conns do c:Disconnect() end
 		if s.lights then s.lights:Destroy() end
+		if s.focus then s.focus.stop() end
 		for p, v in s.hidden do if p.Parent then p.LocalTransparencyModifier = v end end
 		local cam = workspace.CurrentCamera
 		cam.FieldOfView = s.saved.fov
@@ -147,7 +164,7 @@ function M.start(E)
 		task.delay(0.35, function()
 			local blur = game:GetService("Lighting"):FindFirstChild("ModalBlur")
 			local lit = workspace:FindFirstChild("NpcStageLights")
-			plr:SetAttribute("NpcStageClosed", string.format("camera=%s fov=%.0f lights=%d blur=%.1f hidden=%d open=%s", cam.CameraType.Name, cam.FieldOfView, lit and #lit:GetChildren() or 0, blur and blur.Size or 0, (function() local n = 0 for p in s.hidden do if p.Parent and p.LocalTransparencyModifier > 0.5 then n += 1 end end return n end)(), tostring(st ~= nil)))
+			plr:SetAttribute("NpcStageClosed", string.format("dof=%s camera=%s fov=%.0f lights=%d blur=%.1f hidden=%d open=%s", tostring(game:GetService("Lighting"):FindFirstChild("CineFocus") ~= nil), cam.CameraType.Name, cam.FieldOfView, lit and #lit:GetChildren() or 0, blur and blur.Size or 0, (function() local n = 0 for p in s.hidden do if p.Parent and p.LocalTransparencyModifier > 0.5 then n += 1 end end return n end)(), tostring(st ~= nil)))
 		end)
 	end
 	local function act(a)
@@ -196,12 +213,14 @@ function M.start(E)
 		p.b.Activated:Connect(function() pick(i) end)
 		p.b.MouseEnter:Connect(function()
 			if not st or not st.opts or not st.opts[i] then return end
-			TweenService:Create(p.b, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Position = UDim2.new(0, -6, p.b.Position.Y.Scale, 0) }):Play()
+			TweenService:Create(p.bar, TweenInfo.new(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromScale(0.035, 0.5) }):Play() -- a lit bar (the list layout ignores the button's own position)
+			TweenService:Create(p.t, TweenInfo.new(0.14, Enum.EasingStyle.Quad), { Position = UDim2.new(0.5, 8, 0.5, 0) }):Play()
 			p.st.Transparency = 0
 			CR.setEmotion(st.g, st.opts[i][2], 1.1, st.emo) -- the NPC reacts to the hovered choice, then goes back to its line
 		end)
 		p.b.MouseLeave:Connect(function()
-			TweenService:Create(p.b, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Position = UDim2.new(0, 0, p.b.Position.Y.Scale, 0) }):Play()
+			TweenService:Create(p.bar, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(0, 0.5) }):Play()
+			TweenService:Create(p.t, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 			p.st.Transparency = 0.4
 		end)
 	end
@@ -216,6 +235,26 @@ function M.start(E)
 		elseif k.Value >= Enum.KeyCode.One.Value and k.Value <= Enum.KeyCode.Four.Value then pick(k.Value - Enum.KeyCode.One.Value + 1) end
 	end)
 
+	-- the camera's answer to each line's emotion (Redo A choreography), in camera space, plus a FOV change
+	local function emoCam(e, t)
+		if e == "surprised" then -- 0.14 s snap-zoom 42 -> 34 with a 4 degree Dutch tilt and a tremor, then back
+			local z = t < 0.14 and Cine.quintOut(t / 0.14) or 1 - Cine.smooth((t - 0.35) / 0.6)
+			return CFrame.Angles(math.rad(3.5) * z, 0, math.rad(4) * z) * Cine.shake(t, math.max(0, 0.5 - t) * 1.4, 3), -8 * z -- tipped up as it zooms: the thrown-up arms and the face stay in frame
+		elseif e == "proud" then -- the hero low angle: half a stud down, looking up 6 degrees at the chin
+			local a = Cine.smooth(t / 0.5)
+			return CFrame.new(0, -0.9 * a, 0) * CFrame.Angles(math.rad(3) * a, 0, 0), 0 -- the drop outweighs the tilt: the subject rises and looms (mv2: 6 degrees sank Bolt behind the plate)
+		elseif e == "excited" then -- a double bounce in step with the rig's leaps, FOV 42 -> 38 on each
+			local b = t < 0.9 and math.abs(math.sin(t / 0.45 * math.pi)) * (1 - t / 0.9) or 0
+			return CFrame.new(0, b * 0.35, 0), -4 * b
+		elseif e == "worried" or e == "shy" then -- the frame gives them room as they shrink away: pull back, FOV 42 -> 46
+			local a = Cine.smooth(t / 0.6)
+			return CFrame.new(0, 0, 0.6 * a), 4 * a
+		elseif e == "thinking" then -- a slow lean in with a slight tilt
+			local a = Cine.smooth(t / 1.2)
+			return CFrame.new(0, 0, -0.3 * a) * CFrame.Angles(0, 0, math.rad(-2) * a), -1.5 * a
+		end
+		return CFrame.identity, 0
+	end
 	local function frame(g, c) -- the stage camera: head-to-waist above the plate, the NPC in the left third (Gemini vn3: centred, sunk behind the plate, bulky props in front)
 		local rig = g.rig
 		local rootCF = rig.PrimaryPart.CFrame
@@ -261,6 +300,7 @@ function M.start(E)
 		hook.npcStage = true
 		local c = M.CAST[char]
 		local cf, clear, h, feet, look, right = frame(g, c)
+		Cine.mark("npcOpen:" .. char)
 		local lit = c.lit or 1
 		st.from, st.to = cam.CFrame, cf
 		-- the portrait lights (client only)
@@ -278,8 +318,25 @@ function M.start(E)
 		lamp(feet + Vector3.new(0, h * 0.72, 0) + keyDir * math.max(h * 0.45, 2.2), Color3.fromRGB(255, 226, 190), 0.65 * lit, math.max(h * 1.8, 8) * lit) -- under the face line, close: it lights under a hat brim (Gemini vn3: Maribel's face in shadow)
 		lamp(feet + Vector3.new(0, h * 0.95, 0) - look * math.max(h * 0.5, 1.8) - right * 0.6, Color3.fromRGB(150, 190, 255), 0.5, math.max(h * 1.6, 6))
 		lamp(cf.Position + Vector3.new(0, 0.4, 0), Color3.fromRGB(255, 240, 225), 0.4 * lit, ((cf.Position - feet).Magnitude + 3) * lit) -- a soft fill from the lens: faces read over the bright forge and campfire behind them (Gemini vn4)
+		local inCave = plr:GetAttribute("InCave") == true
+		local function spot(pos, at, color, b, range, angle) -- a SpotLight aimed at the face
+			local p = Instance.new("Part")
+			p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency, p.Size = "StageSpot", true, false, false, false, 1, Vector3.new(0.2, 0.2, 0.2)
+			p.CFrame = CFrame.lookAt(pos, at)
+			local l = Instance.new("SpotLight")
+			l.Face, l.Color, l.Brightness, l.Range, l.Angle, l.Shadows = Enum.NormalId.Front, color, b, range, angle, false
+			l.Parent = p
+			p.Parent = folder
+		end
+		local faceP = feet + Vector3.new(0, h * 0.8, 0)
+		-- the cave stage's own rig (Redo A: Wick, Moss and the Kiln Keeper sank into the dark rock): a warm key spot from camera-left
+		-- in front and a cool rim spot from behind and above, so the silhouette separates from the rock; the town keeps a softer pair
+		spot(faceP + keyDir * math.max(h * 1.4, 4) + Vector3.new(0, h * 0.5, 0), faceP, Color3.fromRGB(255, 214, 170), (inCave and 1.6 or 0.7) * lit, math.max(h * 4, 14), 50)
+		spot(faceP - look * math.max(h * 1.2, 3.5) + Vector3.new(0, h * 0.9, 0) + right * 0.8, faceP, Color3.fromRGB(140, 200, 255), inCave and 2.4 or 1.1, math.max(h * 4, 14), 60)
 		folder.Parent = workspace
 		st.lights = folder
+		-- hero depth of field (no BlurEffect over the character): the face stays crisp, the town or the cave melts behind it
+		st.focus = Cine.focus(function() return faceP end, { far = 0.55, radius = math.clamp(h * 1.6, 3, 8) })
 		-- out of the frame: the player's body and view model, the pet
 		local function hideIn(m) for _, p in m:GetDescendants() do if (p:IsA("BasePart") or p:IsA("Decal")) and st.hidden[p] == nil then st.hidden[p] = p.LocalTransparencyModifier p.LocalTransparencyModifier = 1 end end end
 		if plr.Character then hideIn(plr.Character) end
@@ -294,25 +351,32 @@ function M.start(E)
 		for i = 2, #c.lines do table.insert(st.queue, c.lines[i]) end
 		setLine(c.lines[1][1], c.lines[1][2])
 		sfx("open", c.pitch)
-		task.delay(0.3, function() -- the modal blur (16) softened to a portrait's depth of field
-			local blur = hook.blur or game:GetService("Lighting"):FindFirstChild("ModalBlur")
-			if blur and st then TweenService:Create(blur, TweenInfo.new(0.3), { Size = touch and 5 or 8 }):Play() end
-		end)
+		-- kinetic entrance: the nameplate slams in from the left (Back Out 0.22 s), the plate springs up from below (0.26 s)
+		tab.Position, tab.Rotation = UDim2.new(-0.6, 0, 0, 10), -16
+		TweenService:Create(tab, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.08), { Position = UDim2.new(0.03, 0, 0, 10), Rotation = -2 }):Play()
+		plate.Position = UDim2.fromScale(0.5, 1.3)
+		TweenService:Create(plate, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.94) }):Play()
+		st.offCF, st.offFov = CFrame.identity, 0
 		local fovTo = 42
 		RunService:BindToRenderStep("NpcStageCam", 2001, function(dt)
 			if not st then return end
 			local t = os.clock() - st.t0
-			local a = 1 - (1 - math.clamp(t / 0.38, 0, 1)) ^ 5 -- Quint Out
+			local a = Cine.quintOut(t / 0.55) -- a curved dolly-in, not a straight Lerp: up and over, then down onto the subject
 			local mp = UIS:GetMouseLocation()
 			local vp = cam.ViewportSize
 			local mx, my = math.clamp((mp.X / math.max(vp.X, 1)) * 2 - 1, -1, 1), math.clamp((mp.Y / math.max(vp.Y, 1)) * 2 - 1, -1, 1)
 			if touch then mx, my = 0, 0 end
 			st.px += (mx - st.px) * math.min(1, dt * 4)
 			st.py += (my - st.py) * math.min(1, dt * 4)
-			st.punch += (0 - st.punch) * math.min(1, dt * 5)
 			cam.CameraType = Enum.CameraType.Scriptable
-			cam.CFrame = st.from:Lerp(st.to, a) * CFrame.Angles(-math.rad(0.8) * st.py * a, -math.rad(1.5) * st.px * a, 0)
-			cam.FieldOfView = st.saved.fov + (fovTo + st.punch - st.saved.fov) * a
+			local p0, p3 = st.from.Position, st.to.Position
+			local up = Vector3.new(0, math.max(2, (p0 - p3).Magnitude * 0.18), 0)
+			local pos = Cine.bezier(p0, p0 + up + (p3 - p0) * 0.25, p3 + up * 0.5 - st.to.LookVector * 2.5, p3, a)
+			local ec, ef = emoCam(st.emo, os.clock() - (st.emoT or st.t0))
+			local k = math.min(1, dt * 14)
+			st.offCF, st.offFov = st.offCF:Lerp(ec, k), st.offFov + (ef - st.offFov) * k
+			cam.CFrame = CFrame.new(pos) * st.from:Lerp(st.to, a).Rotation * CFrame.Angles(-math.rad(0.8) * st.py * a, -math.rad(1.5) * st.px * a, 0) * st.offCF
+			cam.FieldOfView = st.saved.fov + (fovTo + st.offFov * a - st.saved.fov) * a
 			for _, p in cam:GetDescendants() do -- the first-person torch, hands and pick ride on the camera
 				if (p:IsA("BasePart") or p:IsA("Decal")) and st.hidden[p] == nil then st.hidden[p] = p.LocalTransparencyModifier p.LocalTransparencyModifier = 1 end
 			end
@@ -332,7 +396,7 @@ function M.start(E)
 			if not st or st.g ~= g then return end
 			local v = cam:WorldToViewportPoint(feet + Vector3.new(0, h * 0.65, 0))
 			local blur = game:GetService("Lighting"):FindFirstChild("ModalBlur")
-			plr:SetAttribute("NpcStageCheck", string.format("%s x=%.2f y=%.2f clear=%s fov=%.0f camera=%s blur=%.1f lights=%d minText=%d plate=%.2f,%.2f", char, v.X / cam.ViewportSize.X, v.Y / cam.ViewportSize.Y, tostring(clear), cam.FieldOfView, cam.CameraType.Name, blur and blur.Size or -1, #folder:GetChildren(), body:FindFirstChildOfClass("UITextSizeConstraint").MinTextSize, plate.AbsolutePosition.X / cam.ViewportSize.X, (plate.AbsolutePosition.X + plate.AbsoluteSize.X) / cam.ViewportSize.X))
+			plr:SetAttribute("NpcStageCheck", string.format("%s x=%.2f y=%.2f clear=%s fov=%.0f camera=%s blur=%.1f lights=%d minText=%d plate=%.2f,%.2f dof=%s", char, v.X / cam.ViewportSize.X, v.Y / cam.ViewportSize.Y, tostring(clear), fovTo, cam.CameraType.Name, (blur and blur.Enabled) and blur.Size or 0, #folder:GetChildren(), body:FindFirstChildOfClass("UITextSizeConstraint").MinTextSize, plate.AbsolutePosition.X / cam.ViewportSize.X, (plate.AbsolutePosition.X + plate.AbsoluteSize.X) / cam.ViewportSize.X, st.focus and string.format("%.1f/%.1f", st.focus.effect.FocusDistance, st.focus.effect.InFocusRadius) or "none"))
 		end)
 	end
 	M.open, M.close = open, close
@@ -381,7 +445,7 @@ function M.start(E)
 	end)
 	plr:GetAttributeChangedSignal("DevNpcEmotion"):Connect(function()
 		local e = plr:GetAttribute("DevNpcEmotion")
-		if st and e then CR.setEmotion(st.g, e) st.emo = e end
+		if st and e then CR.setEmotion(st.g, e) st.emo, st.emoT = e, os.clock() Cine.mark("emo:" .. e) end
 	end)
 	plr:GetAttributeChangedSignal("DevNpcPick"):Connect(function()
 		local i = plr:GetAttribute("DevNpcPick")

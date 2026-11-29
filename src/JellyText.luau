@@ -18,6 +18,7 @@ local MODE = C.uiText() -- 2026-11-24: "flat" draws headlines in flat Gumdrop: n
 local GG = require(script.Parent:WaitForChild("GumGlyphs"))
 local GK = G.cap / GG.cap -- a Gumdrop cell scaled so its capitals stand as tall as the jelly ones in the same row
 local GY = 0.5 + (0.5 - (GG.base - GG.cap / 2)) * GK -- the cell's centre in row heights that puts the capitals' middle on the row's middle
+local UiType = MODE == "native" and require(script.Parent:WaitForChild("UiType")) -- 2026-11-29: native vector words, same API
 local FLAT_BODY = { s = 0, kick = function() end, step = function() end, tint = function() end, alpha = function() end } -- the flat letter draws itself
 
 local MID = Vector2.new(0.5, 0.5)
@@ -77,9 +78,34 @@ function M.pick(color)
 	return C.JELLY.white, color
 end
 
+local function nativeWord(parent, str, opt, z) -- the native look: one FredokaOne label; glyphs[1].img is a proxy box whose
+	-- ImageTransparency and ImageColor3 drive the words, so callers that fade or tint "the letters" keep working
+	local box = make("ImageLabel", parent, { Name = "Jelly", Image = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = MID, ZIndex = z })
+	local col = opt.color or TONES.pink
+	local l = make("TextLabel", box, { Name = "Word", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), TextScaled = true, Text = string.upper(str or ""), TextColor3 = col, ZIndex = z + 1,
+		TextXAlignment = opt.align == "left" and Enum.TextXAlignment.Left or (opt.align == "right" and Enum.TextXAlignment.Right or Enum.TextXAlignment.Center) })
+	l:SetAttribute("UiRole", "display")
+	UiType.apply(l, "display")
+	local st = l:FindFirstChildOfClass("UIStroke") or make("UIStroke", l, { Color = UiType.INK, Thickness = 2.5, LineJoinMode = Enum.LineJoinMode.Round })
+	local sc = make("UIScale", box, {})
+	box:GetPropertyChangedSignal("ImageTransparency"):Connect(function() l.TextTransparency = box.ImageTransparency st.Transparency = box.ImageTransparency end)
+	box:GetPropertyChangedSignal("ImageColor3"):Connect(function() if box.ImageColor3 ~= Color3.new(1, 1, 1) then l.TextColor3 = box.ImageColor3 end end)
+	local self = { frame = box, label = l, glyphs = { { img = box, sc = sc, body = FLAT_BODY } }, color = opt.color, text = l.Text, raw = l.Text }
+	function self.set(s) l.Text = string.upper(s) self.text, self.raw = l.Text, l.Text end
+	function self.tint(c) self.color = c l.TextColor3 = c end
+	function self.pop() -- anticipation squash, Back overshoot, settle (the 4-beat pop for a word)
+		sc.Scale = 0.72
+		TweenService:Create(sc, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
+	function self.destroy() box:Destroy() end
+	if opt.pop then self.pop() end
+	return self
+end
+
 function M.new(parent, str, opt)
 	opt = opt or {}
 	local z = opt.z or 3
+	if MODE == "native" then return nativeWord(parent, str, opt, z) end
 	local row = make("Frame", parent, { Name = "Jelly", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(opt.align == "left" and 0 or (opt.align == "right" and 1 or 0.5), 0.5), AnchorPoint = Vector2.new(opt.align == "left" and 0 or (opt.align == "right" and 1 or 0.5), 0.5), BackgroundTransparency = 1, ZIndex = z })
 	local ratio = make("UIAspectRatioConstraint", row, { AspectRatio = 1 })
 	local self = { frame = row, glyphs = {}, color = opt.color, born = os.clock(), sway = opt.sway ~= false and MODE == "jelly", text = nil, glow = opt.glow == true and MODE == "jelly" }
@@ -229,6 +255,25 @@ end
 function M.mirror(label, opt)
 	opt = opt or {}
 	if label:FindFirstChild("Jelly") then return end
+	if MODE == "native" then -- the label draws its own words in the display face; the jelly's colour carries over
+		if opt.flatColor or opt.color then label.TextColor3 = opt.flatColor or opt.color end
+		label.MaxVisibleGraphemes = -1
+		label:GetPropertyChangedSignal("MaxVisibleGraphemes"):Connect(function() -- a bitmap font attached later (PixelText on the town's signs) would hide the words again
+			if label.MaxVisibleGraphemes ~= -1 then label.MaxVisibleGraphemes = -1 end
+		end)
+		UiType.apply(label)
+		local sc = label:FindFirstChildOfClass("UIScale") or make("UIScale", label, { Name = "Pop" })
+		local t = { frame = label, glyphs = {}, label = label }
+		function t.set(s) label.Text = s end
+		function t.tint(c) label.TextColor3 = c end
+		function t.pop()
+			sc.Scale = 0.8
+			TweenService:Create(sc, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+		function t.destroy() end
+		if opt.popOnChange then label:GetPropertyChangedSignal("Text"):Connect(function() if label.TextTransparency < 1 then t.pop() end end) end
+		return t
+	end
 	local ax = label.TextXAlignment
 	local t = M.new(label, label.Text, { color = opt.color, glow = opt.glow, sway = opt.sway, z = label.ZIndex + 1, align = ax == Enum.TextXAlignment.Left and "left" or (ax == Enum.TextXAlignment.Right and "right" or "center") })
 	local function alpha(a)

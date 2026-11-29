@@ -14,6 +14,9 @@ end
 local function floor(o)
 	if not (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) or not o.TextScaled or not onScreen(o) then return end
 	local want = (o.AbsoluteSize.Y > 0 and o.AbsoluteSize.Y < 16) and TAG or BODY
+	-- the container guard (2026-11-29, native type brief): a word held at the floor that still does not fit ends in "..." inside
+	-- its own box instead of painting over the next card (NoTruncate opts out: a typewriter that reveals its own text)
+	if o.TextTruncate == Enum.TextTruncate.None and not o:GetAttribute("NoTruncate") and o.MaxVisibleGraphemes ~= 0 then o.TextTruncate = Enum.TextTruncate.AtEnd end
 	local c = o:FindFirstChildOfClass("UITextSizeConstraint")
 	if c then
 		if c.MinTextSize < TAG then c.MinTextSize = math.min(want, c.MaxTextSize) end

@@ -372,6 +372,7 @@ function M.start(E)
 
 	-- heavy walk, a swaying badge and dust puffs at the feet (board 8)
 	local base = game:GetService("StarterPlayer").CharacterWalkSpeed
+	local Sprint = require(script.Parent:WaitForChild("Sprint"))
 	local lastPuff = 0
 	game:GetService("RunService").Heartbeat:Connect(function()
 		local now = os.clock()
@@ -386,7 +387,7 @@ function M.start(E)
 		end
 		local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
 		if not hum or isBusy() then return end
-		local want = ui.heavy and base * HEAVY or base
+		local want = (ui.heavy and base * HEAVY or base) * Sprint.mult(ui.heavy) -- Shared.Sprint: Left Shift (or a held stick on touch) runs
 		if hum.WalkSpeed > 0 and math.abs(hum.WalkSpeed - want) > 0.01 then hum.WalkSpeed = want end
 		if ui.heavy and hum.MoveDirection.Magnitude > 0.1 and now - lastPuff > 0.55 and burst then
 			lastPuff = now

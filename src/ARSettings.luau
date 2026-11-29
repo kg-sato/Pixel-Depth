@@ -55,6 +55,7 @@ function M.start(E)
 	end
 	local panels, isOpen, focus = {}, false, 0 -- focus: -1 left, 0 middle, 1 right
 	local chronGui -- the Deep Chronicle's face, hidden while the panels are up
+	local chronHid = {} -- the monolith's parts, lights and runes hidden meanwhile, with what they were
 	local shut
 
 	local DEEP = Color3.fromRGB(120, 92, 196) -- v10: the resting colour of every control (the pale lavender read as a second light colour)
@@ -276,6 +277,11 @@ function M.start(E)
 		local chron = hub and hub:FindFirstChild("Chronicle")
 		chronGui = chron and chron:FindFirstChild("ChronicleGui", true)
 		if chronGui then chronGui.Enabled = false end
+		chronHid = {} -- the whole monolith goes while the panels stand (play1129_tour 2:06: its slab and gold runes sliced behind SOUND / SETTINGS / CONTROLS)
+		for _, d in chron and chron:GetDescendants() or {} do
+			if (d:IsA("BasePart") or d:IsA("Decal")) and d.LocalTransparencyModifier < 1 then chronHid[d] = d.LocalTransparencyModifier d.LocalTransparencyModifier = 1
+			elseif (d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("Beam")) and d.Enabled then chronHid[d] = true d.Enabled = false end
+		end
 		place()
 		flag.Visible, nav.Enabled = true, true
 		local touch = touchNow()
@@ -346,6 +352,10 @@ function M.start(E)
 			isOpen, closing = false, false
 			flag.Visible = false
 			if chronGui then chronGui.Enabled = true chronGui = nil end
+			for d, was in chronHid do
+				if d.Parent then if was == true then d.Enabled = true else d.LocalTransparencyModifier = was end end
+			end
+			table.clear(chronHid)
 			hook.arOpen = false
 			if hook.blur then hook.blur.Enabled = true end
 			for p, was in nearHid do -- v15 (Codex): give back only what is still ours; a part another flow faded meanwhile (RoofFade, BossClient, DeathScreen) keeps its value

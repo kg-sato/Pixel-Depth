@@ -236,15 +236,12 @@ local function openPanel(o)
 	if uiSound and not o.Visible then uiSound("open") end
 	o.Visible = true
 	o.ZIndex = 5
-	local sc = scaler(o)
-	sc.Scale = 0.9 -- a small, quick grow reads as premium; 0.55 felt like a toy pop (VFX note 2026-11-08)
-	tween(sc, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
+	require(RS.Shared:WaitForChild("UiMotion")).open(o, scaler(o)) -- 0.88 -> 1.03 -> 1 and a button cascade (2026-11-29)
 end
 local function closePanel(o)
 	if uiSound and o.Visible then uiSound("close") end
 	local sc = scaler(o)
-	tween(sc, 0.15, { Scale = 0.9 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	task.delay(0.15, function()
+	require(RS.Shared:WaitForChild("UiMotion")).close(o, sc, function()
 		o.Visible = false
 		sc.Scale = 1
 	end)
@@ -1861,7 +1858,7 @@ end
 	local VR -- Vein Rush (EXT-02) lives in Shared.VeinRushUI: a crystal spire in the world, started below once its helpers exist
 	-- the result card (both minigames): ore swatch, amount, gold value, grade and stars
 	local resultDim = new("Frame", caveHud, { Name = "ResultDim", Size = UDim2.new(1, 0, 1, 60), Position = UDim2.fromOffset(0, -60), BackgroundColor3 = Color3.fromRGB(26, 18, 40), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 14, Visible = false })
-	local result = panel(caveHud, S(350, 142), S(1080, 500), Vector2.new(0.5, 0.5), "panel") -- small and at the lower right (directive v9: it covered the view in the middle)
+	local result = panel(caveHud, S(350, 142), S(1080, 484), Vector2.new(0.5, 0.5), "panel") -- small and at the lower right (directive v9: it covered the view in the middle)
 	fit(result, 350, 142)
 	result.Name, result.Visible, result.ZIndex = "ExtractResult", false, 15
 	local ribbon = ribbonTitle(result, "ORE EXTRACTED!", "ribbonPink", 0.66)
@@ -2660,7 +2657,7 @@ end)()
 	forgeUI.spatialExtra = forgeUI.spatialExtra or {} -- the small panels built in this script stand in the world too (Shared.SpatialPanels); the forge keeps its own staged screen
 	for _, f in { night, odds, mapP, forge } do table.insert(forgeUI.spatialExtra, { frame = f, home = gui, menu = true, on = function() return f.Visible end }) end
 	E.getState = E.getState or function() return state end
-	for _, name in { "InventoryUI", "UpgradeTracker", "WorldFX", "NpcStage", "TitleMenu", "SurvivalHUD", "ViewHands", "WardrobeUI", "QuestUI", "Juice", "AudioManager", "DeathScreen", "PetCompanion", "CaveWeather", "ClayClient", "CoopMining", "WayHome", "Sonar", "Compass", "UtilityWheel", "SoulTreeUI", "BoonUI", "Ping", "LightGovernor", "Notebook", "ARSettings", "TouchControls", "SpatialWorldUI", "MiningReticle", "StrikeJuice", "Charms", "HubMinimap", "JellySkin", "JellyHUD", "GumText", "IconPass", "SpatialPanels", "TapJuiceFX", "DepthGauge", "ArrivalBanner", "Hearth", "GlassLift", "CampChoice", "JellyPress", "RetentionTimers", "LanternTether", "SellFountain", "VoxelFractureFX", "NearFade", "Marquee", "Trophies", "TownFill", "CodexUI", "HudCompact", "GeodeCrack", "CrystalChimes", "MiningLoops", "DynamicHud", "InputGate", "TraversalFeel", "CrewHearth", "MuckPeeks", "FtueGate", "Clink", "WeakPoint", "RoofFade", "RefineryFX", "TownChronicle", "SignFade", "OreReveal", "WaterFX", "HatcheryUI", "TownGuide", "TextFloor", "CaveSwim", "TierGate", "JourneyUI", "BossPhases" } do
+	for _, name in { "InventoryUI", "UpgradeTracker", "WorldFX", "NpcStage", "TitleMenu", "SurvivalHUD", "ViewHands", "WardrobeUI", "QuestUI", "Juice", "AudioManager", "DeathScreen", "PetCompanion", "CaveWeather", "ClayClient", "CoopMining", "WayHome", "Sonar", "Compass", "UtilityWheel", "SoulTreeUI", "BoonUI", "Ping", "LightGovernor", "Notebook", "ARSettings", "TouchControls", "SpatialWorldUI", "MiningReticle", "StrikeJuice", "Charms", "HubMinimap", "JellySkin", "JellyHUD", "GumText", "IconPass", "SpatialPanels", "TapJuiceFX", "DepthGauge", "ArrivalBanner", "Hearth", "GlassLift", "CampChoice", "JellyPress", "RetentionTimers", "LanternTether", "SellFountain", "VoxelFractureFX", "NearFade", "Marquee", "Trophies", "TownFill", "CodexUI", "HudCompact", "GeodeCrack", "CrystalChimes", "MiningLoops", "DynamicHud", "InputGate", "TraversalFeel", "CrewHearth", "MuckPeeks", "FtueGate", "Clink", "WeakPoint", "RoofFade", "RefineryFX", "TownChronicle", "SignFade", "OreReveal", "WaterFX", "HatcheryUI", "TownGuide", "TextFloor", "UiType", "Sprint", "CaveSwim", "TierGate", "JourneyUI", "BossPhases" } do
 		task.spawn(function()
 			local ok, err = pcall(function() require(RS.Shared:WaitForChild(name)).start(E) end)
 			if not ok then warn("[" .. name .. "] " .. tostring(err)) end
@@ -2750,7 +2747,8 @@ RunService:BindToRenderStep("PixelCam", Enum.RenderPriority.Camera.Value + 1, fu
 		if tipB and tipB.Visible then return true end
 		forgeUI.arrivalUI = forgeUI.arrivalUI or plr.PlayerGui:FindFirstChild("Arrival", true) -- the place name lands alone (tour views full1122f 12: name, bonus toast and pills all at once)
 		if forgeUI.arrivalUI and forgeUI.arrivalUI.Visible then return true end
-		return false
+		local dc = plr.PlayerGui:FindFirstChild("DailyChest") -- a boss chest is open: THE ROOTS STIR waits (tour 1129 5:41)
+		return dc ~= nil and dc.Enabled
 	end end
 	local promptsOn = not (modal or cave.mgBusy or forgeUI.cardUp or (card and card.Visible) or forgeUI.homeHolding or os.clock() < (forgeUI.promptsQuietUntil or 0)) -- audit 05: no world prompt over a modal or a loot card; none during the hearthstone hold or the first moments off the cart (Gemini full1119l)
 	caveHud.Visible = inCave and not modal -- the cave HUD and its tip ribbon step back behind a modal
@@ -2761,7 +2759,7 @@ RunService:BindToRenderStep("PixelCam", Enum.RenderPriority.Camera.Value + 1, fu
 		scrim.Visible = true
 		tween(scrim, 0.25, { BackgroundTransparency = (modal and not forgeUI.arOpen and not (forgeUI.noScrim and forgeUI.noScrim())) and 0.34 or 1 }) -- no dim behind the look-around settings: its panels stand in the world
 		forgeUI.blur = forgeUI.blur or new("BlurEffect", game:GetService("Lighting"), { Name = "ModalBlur", Size = 0 }) -- audit 03: the world falls out of focus
-		tween(forgeUI.blur, 0.25, { Size = (modal and not forge.Visible) and 16 or 0 }) -- the forge brings its own blur
+		tween(forgeUI.blur, 0.25, { Size = (modal and not forge.Visible and not forgeUI.npcStage) and 16 or 0 }) -- the forge brings its own blur; an NPC stage its own depth of field (Shared.Cine.focus)
 		if not modal then task.delay(0.2, function() if scrim.BackgroundTransparency > 0.95 then scrim.Visible = false end end) end
 	end
 	-- a free mouse while a panel is open (or Left Alt is held) so PC players can click the HUD in first person
