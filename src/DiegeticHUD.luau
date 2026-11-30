@@ -94,6 +94,7 @@ function M.start(E)
 		end
 		local cap = new("Frame", b, { Name = "KeyHint", Size = UDim2.fromScale(0.46, 0.36), Position = UDim2.fromScale(0.5, 0.98), AnchorPoint = MID, BackgroundColor3 = Color3.fromRGB(24, 16, 46), BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 5 })
 		new("UICorner", cap, { CornerRadius = UDim.new(0.3, 0) })
+		cap:SetAttribute("Overhang", true) -- the key tab straddles the slot's bottom edge, on purpose
 		new("UIStroke", cap, { Color = Color3.fromRGB(214, 200, 255), Thickness = 1, Transparency = 0.2 })
 		local kt = text(cap, key, UDim2.fromScale(0.8, 0.8), UDim2.fromScale(0.5, 0.5), MID, Color3.new(1, 1, 1), 700, false)
 		kt.Font, kt.ZIndex = E.HEAD, 6

@@ -12,13 +12,28 @@
 --                  not covered by another part (a flicker someone can see)
 --   intruder    H  a part from outside the roots (old mine cubes, a stray build) inside the cave's space
 --   unanchored  H  a cave part that is not anchored (it falls or drifts)
---   water       H  terrain water with neither water nor rock under it, or a side open to the air at its own level (no water,
---                  rock or curb across the face): Roblox water never flows, so that side stands as a wall of water
+--   water       H  terrain water with neither water nor rock under its 4 bottom corners and centre (v2), or a side open to the
+--                  air from its bed up to its surface (v2: only rock or a RimstoneCurb seals it, in both halves): Roblox water
+--                  never flows, so that side stands as a wall of water
 --   slab        H  a Glass "StreamWater" plate (the retired fake water)
 --   deposit     H  an ore deposit whose foot has no rock within 0.65 studs under it
 --   unreachable H  a Cave v2 place its own reach flood never got to (V2_Reach_<place> = false)
---   floating    H  dressing (or its whole model) touching nothing (a hovering light orb, a Neon part of 1.5 studs or less
---                  holding a light, floats on purpose)
+--   floating    H  v2 (2026-11-29): dressing (lights, moss and zip lines too) with no chain of touching parts (0.12 studs)
+--                  back to grounded rock: touching only another floating prop is floating; a part of a multi-part model that
+--                  touches no other part of its model is loose (a hovering light orb, a Neon part of 1.5 studs or less holding a
+--                  light, floats on purpose)
+--   floatrock   H  v2: a cluster of rock (a connected group of shell boxes, under 15% of the biggest group's volume and 30
+--                  parts or fewer) that no grounded part holds: a floating rock block or a detached ceiling chunk
+--   waterstep   H  v2: terrain water whose open side looks down onto lower water with no waterfall there, or whose rock seal
+--                  stands off its face by an air seam (rock within 1.5 studs but not within 0.45)
+--   overlap     H  v2: two boxes of two different systems (rock folders or prop folders, e.g. Walls rock in the Clay hall's
+--                  floor, a Kit curb through a Decor rock) sharing 15%+ of the smaller one's volume (one system's own
+--                  stacked pieces, a stalagmite's blocks or a tree's leaves, overlap by design)
+--   sunk        M  v2: a prop 80%+ inside rock without being buried (all 8 corners): jammed into a wall
+--   flatceiling M  v2: a flat ceiling plane of 250+ square studs with nothing hanging within 3 studs under it (no rib,
+--                  root or stalactite)
+--   boxycorner  M  v2: a bare 90 degree wall-to-floor corner running 16+ studs with no talus, wedge or rib along it
+--   rockpimple  M  v2: a lone rock stub (8 studs or less, 140 cubic studs or less) with 4 or 5 of its faces open to the air
 --   budget      H  the cave's counted folders over 12,000 parts
 --   step        M  a riser 1.5 to 6 studs tall on a floor's side, both floors walkable (5+ studs of headroom, not under water),
 --                  with no ramp (a WedgePart or a Ramps part) at that side: a ledge you must jump
@@ -58,6 +73,7 @@ local ROCKF = { Walls = true, Floor = true, Ramps = true }
 local CLAYROCK = { CaveRock = true, Floor = true, GalleryWall = true, GalleryFloor = true }
 local GEO = { Walls = true, Floor = true, Ramps = true, Decor = true, Deposits = true, Clay = true, Landmark = true, Lights = true, Moss = true, RimGuides = true, V2Water = true, Kit = true }
 local GLOW_OK = { Deposits = true } -- ore glows by design
+local SEED_TOP = { Ground = true } -- a root's own ground (Hub.Ground): grounded like rock
 local SKIP_WS = { Terrain = true, Camera = true, CharRigsVis = true, GloomVis = true, NpcStageLights = true, TitleAir = true, TitleEmbers = true }
 
 local rootOf, topOf = {}, {}
@@ -208,11 +224,11 @@ local timing = {}
 local function lap(n) timing[n] = r1((os.clock() - T0) * 100) / 100 end
 lap("index")
 
-local waterMats, waterBase, waterSize
+local waterMats, waterBase, waterSize, waterOcc
 if regionLo then
 	local r = Region3.new(regionLo - Vector3.new(4, 4, 4), regionHi + Vector3.new(4, 4, 4)):ExpandToGrid(4)
-	local ok, mats = pcall(function() return (workspace.Terrain:ReadVoxels(r, 4)) end)
-	if ok then waterMats, waterBase, waterSize = mats, r.CFrame.Position - r.Size / 2, mats.Size end
+	local ok, mats, occ = pcall(function() return workspace.Terrain:ReadVoxels(r, 4) end)
+	if ok then waterMats, waterBase, waterSize, waterOcc = mats, r.CFrame.Position - r.Size / 2, mats.Size, occ end
 end
 local function waterAt(pt)
 	if not waterMats then return false end
@@ -227,7 +243,7 @@ end
 
 -- PER PART RULES ------------------------------------------------------------------------------------------------------------
 local seenModel = {}
-local PAD = Vector3.new(0.3, 0.3, 0.3)
+local PAD = Vector3.new(0.12, 0.12, 0.12) -- v2: 0.3 let visible air gaps pass
 local dupKey = {}
 local floors = {}
 local function inRoots(m) for _, r in ROOTS do if m:IsDescendantOf(r) then return true end end return false end
@@ -242,25 +258,8 @@ for _, p in parts do
 	end
 	if p.Name == "StreamWater" and p.Material == Enum.Material.Glass then add("slab", p, "a Glass water plate") end
 	if shell[p] and (f == "Floor" or p.Name == "Floor" or p.Name == "GalleryFloor") then table.insert(floors, p) end
-	if isDressing(p) and p.Transparency < 0.95 then
-		local m = p:FindFirstAncestorOfClass("Model")
-		if m and not rootOf[m] and inRoots(m) then
-			if not seenModel[m] then
-				seenModel[m] = true
-				local touching = false
-				for _, d in m:GetDescendants() do
-					if d:IsA("BasePart") and box[d] then
-						touching = near(box[d][1] - PAD, box[d][2] + PAD, function(q) return q.Transparency < 0.95 and not q:IsDescendantOf(m) end)
-						if touching then break end
-					end
-				end
-				if not touching then add("floating", p, "its model " .. m.Name .. " touches nothing") end
-			end
-		elseif p.Size.Magnitude > 0.6 and not (p.Material == Enum.Material.Neon and math.max(p.Size.X, p.Size.Y, p.Size.Z) <= 1.5 and p:FindFirstChildWhichIsA("Light"))
-			and not near(b[1] - PAD, b[2] + PAD, function(q) return q ~= p and q.Transparency < 0.95 end) then
-			add("floating", p, "touches nothing")
-		end
-		if p.Size.Magnitude > 1 then -- buried: all 8 corners inside rock
+		if isDressing(p) and p.Transparency < 0.95 then
+			if p.Size.Magnitude > 1 then -- buried: all 8 corners inside rock
 			local all = true
 			for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
 				if all and not inRock((p.CFrame * CFrame.new(p.Size.X / 2 * sx, p.Size.Y / 2 * sy, p.Size.Z / 2 * sz)).Position, -0.05) then all = false end
@@ -281,6 +280,135 @@ for _, p in parts do
 	end
 end
 lap("parts")
+
+-- v2: THE SUPPORT GRAPH. Rock groups (shell boxes that touch), the big ones grounded; then every visible part reached through a
+-- chain of touching parts from grounded rock or the root's own ground is held. Anything else floats.
+local vis = {}
+for _, p in parts do if p.Transparency < 0.95 then vis[p] = true end end
+local function touches(p, fn) local b = box[p] return near(b[1] - PAD, b[2] + PAD, fn) end
+local grp, gVol, gN, gBig = {}, {}, {}, {}
+do
+	local id = 0
+	for _, p in parts do
+		if shell[p] and vis[p] and not grp[p] then
+			id += 1
+			local stack, vol, n, big = { p }, 0, 0, p
+			grp[p] = id
+			while #stack > 0 do
+				local q = table.remove(stack)
+				vol += q.Size.X * q.Size.Y * q.Size.Z
+				n += 1
+				if q.Size.Magnitude > big.Size.Magnitude then big = q end
+				touches(q, function(r) if shell[r] and vis[r] and not grp[r] then grp[r] = id table.insert(stack, r) end return false end)
+			end
+			gVol[id], gN[id], gBig[id] = vol, n, big
+		end
+	end
+end
+local maxVol = 0
+for _, v in gVol do maxVol = math.max(maxVol, v) end
+local held = {}
+local queue = {}
+for _, p in parts do
+	if vis[p] and ((grp[p] and (gVol[grp[p]] >= maxVol * 0.15 or gN[grp[p]] > 30)) or SEED_TOP[top(p)]) then held[p] = true table.insert(queue, p) end
+end
+while #queue > 0 do
+	local q = table.remove(queue)
+	touches(q, function(r) if vis[r] and not held[r] then held[r] = true table.insert(queue, r) end return false end)
+end
+for _, p in parts do
+	if vis[p] and not held[p] and top(p) == "Ziplines" then
+		local s = p.Size
+		local ax = (s.X >= s.Y and s.X >= s.Z) and Vector3.xAxis or ((s.Y >= s.Z) and Vector3.yAxis or Vector3.zAxis)
+		local half = (ax * s).Magnitude / 2
+		local ends = { (p.CFrame * CFrame.new(ax * half)).Position, (p.CFrame * CFrame.new(-ax * half)).Position }
+		local ok = true
+		for _, e in ends do
+			if not near(e - Vector3.new(1.5, 1.5, 1.5), e + Vector3.new(1.5, 1.5, 1.5), function(q) return q ~= p and vis[q] and top(q) ~= "Ziplines" end) then ok = false end
+		end
+		if ok then held[p] = true end
+	end
+end
+local floatGroup = {}
+for _, p in parts do
+	if vis[p] and not held[p] then
+		if grp[p] then
+			if not floatGroup[grp[p]] then
+				floatGroup[grp[p]] = true
+				local g = grp[p]
+				add("floatrock", gBig[g], string.format("a rock group of %d part%s (%.0f cubic studs) that nothing grounded holds", gN[g], gN[g] == 1 and "" or "s", gVol[g]))
+			end
+		elseif top(p) ~= "Deposits" and not (p.Material == Enum.Material.Neon and math.max(p.Size.X, p.Size.Y, p.Size.Z) <= 1.5 and p:FindFirstChildWhichIsA("Light")) and p.Size.Magnitude > 0.6 then
+			local m = p:FindFirstAncestorOfClass("Model")
+			if m and not rootOf[m] and inRoots(m) then
+				if not seenModel[m] then seenModel[m] = true add("floating", p, "its model " .. m.Name .. " has no chain of touching parts to grounded rock") end
+			else
+				add("floating", p, "no chain of touching parts to grounded rock")
+			end
+		end
+	end
+end
+for _, p in parts do -- a loose piece of a multi-part model (the model itself may be held)
+	local m = vis[p] and not shell[p] and p:FindFirstAncestorOfClass("Model")
+	if m and not rootOf[m] and inRoots(m) and held[p] and p.Size.Magnitude > 0.6 then
+		local others, touchOwn = 0, false
+		for _, d in m:GetDescendants() do if d ~= p and d:IsA("BasePart") and vis[d] then others += 1 end end
+		if others > 0 then
+			touchOwn = touches(p, function(r) return r ~= p and vis[r] and r:IsDescendantOf(m) end)
+			if not touchOwn and not (p.Material == Enum.Material.Neon and math.max(p.Size.X, p.Size.Y, p.Size.Z) <= 1.5) then add("floating", p, "loose from the rest of its model " .. m.Name) end
+		end
+	end
+end
+lap("support")
+
+-- v2: OVERLAP and SUNK: the shared volume of two boxes, sampled on a 3 x 3 x 3 grid of the smaller one
+local GRID6 = { -5 / 6, -1 / 2, -1 / 6, 1 / 6, 1 / 2, 5 / 6 } -- cell centres: a box half in another shares 50%
+local function shareOf(a, b) -- the fraction of a's 6 x 6 x 6 grid points inside b
+	local s, inside = a.Size / 2, 0
+	for _, x in GRID6 do for _, y in GRID6 do for _, z in GRID6 do
+		if insidePart(b, (a.CFrame * CFrame.new(s.X * x, s.Y * y, s.Z * z)).Position, -0.01) then inside += 1 end -- strictly inside: a point on the face is not
+	end end end
+	return inside / 216
+end
+local pairDone, pidx = {}, {}
+for i, p in parts do pidx[p] = i end
+local function propOf(p) -- the prop model a part belongs to (a whole cave layer is not a prop)
+	local m = p:FindFirstAncestorOfClass("Model")
+	if m and (rootOf[m] or #m:GetChildren() > 200) then return nil end
+	return m
+end
+for _, p in parts do
+	if vis[p] and math.min(p.Size.X, p.Size.Y, p.Size.Z) >= 0.3 and (p:IsA("Part") or p:IsA("WedgePart")) then
+		local mp = propOf(p)
+		local b = box[p]
+		near(b[1], b[2], function(q)
+			if q == p or not vis[q] or math.min(q.Size.X, q.Size.Y, q.Size.Z) < 0.3 or not (q:IsA("Part") or q:IsA("WedgePart")) then return false end
+			local key = math.min(pidx[p], pidx[q]) * 1000000 + math.max(pidx[p], pidx[q])
+			if pairDone[key] then return false end
+			pairDone[key] = true
+			if (p.Position - q.Position).Magnitude < 0.01 and (p.Size - q.Size).Magnitude < 0.01 then return false end -- a copy: the dup rule's
+			local mq = propOf(q)
+			if mp and mp == mq then return false end -- one prop's own pieces
+			local va, vb = p.Size.X * p.Size.Y * p.Size.Z, q.Size.X * q.Size.Y * q.Size.Z
+			local small, big = (va <= vb) and p or q, (va <= vb) and q or p
+			local bs, bb = box[small], box[big]
+			local ix = math.min(bs[2].X, bb[2].X) - math.max(bs[1].X, bb[1].X)
+			local iy = math.min(bs[2].Y, bb[2].Y) - math.max(bs[1].Y, bb[1].Y)
+			local iz = math.min(bs[2].Z, bb[2].Z) - math.max(bs[1].Z, bb[1].Z)
+			local sv = (bs[2] - bs[1])
+			if ix <= 0 or iy <= 0 or iz <= 0 or ix * iy * iz < 0.15 * sv.X * sv.Y * sv.Z then return false end
+			local f = shareOf(small, big)
+			local rs, rb = shell[small] or SEED_TOP[top(small)], shell[big] or SEED_TOP[top(big)]
+			if f > 0.15 and ((rs and rb and top(small) ~= top(big)) or (not rs and not rb and top(small) ~= top(big))) then -- two systems' geometry doubled
+				add("overlap", small, string.format("%.0f%% of it is inside %s", f * 100, big:GetFullName()))
+			elseif f >= 0.8 and f < 1 and not rs and rb then
+				add("sunk", small, string.format("%.0f%% of it is inside the rock %s", f * 100, big.Name))
+			end
+			return false
+		end)
+	end
+end
+lap("overlap")
 
 local function distToBox(pt, q)
 	local l = q.CFrame:PointToObjectSpace(pt)
@@ -342,7 +470,87 @@ for _, f in faces do
 	buckets[key] = buckets[key] or {}
 	table.insert(buckets[key], f)
 end
-for _, list in buckets do -- zfight
+-- v2 ZFIGHT: every flat face of every block and wedge (any turn), bucketed by its plane; two faces on one plane facing the
+-- same way overlap when their outlines do (2D separating axes); a different colour or material flickers, and so does the same
+-- textured material (its texture runs differently on each part); untextured same-colour pairs look like one surface
+local UNTEXTURED = { [Enum.Material.SmoothPlastic] = true, [Enum.Material.Plastic] = true, [Enum.Material.Neon] = true, [Enum.Material.Glass] = true, [Enum.Material.ForceField] = true }
+local gfaces = {}
+local function addFace(p, pts, hint)
+	local n = (pts[2] - pts[1]):Cross(pts[3] - pts[1])
+	if n.Magnitude < 1e-6 then return end
+	n = n.Unit
+	local c = Vector3.zero
+	for _, q in pts do c += q end
+	c /= #pts
+	if n:Dot(hint or (c - p.Position)) < 0 then n = -n end -- always the outward normal: two boxes face to face never share a key
+	local key = string.format("%d,%d,%d|%d", math.floor(n.X * 500 + 0.5), math.floor(n.Y * 500 + 0.5), math.floor(n.Z * 500 + 0.5), math.floor(n:Dot(c) / 0.02 + 0.5))
+	gfaces[key] = gfaces[key] or {}
+	table.insert(gfaces[key], { p = p, n = n, pts = pts, c = c })
+end
+for _, p in parts do
+	if p.Transparency < 0.95 and not p:FindFirstChildOfClass("SpecialMesh") and ((p:IsA("Part") and p.Shape == Enum.PartType.Block) or p:IsA("WedgePart")) then
+		local cf, s = p.CFrame, p.Size / 2
+		local function W(x, y, z) return (cf * CFrame.new(x, y, z)).Position end
+		local X, Y, Z = s.X, s.Y, s.Z
+		if p:IsA("WedgePart") then -- the tall face at +Z, the slope falling to the front (-Z)
+			addFace(p, { W(-X, -Y, -Z), W(X, -Y, -Z), W(X, -Y, Z), W(-X, -Y, Z) }) -- bottom, wound so the normal points out (-Y)
+			addFace(p, { W(-X, -Y, Z), W(X, -Y, Z), W(X, Y, Z), W(-X, Y, Z) }) -- back (+Z)
+			addFace(p, { W(-X, -Y, -Z), W(-X, Y, Z), W(X, Y, Z), W(X, -Y, -Z) }, cf:VectorToWorldSpace(Vector3.new(0, Z, -Y))) -- slope (its centre is the box's)
+			addFace(p, { W(X, -Y, -Z), W(X, Y, Z), W(X, -Y, Z) }) -- +X side
+			addFace(p, { W(-X, -Y, -Z), W(-X, -Y, Z), W(-X, Y, Z) }) -- -X side
+		else
+			addFace(p, { W(X, -Y, -Z), W(X, Y, -Z), W(X, Y, Z), W(X, -Y, Z) })
+			addFace(p, { W(-X, -Y, -Z), W(-X, -Y, Z), W(-X, Y, Z), W(-X, Y, -Z) })
+			addFace(p, { W(-X, Y, -Z), W(-X, Y, Z), W(X, Y, Z), W(X, Y, -Z) })
+			addFace(p, { W(-X, -Y, -Z), W(X, -Y, -Z), W(X, -Y, Z), W(-X, -Y, Z) })
+			addFace(p, { W(-X, -Y, Z), W(X, -Y, Z), W(X, Y, Z), W(-X, Y, Z) })
+			addFace(p, { W(-X, -Y, -Z), W(-X, Y, -Z), W(X, Y, -Z), W(X, -Y, -Z) })
+		end
+	end
+end
+local function proj(f, u, v) local t = {} for i, q in f.pts do t[i] = Vector2.new(q:Dot(u), q:Dot(v)) end return t end
+local function sepDepth(A, B) -- the smallest overlap along every edge normal of two convex outlines (negative: apart)
+	local best = math.huge
+	for _, poly in { A, B } do
+		for i = 1, #poly do
+			local e = poly[i % #poly + 1] - poly[i]
+			if e.Magnitude > 1e-6 then
+				local ax = Vector2.new(-e.Y, e.X).Unit
+				local a0, a1, b0, b1 = math.huge, -math.huge, math.huge, -math.huge
+				for _, q in A do local d = q:Dot(ax) a0, a1 = math.min(a0, d), math.max(a1, d) end
+				for _, q in B do local d = q:Dot(ax) b0, b1 = math.min(b0, d), math.max(b1, d) end
+				best = math.min(best, math.min(a1, b1) - math.max(a0, b0))
+			end
+		end
+	end
+	return best
+end
+for _, list in gfaces do
+	if #list > 1 and #list < 6000 then
+		local n = list[1].n
+		local u = (math.abs(n.Y) < 0.9 and Vector3.yAxis or Vector3.xAxis):Cross(n).Unit
+		local v = n:Cross(u)
+		for _, f in list do f.P = proj(f, u, v) f.lo, f.hi = math.huge, -math.huge for _, q in f.P do f.lo, f.hi = math.min(f.lo, q.X), math.max(f.hi, q.X) end end
+		table.sort(list, function(x, y) return x.lo < y.lo end)
+		for i = 1, #list do
+			local f = list[i]
+			for j = i + 1, #list do
+				local g = list[j]
+				if g.lo >= f.hi - EPS then break end
+				local differ = f.p.Color ~= g.p.Color or f.p.Material ~= g.p.Material
+				if f.p ~= g.p and (differ or not UNTEXTURED[f.p.Material]) and sepDepth(f.P, g.P) > EPS then
+					local front = (f.c + g.c) / 2 + n * 0.05
+					local hidden = near(front, front, function(q) return q ~= f.p and q ~= g.p and q.Transparency < 0.5 and insidePart(q, front) end)
+					if not hidden then
+						add("zfight", f.p, "flickers with " .. g.p:GetFullName() .. (differ and "" or " (same colour, textured)"), front)
+						add("zfight", g.p, "flickers with " .. f.p:GetFullName() .. (differ and "" or " (same colour, textured)"), front)
+					end
+				end
+			end
+		end
+	end
+end
+for _, list in {} do -- the v1 axis-aligned pass (kept for reference; v2 above covers it)
 	if #list > 1 and #list < 6000 then
 		table.sort(list, function(x, y) return x.b0 < y.b0 end)
 		for i = 1, #list do
@@ -408,7 +616,7 @@ local function exposed(f) -- open cave air in front of the face's centre
 end
 local planes = {}
 for _, list in buckets do
-	local wallish, floorish = {}, {}
+		local wallish, floorish, ceilish = {}, {}, {}
 	for _, f in list do
 		if shell[f.p] then
 			local fo = top(f.p)
@@ -417,12 +625,14 @@ for _, list in buckets do
 			if isWall then
 				local cols = wallSpan(f)
 				if cols then f.cols = cols table.insert(wallish, f) end
-			elseif isFloor and exposed(f) then
-				table.insert(floorish, f)
-			end
+				elseif isFloor and exposed(f) then
+					table.insert(floorish, f)
+				elseif f.a == 2 and f.s == -1 and exposed(f) then
+					table.insert(ceilish, f)
+				end
 		end
 	end
-	for si, set in { wallish, floorish } do
+		for si, set in { wallish, floorish, ceilish } do
 		if #set > 0 then
 			local parent = {}
 			local function find(i) while parent[i] ~= i do parent[i] = parent[parent[i]] i = parent[i] end return i end
@@ -459,7 +669,7 @@ for _, list in buckets do
 				g.n += 1
 				if ar > (g.big.b1 - g.big.b0) * (g.big.d1 - g.big.d0) then g.big = f end
 			end
-			for _, g in groups do table.insert(planes, { wall = si == 1, g = g, a = set[1].a, k = set[1].k, bAxis = set[1].bAxis, dAxis = set[1].dAxis }) end
+				for _, g in groups do table.insert(planes, { wall = si == 1, ceil = si == 3, g = g, a = set[1].a, k = set[1].k, bAxis = set[1].bAxis, dAxis = set[1].dAxis }) end
 			if si == 1 then
 				for _, f in set do
 					local s = f.sides
@@ -500,7 +710,18 @@ for _, pl in planes do
 			local f = bestF
 			add("longwall", f.p, string.format("a flat wall run %.0f wide and %.0f tall (%d faces in its plane)", best, bestH, g.n), faceCentre(f) + AXV[pl.a] * f.s * 0.05)
 		end
-	elseif g.area >= 400 then
+		elseif pl.ceil then
+			if g.area >= 250 then -- anything hanging within 3 studs under it: a rib, a root, a stalactite
+				local cc = { 0, 0, 0 }
+				cc[pl.a], cc[pl.bAxis], cc[pl.dAxis] = pl.k - 3, g.b0, g.d0
+				local lo = Vector3.new(cc[1], cc[2], cc[3])
+				cc[pl.a], cc[pl.bAxis], cc[pl.dAxis] = pl.k, g.b1, g.d1
+				local hi = Vector3.new(cc[1], cc[2], cc[3])
+				if not near(lo, hi, function(q) return not shell[q] and q.Transparency < 0.95 end) then
+					add("flatceiling", g.big.p, string.format("a flat ceiling of %.0f square studs with nothing hanging under it", g.area), faceCentre(g.big) - Vector3.new(0, 0.05, 0))
+				end
+			end
+		elseif g.area >= 400 then
 		local cc = { 0, 0, 0 }
 		cc[pl.a], cc[pl.bAxis], cc[pl.dAxis] = pl.k, g.b0, g.d0
 		local lo = Vector3.new(cc[1], cc[2], cc[3])
@@ -634,6 +855,58 @@ for _, p in floors do
 end
 lap("floors")
 
+-- v2: BOXY CORNERS (bare 90 degree wall-to-floor corners 16+ studs long) and ROCK PIMPLES (lone stubs with 4-5 open faces)
+do
+	local runs = {}
+	for _, p in floors do
+		local b = box[p]
+		local topY = b[2].Y
+		for _, nrm in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+			local along = nrm.X ~= 0 and "Z" or "X"
+			local plane = nrm.X ~= 0 and (nrm.X > 0 and b[2].X or b[1].X) or (nrm.Z > 0 and b[2].Z or b[1].Z)
+			local s = b[1][along] + 1
+			while s <= b[2][along] - 1 do
+				local edge = nrm.X ~= 0 and Vector3.new(plane, topY, s) or Vector3.new(s, topY, plane)
+				local o = edge + nrm * 0.6 + Vector3.new(0, 1, 0)
+				if inRock(o) and inRock(o + Vector3.new(0, 3, 0)) and not waterAt(edge + Vector3.new(0, 1, 0) - nrm * 1) then
+					local lo, hi = edge - nrm * 1.5 + Vector3.new(-0.9, 0, -0.9), edge + nrm * 0.3 + Vector3.new(0.9, 2, 0.9)
+					local dressed = near(lo:Min(hi), lo:Max(hi), function(q) return q.Transparency < 0.95 and (not shell[q] or q:IsA("WedgePart")) end)
+					if not dressed then
+						local key = string.format("%d,%d|%.1f|%.1f", nrm.X, nrm.Z, plane, topY)
+						runs[key] = runs[key] or {}
+						table.insert(runs[key], { s, p })
+					end
+				end
+				s += 2
+			end
+		end
+	end
+	for key, list in runs do
+		table.sort(list, function(x, y) return x[1] < y[1] end)
+		local i = 1
+		while i <= #list do
+			local j = i
+			while j < #list and list[j + 1][1] - list[j][1] <= 2.5 do j += 1 end
+			if list[j][1] - list[i][1] >= 16 then add("boxycorner", list[math.floor((i + j) / 2)][2], string.format("a bare 90 degree wall-to-floor corner %.0f studs long", list[j][1] - list[i][1] + 2)) end
+			i = j + 1
+		end
+	end
+	for _, p in parts do
+		if shell[p] and vis[p] and p:IsA("Part") and top(p) == "Walls" then -- stubs off walls and roofs (floor and ramp blocks are walked on)
+			local s = p.Size
+			if math.max(s.X, s.Y, s.Z) <= 8.5 and s.X * s.Y * s.Z <= 140 then
+				local open = 0
+				for _, v in { Vector3.new(s.X / 2 + 0.3, 0, 0), Vector3.new(-s.X / 2 - 0.3, 0, 0), Vector3.new(0, s.Y / 2 + 0.3, 0), Vector3.new(0, -s.Y / 2 - 0.3, 0), Vector3.new(0, 0, s.Z / 2 + 0.3), Vector3.new(0, 0, -s.Z / 2 - 0.3) } do
+					local pt = (p.CFrame * CFrame.new(v)).Position
+					if not near(pt, pt, function(q) return q ~= p and q.Transparency < 0.95 and insidePart(q, pt) end) and not waterAt(pt) then open += 1 end
+				end
+				if open == 4 or open == 5 then add("rockpimple", p, string.format("a lone rock stub with %d open faces", open)) end
+			end
+		end
+	end
+end
+lap("corners")
+
 if regionLo then -- intruder
 	local lo, hi = regionLo - Vector3.new(2, 2, 2), regionHi + Vector3.new(2, 2, 2)
 	local Players = game:GetService("Players")
@@ -653,30 +926,59 @@ if regionLo then -- intruder
 end
 lap("intruder")
 
-if waterMats then -- water
+if waterMats then -- water (v2: 4 corners and the centre need a bed; each open side needs rock or a curb from bed to surface)
 	local mats, base, sz = waterMats, waterBase, waterSize
 	local function isW(x, y, z) return x >= 1 and y >= 1 and z >= 1 and x <= sz.X and y <= sz.Y and z <= sz.Z and mats[x][y][z] == Enum.Material.Water end
 	local function cellC(x, y, z) return base + Vector3.new((x - 0.5) * 4, (y - 0.5) * 4, (z - 0.5) * 4) end
 	local function solidAt(pt) return inRock(pt) or visCast(pt + Vector3.new(0, 0.1, 0), Vector3.new(0, -0.2, 0)) ~= nil end
+	local function seals(q) return q.Transparency < 0.95 and (shell[q] or q.Name == "RimstoneCurb" or (q.Parent and q.Parent.Name == "RimstoneCurb") or q:GetAttribute("Kit") == "RimstoneCurb") end
+	local function falls(at) return near(at - Vector3.new(3, 4, 3), at + Vector3.new(3, 4, 3), function(q) local n = q.Name:lower() return n:find("fall") ~= nil or n:find("cascade") ~= nil end) end
 	local n = 0
 	for x = 1, sz.X do for y = 1, sz.Y do for z = 1, sz.Z do
 		if n < 400 and isW(x, y, z) then
 			local c = cellC(x, y, z)
 			local label = "Terrain water @" .. math.floor(c.X) .. "," .. math.floor(c.Y) .. "," .. math.floor(c.Z)
-			if not isW(x, y - 1, z) and not solidAt(c - Vector3.new(0, 2.5, 0)) then -- the bottom layer needs a bed
-				n += 1
-				add("water", label, "water with nothing under it", c)
-			else
+			local bottom = c.Y - 2
+			local top = bottom + 4 * math.clamp(waterOcc and waterOcc[x][y][z] or 1, 0.1, 1)
+			local done = false
+			if not isW(x, y - 1, z) then -- the bottom layer needs a bed under its centre and under each corner
+				for _, o in { Vector3.new(0, 0, 0), Vector3.new(1.6, 0, 1.6), Vector3.new(-1.6, 0, 1.6), Vector3.new(1.6, 0, -1.6), Vector3.new(-1.6, 0, -1.6) } do
+					local pt = Vector3.new(c.X + o.X, bottom - 0.5, c.Z + o.Z)
+					local nx, nz = x + (o.X > 0 and 1 or (o.X < 0 and -1 or 0)), z + (o.Z > 0 and 1 or (o.Z < 0 and -1 or 0))
+					if not solidAt(pt) and not (o ~= Vector3.zero and isW(nx, y - 1, nz)) then
+						n += 1 done = true
+						add("water", label, o == Vector3.zero and "water with nothing under it" or "a corner of the water hangs over air", Vector3.new(pt.X, bottom, pt.Z))
+						break
+					end
+				end
+			end
+			if not done then
 				for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 					if not isW(x + d[1], y, z + d[2]) then
-						-- a strip just across the face, in the lower half of the cell (CaveV2 fills a single layer 2 deep):
-						-- rock, a curb or any opaque part there holds the water
 						local f = c + Vector3.new(d[1] * 2, 0, d[2] * 2)
-						local lo = Vector3.new(math.min(f.X - 0.1 * d[1], f.X + d[1]) - (d[1] == 0 and 1 or 0), c.Y - 1.7, math.min(f.Z - 0.1 * d[2], f.Z + d[2]) - (d[2] == 0 and 1 or 0))
-						local hi = Vector3.new(math.max(f.X - 0.1 * d[1], f.X + d[1]) + (d[1] == 0 and 1 or 0), c.Y - 0.3, math.max(f.Z - 0.1 * d[2], f.Z + d[2]) + (d[2] == 0 and 1 or 0))
-						if not near(lo, hi, function(q) return q.Transparency < 0.95 end) then
+						local function strip(d0, d1, y0, y1) -- a strip across the face from d0 to d1 studs past it
+							local a0, a1 = Vector3.new(f.X + d[1] * d0, y0, f.Z + d[2] * d0), Vector3.new(f.X + d[1] * d1, y1, f.Z + d[2] * d1)
+							local lo = Vector3.new(math.min(a0.X, a1.X) - (d[1] == 0 and 1.8 or 0), y0, math.min(a0.Z, a1.Z) - (d[2] == 0 and 1.8 or 0)) -- the face's own span (a neighbour's curb does not count)
+							local hi = Vector3.new(math.max(a0.X, a1.X) + (d[1] == 0 and 1.8 or 0), y1, math.max(a0.Z, a1.Z) + (d[2] == 0 and 1.8 or 0))
+							return near(lo, hi, seals)
+						end
+						local mid = (bottom + top) / 2
+						local lowOK, upOK = strip(-0.1, 0.45, bottom + 0.3, mid - 0.15), strip(-0.1, 0.45, mid + 0.15, math.max(mid + 0.25, top - 0.2)) -- the halves do not touch at the middle
+						if not (lowOK and upOK) then
+							local side = (d[1] > 0 and "+X") or (d[1] < 0 and "-X") or (d[2] > 0 and "+Z") or "-Z"
+							local stepped = isW(x + d[1], y - 1, z + d[2])
 							n += 1
-							add("water", label, string.format("an open %s side: a standing wall of water", (d[1] > 0 and "+X") or (d[1] < 0 and "-X") or (d[2] > 0 and "+Z") or "-Z"), f)
+							if lowOK then
+								add("water", label, string.format("an open %s side above its lower half: a standing wall of water", side), f)
+							elseif stepped and not falls(f) then
+								add("waterstep", label, string.format("its %s side steps down onto lower water with no waterfall", side), f)
+							elseif stepped then
+								n -= 1 -- a waterfall carries it down
+							elseif strip(0.45, 1.5, bottom + 0.3, math.max(bottom + 0.4, top - 0.2)) then
+								add("waterstep", label, string.format("an air seam between the water and the rock on its %s side", side), f)
+							else
+								add("water", label, string.format("an open %s side: a standing wall of water", side), f)
+							end
 							break
 						end
 					end

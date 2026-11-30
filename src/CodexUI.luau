@@ -89,7 +89,7 @@ function M.start(E)
 	E.new("UIGradient", fill, { Color = ColorSequence.new(CYAN, Color3.fromRGB(255, 120, 220)) })
 	for _, a in C.CODEX.at do
 		if a < 1 then
-			E.new("Frame", meter, { Name = "Notch", Size = UDim2.new(0, 3, 1.8, 0), Position = UDim2.fromScale(a, 0.5), AnchorPoint = MID, BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 9 })
+			E.new("Frame", meter, { Name = "Notch", Size = UDim2.new(0, 3, 1.8, 0), Position = UDim2.fromScale(a, 0.5), AnchorPoint = MID, BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 9 }):SetAttribute("Overhang", true) -- a tick taller than its track
 		end
 	end
 

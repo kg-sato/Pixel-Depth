@@ -58,6 +58,11 @@ local function skull(ctx)
 		for p, o in offs do p.CFrame = base * o end
 		for _, e in eyes do e.p.Size = Vector3.new(0.8, 0.05 + 0.4 * k, 0.15) end
 	end
+	function h.eyeP() -- the live eye line (the model's own pivot never moves: place() sets each part)
+		local c = Vector3.zero
+		for _, e in eyes do c += e.p.Position end
+		return c / #eyes
+	end
 	function h.eyes(x)
 		k = math.max(0, x)
 		for _, e in eyes do
@@ -249,8 +254,9 @@ function M.apply(SIG)
 			Lighting.Ambient, Lighting.OutdoorAmbient = Color3.new(0, 0, 0), Color3.new(0, 0, 0) -- every frame: the base coil step tints it each frame
 			local w = os.clock() - st.eyeT
 			sk.eyes(Cine.backOut(w / 0.14, 2.6)) -- snap open with an overshoot
-			local eyeP = sk.model:GetPivot().Position + Vector3.new(0, 1.0, -1.9)
-			return eyeP + Vector3.new(0, 0.1, -7.5 + math.min(w, 0.25) * 8), eyeP, 34 -- a crash zoom onto the eyes
+			local eyeP = sk.eyeP() -- the real eye line: GetPivot() was the build spot, so the skull drifted to the frame's top edge
+			local aim = eyeP - Vector3.new(0, 0.45, 0) -- the eyes sit just over the frame's middle (about 45% down), the skull's mass under them
+			return aim + Vector3.new(0, 0.1, -7.5 + math.min(w, 0.25) * 8), aim, 34 -- a crash zoom onto the eyes
 		end
 		coil.burst = function(ctx)
 			Cine.mark("ouroBurst")

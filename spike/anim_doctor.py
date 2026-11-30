@@ -13,11 +13,17 @@ WHICH source line names it. Studio Play running; NIGHT_SERIAL=1. Commands:
         scan, then exit 1 if an H rule has a finding or any rule grew.
     python spike/anim_doctor.py inspect <tag> <rule> [first] [count]
         draws each finding's speed curve (speed per frame over the window, the moment marked): captures/doctor/<tag>_<rule>_<k>.png.
-        A pop is a lone spike, jitter a comb, a stutter gaps to zero, linear a flat-topped box, an In easing a ramp up to a wall."""
+        A pop is a lone spike, jitter a comb, a stutter gaps to zero, linear a flat-topped box, an In easing a ramp up to a wall.
+    python spike/anim_doctor.py rigs <tag> [name ...] [--live]
+        v2 (2026-11-29): builds every pet and NPC/boss rig of Shared.PetVoxels far away (one Studio call each) and drives it through
+        rest, idle, walk and every act, frame by frame: detached bones, joints drifting off their sockets, limbs sinking into the
+        body, rotation pops; findings name the rig, bone, pose and builder. --live also opens the NPC portrait stage on each
+        town NPC and plays its six emotions (Shared.CharRigs' emotion transforms), watching the live rig."""
 import json, subprocess, sys, time
 import doctor_common as C
 from doctor_common import N, OUT, here
-SEV = {"pop": "H", "jitter": "H", "stutter": "M", "slide": "M", "linear": "M", "slow": "M", "hardstop": "L"}
+SEV = {"pop": "H", "jitter": "H", "detached": "H", "pivotdrift": "H", "rotpop": "H", "hudleak": "H", "stutter": "M", "slide": "M", "linear": "M",
+       "slow": "M", "meshclip": "M", "camcurve": "M", "hardstop": "L"}
 KNOB = {
     "linear": [("PixelClient.client", r"^local function tween\(", "the client's tween helper: pass an Out or InOut easing")],
     "hardstop": [("PixelClient.client", r"^local function tween\(", "the client's tween helper: an entrance eases Out, not In")],
@@ -26,11 +32,19 @@ KNOB = {
     "stutter": [("Juice", r"^local", "a motion that waits on a yield each step (task.wait in a loop) instead of a frame event")],
     "jitter": [("Juice", r"^local", "two motions fighting over one property (a tween and a per-frame set)")],
     "slide": [("CharRigs", r"^function M\.", "the rig's walk cycle (play a walk track while it travels)")],
+    "detached": [("PetVoxels", r"^rigAnimate = function", "the plate rig's per-frame bone transforms (xfOf)"), ("CharRigs", r"local function emote", "emotion transforms on bone sets")],
+    "pivotdrift": [("CharRigs", r"local function emote", "an emotion turns a bone set about one pivot: a child outside the set drifts"), ("PetVoxels", r"local function xfOf", "joint pivots")],
+    "meshclip": [("CharRigs", r"^local POSE", "emotion pose amplitudes"), ("PetVoxels", r"^local ACT = ", "act amplitudes")],
+    "rotpop": [("PetVoxels", r"^local ACT = ", "an act that snaps a turn in one frame")],
+    "hudleak": [("PixelClient.client", r"local modal = forge.Visible", "the modal state that hides the HUD and prompts"), ("Cine", r"^function M\.focus", "a cinematic's focus")],
+    "camcurve": [("Cine", r"^function M\.bezier", "Shared.Cine curves (bezier, quintOut)")],
 }
 SCAN = (here / "anim_doctor.luau").read_text(encoding="utf-8")
 
 
 def src_of(f):
+    if f.get("src"): return f["src"]
+    if f.get("kind") == "camera": return "the scripted camera of the cinematic (Shared.Cine users)"
     if f.get("kind") == "ui":
         import ui_doctor
         return ui_doctor.src_of(f)
@@ -50,16 +64,28 @@ def scan(tag, vs=None, window=3, fx=None):
     return d
 
 
+CAM_CASES = [("camLin", "camcurve"), ("camEased", None), ("camFrozen", "camcurve"), ("camLens", "camcurve")]
+
+
 def selftest():
+    """The main fixture window (parts, rigs, voxel rigs, widgets), then one window per camera case (the camEased case also holds the
+    HUD-leak fixtures); one score over all of them."""
     fx = (here / "anim_doctor_fixtures.luau").read_text(encoding="utf-8")
-    print("starting fixtures:", (N.lua("_G.DOC_ANIM_CLEAN = nil " + fx, "Client").splitlines() or ["?"])[-1])
-    time.sleep(1.0)
+    d = {"findings": [], "expected": {}, "counts": {}}
     try:
-        d = run(3, '{ "DocAnimFixture", "DocAnimUI" }')
+        for phase, cam_expect in [("main", None)] + CAM_CASES:
+            print(f"starting fixtures {phase}:", (N.lua(f"_G.DOC_ANIM_CLEAN = nil _G.DOC_ANIM_PHASE = '{phase}' " + fx, "Client").splitlines() or ["?"])[-1])
+            time.sleep(1.0)
+            tag = "nil" if phase == "main" else f"'#{phase}'"
+            exp = f"'{cam_expect}'" if cam_expect else "nil"
+            N.lua(f"_G.ANIM_CAM_TAG = {tag} _G.ANIM_CAM_EXPECT = {exp} return 1", "Client")
+            p = run(3.6 if phase == "main" else 2.5, '{ "DocAnimFixture", "DocAnimUI", "DocHUD" }')
+            if phase == "main": print(f"watched {p.get('parts')} parts, {p.get('widgets')} widgets, {p.get('rigs')} rigs, {p.get('voxelRigs')} voxel rigs over {p.get('frames')} logic frames")
+            d["findings"] += p["findings"]; d["expected"].update(p["expected"])
+            N.lua("_G.DOC_ANIM_CLEAN = true " + fx, "Client")
     finally:
         N.lua("_G.DOC_ANIM_CLEAN = true " + fx, "Client")
-        N.lua("_G.DOC_ANIM_CLEAN = nil _G.ANIM_ROOTS = nil return 1", "Client")
-    print(f"watched {d.get('parts')} parts, {d.get('widgets')} widgets, {d.get('rigs')} rigs over {d.get('frames')} logic frames and {d.get('drawn')} drawn frames")
+        N.lua("_G.DOC_ANIM_CLEAN = nil _G.ANIM_ROOTS = nil _G.ANIM_CAM_TAG = nil _G.ANIM_CAM_EXPECT = nil _G.DOC_ANIM_PHASE = nil return 1", "Client")
     ok = C.score(d, SEV)
     (OUT / "anim_selftest.json").write_text(json.dumps(d["findings"]), encoding="utf-8")
     sys.exit(0 if ok else 1)
@@ -84,6 +110,43 @@ def inspect(tag, rule, first=1, count=3):
         print("   curve:", OUT / f"{tag}_{rule}_{k}.png")
 
 
+TOWN_NPCS = ["Bolt", "Maribel", "KilnKeeper", "Smudge", "Pip", "Juniper", "Tock"]
+EMOS = ["proud", "excited", "surprised", "worried", "shy", "thinking"]
+
+
+def rigs(tag, names=None, live=False):
+    """Every rig through its poses (one Studio call per rig), then (--live) the town NPCs' emotions on the live portrait stage."""
+    if not names:
+        names = C.run_json("local PV = require(game.ReplicatedStorage.Shared.PetVoxels) local t = {} for n in PV.RIG or {} do t[#t+1] = n end "
+                           "for n in PV.CHAR or {} do t[#t+1] = n end table.sort(t) return game:GetService('HttpService'):JSONEncode(t)", "Client")
+    d = {"findings": [], "expected": {}, "counts": {}, "n": 0, "seconds": 0}
+    for name in names:
+        N.lua(f"_G.ANIM_RIGS = {{ '{name}' }} return 1", "Client")
+        try:
+            p = C.run_scan(SCAN, "Client", "ANDResult", 40)
+        finally:
+            N.lua("_G.ANIM_RIGS = nil return 1", "Client")
+        print(f"  {name}: {', '.join(f'{k} {v}' for k, v in p['counts'].items()) or 'clean'}{' (NOT BUILT)' if p.get('unbuilt') else ''} | {p.get('frames')} frames {p.get('seconds', 0):.1f} s")
+        d["findings"] += p["findings"]; d["n"] += 1; d["seconds"] += p.get("seconds", 0)
+        for k, v in p["counts"].items(): d["counts"][k] = d["counts"].get(k, 0) + v
+    if live:
+        for npc in TOWN_NPCS:
+            N.lua(f"game.Players.LocalPlayer:SetAttribute('DevNpcStage', '{npc}') return 1", "Client"); time.sleep(2.2)
+            for emo in EMOS:
+                N.lua(f"game.Players.LocalPlayer:SetAttribute('DevNpcEmotion', '{emo}') _G.ANIM_ONLY_RIGS = true _G.ANIM_POSE = '{emo}' return 1", "Client")
+                try:
+                    p = run(1.8, '{ "CharRigsVis" }')
+                finally:
+                    N.lua("_G.ANIM_ONLY_RIGS = nil _G.ANIM_POSE = nil return 1", "Client")
+                for f in p["findings"]: f["why"] = f"[{npc} {emo}] " + f["why"]
+                d["findings"] += p["findings"]
+                for k, v in p["counts"].items(): d["counts"][k] = d["counts"].get(k, 0) + v
+            N.lua("game.Players.LocalPlayer:SetAttribute('DevNpcStage', '') return 1", "Client"); time.sleep(1.2)
+    C.report("Animation doctor (rigs)", tag, d, SEV, KNOB, src_of, "rigs", None)
+    print("RIGS H:", sum(v for k, v in d["counts"].items() if SEV.get(k) == "H"))
+    return d
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a: raise SystemExit(__doc__)
@@ -94,4 +157,5 @@ if __name__ == "__main__":
         d = scan(a[1], opt("--vs"), float(opt("--window") or 3))
         sys.exit(0 if C.gate(d, SEV, a[1], opt("--vs")) else 1)
     elif a[0] == "inspect": inspect(a[1], a[2], int(a[3]) if len(a) > 3 else 1, int(a[4]) if len(a) > 4 else 3)
+    elif a[0] == "rigs": rigs(a[1], [x for x in a[2:] if not x.startswith("--")] or None, "--live" in a)
     else: raise SystemExit(__doc__)

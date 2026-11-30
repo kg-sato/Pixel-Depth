@@ -25,6 +25,7 @@ function M.start(E)
 	local recs = setmetatable({}, { __mode = "k" }) -- pet model -> its record (face, collar, mood mark)
 	local chirped = setmetatable({}, { __mode = "k" }) -- deposits the pet has already pointed out
 	local nextScan, rare, gloomNear, hopAt = 0, nil, false, -10
+	plr:GetAttributeChangedSignal("PetHop"):Connect(function() if plr:GetAttribute("PetHop") then hopAt = os.clock() end end) -- the title's PLAY: the pets hop with the miner
 	-- where each of the first three pets keeps to in the first-person view (camera space), and its size
 	local SLOT = {
 		{ off = Vector3.new(-9.0, -1.0, -13.8), scale = 1.6, maxExt = 3.8 }, -- further out and lower: at -7.4/-10 it filled a third of the left view (Gemini full1119p)

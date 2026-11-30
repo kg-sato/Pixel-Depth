@@ -990,6 +990,7 @@ rigAnimate = function(m, rig, now, dt, moving)
 		g.p.CFrame = base * xfOf(g.part) * (g.rest.Rotation + g.rest.Position * s) * (g.part == "Body" and CFrame.new(0, -sq * 0.1, 0) or CFrame.identity)
 		if g.role == "Glow" then g.p.Color = dim:Lerp(lit, 0.5 + 0.5 * math.sin(t * 2.4 + i * 0.7)) end
 	end
+	rig.last = { base = base, xf = xf, s = s } -- the posed frame of every bone this frame (Shared.CharRigs turns sets about these joints)
 	for _, l in rig.lights or {} do l.l.Brightness = l.b * (0.7 + 0.5 * pulse) end
 	local au = rig.aura
 	if au then

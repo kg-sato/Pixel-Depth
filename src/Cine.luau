@@ -61,6 +61,10 @@ end
 M.posOf = posOf
 
 local live = 0
+local function showLive() -- spike/anim_doctor.luau reads a live focus as a cinematic (its hudleak and camcurve rules)
+	local plr = game:GetService("Players").LocalPlayer
+	if plr then plr:SetAttribute("CineLive", live) end
+end
 function M.focus(subject, opt)
 	opt = opt or {}
 	local off = {}
@@ -75,6 +79,7 @@ function M.focus(subject, opt)
 	dof.Name, dof.NearIntensity, dof.FarIntensity, dof.InFocusRadius, dof.FocusDistance = "CineFocus", 0, opt.far or 0.55, 8, 20
 	dof.Parent = Lighting
 	live += 1
+	showLive()
 	local h = { subject = subject, effect = dof }
 	local conn = RunService.RenderStepped:Connect(function()
 		quiet(Lighting) -- a modal blur made after the focus began steps aside too
@@ -92,6 +97,7 @@ function M.focus(subject, opt)
 		conn = nil
 		dof:Destroy()
 		live -= 1
+		showLive()
 		for e in off do if e.Parent then e.Enabled = true end end
 	end
 	return h
@@ -102,7 +108,7 @@ local seq = 0
 function M.mark(name)
 	seq += 1
 	local plr = game:GetService("Players").LocalPlayer
-	if plr then plr:SetAttribute("CineMark", seq .. ":" .. name) end
+	if plr then plr:SetAttribute("CineMark", seq .. ":" .. name) plr:SetAttribute("CineMarkAt", workspace:GetServerTimeNow()) end
 end
 
 -- self-check

@@ -262,6 +262,7 @@ function M.start(E)
 		if hum and not calm then -- the miner's eager hop before the dive
 			hum.JumpHeight, hum.JumpPower = 4, 40
 			hum.Jump = true
+			task.delay(0.08, function() plr:SetAttribute("PetHop", os.clock()) end) -- the lead pet follows a beat behind (Shared.PetCompanion)
 			task.delay(0.3, function() if hum.Parent and not closed then hum.JumpHeight, hum.JumpPower = 0, 0 end end)
 		end
 		if not calm then

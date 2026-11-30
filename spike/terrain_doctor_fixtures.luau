@@ -62,9 +62,12 @@ local function room(opts)
 	else
 		P("Walls", "Rock", Vector3.new(2, wallH, W * 2), CFrame.new(o + Vector3.new(W + 1, cy, 0)))
 	end
-	P("Walls", "Rock", Vector3.new(W * 2 + 4, 2, W * 2 + 4), CFrame.new(o + Vector3.new(0, H + 1, 0)))
-	return o, floor
+	local roof = P("Walls", "Rock", Vector3.new(W * 2 + 4, 2, W * 2 + 4), CFrame.new(o + Vector3.new(0, H + 1, 0)))
+	-- v2: a drip hangs in the far corner of every roof (a flat roof with nothing under it is the flatceiling rule's own case)
+	if not opts.bareRoof then P("Decor", "Drip", Vector3.new(1, 1.5, 1), CFrame.new(o + Vector3.new(-W + 2, H - 0.75, -W + 2)), ROCK) end
+	return o, floor, roof
 end
+local function expect(p, rule) local e = p:GetAttribute("DocExpect") p:SetAttribute("DocExpect", e and (e .. "," .. rule) or rule) end
 local function waterCell(c, expect) -- one 4 x 4 x 4 terrain water cell at a grid-aligned centre
 	workspace.Terrain:FillBlock(CFrame.new(c), Vector3.new(4, 4, 4), Enum.Material.Water)
 	local a = Instance.new("Attachment")
@@ -122,7 +125,7 @@ end
 do
 	local o = room()
 	P("Decor", "Crate", Vector3.new(2, 2, 2), CFrame.new(o + Vector3.new(-4, 1, 0)), Color3.fromRGB(110, 80, 50))
-	P("Decor", "Crate", Vector3.new(2, 2, 2), CFrame.new(o + Vector3.new(-4, 1, 0)), Color3.fromRGB(110, 80, 50), E("dup"))
+	P("Decor", "Crate", Vector3.new(2, 2, 2), CFrame.new(o + Vector3.new(-4, 1, 0)), Color3.fromRGB(110, 80, 50), E("dup,zfight")) -- a copy flickers too
 	P("Decor", "Loose", Vector3.new(1.5, 1.5, 1.5), CFrame.new(o + Vector3.new(4, 0.75, 4)), Color3.fromRGB(110, 80, 50), { Anchored = false, Expect = "unanchored" })
 	P("Decor", "Stalagmite", Vector3.new(1.5, 2, 1.5), CFrame.new(o + Vector3.new(0, 5, 0)), ROCK, E("floating"))
 	P("Decor", "Talus", Vector3.new(1.4, 1.4, 1.4), CFrame.new(o + Vector3.new(0, 4, -9)), ROCK, E("buried"))
@@ -154,7 +157,8 @@ do
 end
 -- 7: longwall: a 32-wide room (all four walls are flat planes over 24 wide); 18 pebbles keep its floor from being bare
 do
-	local o = room({ W = 16, H = 10 })
+	local o, fl7 = room({ W = 16, H = 10 })
+	expect(fl7, "boxycorner") -- v2: 32 studs of bare wall foot
 	for _, p in F("Walls"):GetChildren() do
 		local d = p.Position - o
 		if math.abs(d.Y - 3) < 0.5 and (math.abs(math.abs(d.X) - 17) < 0.5 or math.abs(math.abs(d.Z) - 17) < 0.5) then p:SetAttribute("DocExpect", "longwall") end
@@ -164,7 +168,7 @@ end
 -- 8: flatfloor: a bare 24 x 24 floor in a room 7 tall (its 28-wide walls show only 7 studs)
 do
 	local _, fl = room({ W = 12, H = 7 })
-	fl:SetAttribute("DocExpect", "flatfloor")
+	fl:SetAttribute("DocExpect", "flatfloor,boxycorner")
 end
 -- 9: contrast: a checkerboard of 4-stud tiles in two tones on the -Z wall (corner tiles touch only 2 others and pass)
 room({ back = function(o, W, H)
@@ -204,12 +208,14 @@ end
 -- a 0.3 lamp (not glare)
 do
 	local W, H = 14, 10
-	local o = room({ W = W, H = H })
+	local o, fl12 = room({ W = W, H = H })
+	expect(fl12, "boxycorner")
 	P("Walls", "Rock", Vector3.new(3, H, 2), CFrame.new(o + Vector3.new(-2, H / 2, -W + 1)))
 	P("Walls", "Rock", Vector3.new(3, H, 2), CFrame.new(o + Vector3.new(-2, H / 2, W - 1)))
 	P("Walls", "Rock", Vector3.new(2, H, 3), CFrame.new(o + Vector3.new(-W + 1, H / 2, 0)))
 	P("Walls", "Rock", Vector3.new(2, H, 3), CFrame.new(o + Vector3.new(W - 1, H / 2, 0)))
-	P("Decor", "FlushPlate", Vector3.new(4, 4, 1), CFrame.new(o + Vector3.new(6, 4, W + 0.5)), ROCK)
+	P("Decor", "FlushPlate", Vector3.new(4, 4, 1), CFrame.new(o + Vector3.new(6, 4, W + 0.5)), ROCK, E("zfight")) -- v2: same colour, but Slate's texture flickers
+	for _, q in F("Walls"):GetChildren() do if (q.Position - (o + Vector3.new(0, (H - 4) / 2, W + 1))).Magnitude < 0.1 then expect(q, "zfight") end end
 	P("Decor", "WallBoulder", Vector3.new(3, 3, 3), CFrame.new(o + Vector3.new(-W, 1.5, 6)), Color3.fromRGB(90, 70, 100))
 	P("Decor", "PaleBanner", Vector3.new(4, 3, 0.6), CFrame.new(o + Vector3.new(6, 1.5, 6)), Color3.fromRGB(250, 235, 230))
 	P("Decor", "LampPost", Vector3.new(0.5, 5, 0.5), CFrame.new(o + Vector3.new(-2, 2.5, 6)), Color3.fromRGB(80, 60, 40))
@@ -254,6 +260,56 @@ do
 	P("Floor", "Floor", Vector3.new(8, 4, 16), CFrame.new(o + Vector3.new(-4, 2, 0)), FLOOR)
 	P("Walls", "Rock", Vector3.new(0.5, 12, 16), CFrame.new(o + Vector3.new(0.25, 6, 0)))
 end
+-- v2 (2026-11-29) rooms: floating rock, the support graph, overlap and sunk, a bare roof, water corners/halves/seams/steps
+do -- floatrock: a rock block hanging in the air; a stub hanging from the roof (held, but a pimple with 5 open faces); a
+	-- stub in the roof's corner (3 open faces: clean); a lamp whose shade floats 0.7 over its post; two props touching only each other
+	local o = room()
+	P("Walls", "Rock", Vector3.new(4, 4, 4), CFrame.new(o + Vector3.new(-4, 6, -4)), ROCK, E("floatrock"))
+	P("Walls", "Rock", Vector3.new(4, 4, 4), CFrame.new(o + Vector3.new(2, 10, 2)), ROCK, E("rockpimple"))
+	P("Walls", "Rock", Vector3.new(4, 4, 4), CFrame.new(o + Vector3.new(6, 10, -6)), ROCK)
+	local lamp = Instance.new("Model")
+	lamp.Name = "Lamp2"
+	P(lamp, "Post", Vector3.new(0.6, 4, 0.6), CFrame.new(o + Vector3.new(4, 2, 5)), Color3.fromRGB(96, 62, 44), E("floating")) -- touches no other part of its model
+	P(lamp, "Shade", Vector3.new(1, 0.6, 1), CFrame.new(o + Vector3.new(4, 5, 5)), Color3.fromRGB(96, 62, 44), E("floating"))
+	lamp.Parent = F("Decor")
+	P("Decor", "PropA", Vector3.new(1, 1, 1), CFrame.new(o + Vector3.new(-4, 6, 4)), ROCK, E("floating"))
+	P("Decor", "PropB", Vector3.new(1, 1, 1), CFrame.new(o + Vector3.new(-4, 7, 4)), ROCK, E("floating"))
+end
+do -- overlap: a rock bar resting a third inside another (flagged) and one sharing under 1% (clean); sunk: a crate 83% in the
+	-- +X wall (flagged)
+	local o = room()
+	P("Walls", "Rock", Vector3.new(9, 3, 3), CFrame.new(o + Vector3.new(-2, 1.5, -6.5)), ROCK)
+	P("Ramps", "Rock", Vector3.new(8.8, 3, 2.8), CFrame.new(o + Vector3.new(-2, 3.6, -6.6)), ROCK2, E("overlap")) -- a second system's rock (Ramps) doubled into the Walls rock -- its front face set back: no shared face
+	P("Walls", "Rock", Vector3.new(3, 3, 9), CFrame.new(o + Vector3.new(-6.5, 1.5, 2)), ROCK)
+	P("Walls", "Rock", Vector3.new(2.8, 3, 8.8), CFrame.new(o + Vector3.new(-6.6, 4.35, 2)), ROCK2)
+	P("Decor", "JammedCrate", Vector3.new(2, 2, 2), CFrame.new(o + Vector3.new(8.8, 1, 4)), Color3.fromRGB(110, 80, 50), E("sunk"))
+end
+do -- flatceiling: a room whose roof has nothing under it
+	local _, _, roof = room({ bareRoof = true })
+	roof:SetAttribute("DocExpect", "flatceiling")
+end
+do -- water: a pool sealed only in its lower half on one side (water), a pool whose curb stands a stud off its face (waterstep),
+	-- a pool stepping down onto a lower pool with no waterfall (waterstep) and one with a waterfall (clean)
+	local o = room()
+	local CURB = Color3.fromRGB(120, 110, 100)
+	local function curb(size, at) P("Kit", "RimstoneCurb", size, CFrame.new(o + at), CURB) end
+	waterCell(o + Vector3.new(-6, 2, -6), "water") -- half-sealed on its +Z side
+	curb(Vector3.new(1, 4, 4), Vector3.new(-3.5, 2, -6))
+	curb(Vector3.new(4, 2, 1), Vector3.new(-6, 1, -3.5))
+	waterCell(o + Vector3.new(6, 2, -6), "waterstep") -- its +Z curb stands a stud off
+	curb(Vector3.new(1, 4, 4), Vector3.new(3.5, 2, -6))
+	curb(Vector3.new(4, 4, 1), Vector3.new(6, 2, -2.5))
+	P("Ramps", "Rock", Vector3.new(4, 4, 4), CFrame.new(o + Vector3.new(-6, 2, 6)), ROCK) -- pedestals under the upper pools
+	P("Ramps", "Rock", Vector3.new(4, 4, 4), CFrame.new(o + Vector3.new(6, 2, 6)), ROCK)
+	waterCell(o + Vector3.new(-6, 6, 6), "waterstep") -- steps down onto the lower pool with no waterfall
+	waterCell(o + Vector3.new(6, 6, 6), nil) -- steps down beside a waterfall
+	waterCell(o + Vector3.new(-2, 2, 6), nil)
+	waterCell(o + Vector3.new(2, 2, 6), nil)
+	curb(Vector3.new(8, 4, 1), Vector3.new(0, 2, 3.5))
+	curb(Vector3.new(4, 4, 1), Vector3.new(-6, 6, 3.5))
+	curb(Vector3.new(4, 4, 1), Vector3.new(6, 6, 3.5))
+	P("Decor", "Waterfall", Vector3.new(0.5, 8, 4), CFrame.new(o + Vector3.new(3.75, 4, 6)), Color3.fromRGB(120, 200, 230), { Transparency = 0.4 })
+end
 -- 15 and 16 (last, their holes look out of the end of the row): leak. 16 is a 32-wide room 7 tall (its walls show only
 -- 7 studs) with a 2 x 2 hole in the far corner, too small to see from the floor's centre
 do
@@ -262,7 +318,7 @@ do
 end
 do
 	local o, fl = room({ W = 16, H = 7, hole = true, holeZ = 12, holeY = 1, holeS = 2 })
-	fl:SetAttribute("DocExpect", "leak")
+	fl:SetAttribute("DocExpect", "leak,boxycorner")
 	pebbles(o, 18)
 end
 root:SetAttribute("V2_Reach_Test", false)

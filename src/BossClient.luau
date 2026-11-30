@@ -220,6 +220,17 @@ function M.start(E)
 	--   Impact (0.7-0.9 s): the roar: its eye light flares (0.4 -> 4.5, then the fight's 2.2), a shock ring rolls out over the floor,
 	--   trauma on the camera, the frame held on the face
 	--   Settle (0.9-1.2 s): the camera eases back into the fight view and the grade lifts; the name banner slams in after it
+	-- a cinematic veil: an invisible modal, so the HUD, the step card and every world prompt step away while a boss cut plays
+	-- (forgeUI.cine keeps the modal scrim and blur off: the cut grades and focuses its own frame)
+	local veil = Instance.new("Frame")
+	veil.Name, veil.BackgroundTransparency, veil.Size, veil.Visible, veil.Active = "CineVeil", 1, UDim2.fromScale(1, 1), false, false
+	veil.Parent = E.gui
+	if E.addModal then E.addModal(veil) end
+	local function veiled(on)
+		veil.Visible = on
+		E.vmHook.cine = on or nil
+		if on then E.vmHook.promptsQuietUntil = os.clock() + 2.4 end
+	end
 	local function wakeCut()
 		local w = warden()
 		local h = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") -- this module's E carries no hrp()
@@ -244,7 +255,11 @@ function M.start(E)
 		cc.Parent = cam
 		local focus = Cine.focus(function() return face end, { far = 0.5 })
 		local g = CR and CR.find and CR.BOSSNAME and CR.find(CR.BOSSNAME[now])
-		local t0, flared, ring = os.clock(), false, nil
+		local t0, flared, ring, slammed, wave, roared = os.clock(), false, nil, false, nil, false
+		local name = CR and CR.BOSSNAME and CR.BOSSNAME[now]
+		local function act(a) if name and CR.act then pcall(CR.act, name, a) end end
+		veiled(true)
+		act("rear") -- anticipation: the chest heaves up as the camera starts its climb
 		Cine.mark("bossWake")
 		local fov0 = cam.FieldOfView
 		pcall(function() RS:UnbindFromRenderStep("BossWakeCut") end)
@@ -274,10 +289,32 @@ function M.start(E)
 				end
 				local k = (t - 0.7) / 0.2
 				shot, fov = CFrame.lookAt(p3, face) * Cine.shake(t, (1 - k) * 1.4, 7), 52 - 4 * math.sin(k * math.pi)
+			elseif t < 1.45 then -- the arm slam: a beat of hold on the roar, then the slam, a ground wave and a crash-down
+				if not slammed and t >= 1.0 then
+					slammed = true
+					act("stomp")
+					Cine.mark("bossSlam")
+					wave = Instance.new("Part")
+					wave.Name, wave.Shape, wave.Material, wave.Color = "SlamWave", Enum.PartType.Cylinder, Enum.Material.Neon, now == 2 and Color3.fromRGB(255, 110, 40) or Color3.fromRGB(90, 255, 200)
+					wave.Anchored, wave.CanCollide, wave.CanQuery, wave.CanTouch, wave.CastShadow = true, false, false, false, false
+					wave.Size, wave.CFrame = Vector3.new(0.25, 3, 3), CFrame.new(feet + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+					wave.Parent = workspace:FindFirstChild("ClientFX") or workspace
+					shake(0.8)
+				end
+				local k = math.clamp((t - 0.9) / 0.55, 0, 1)
+				local drop = slammed and Cine.backOut(math.clamp((t - 1.0) / 0.25, 0, 1), 2) or 0
+				shot = CFrame.lookAt(p3 - Vector3.new(0, H * 0.06 * drop, 0), face - Vector3.new(0, H * 0.12 * drop, 0)) * Cine.shake(t, slammed and (1 - k) * 2.2 or 0.3, 11)
+				fov = 52 + (slammed and 7 * math.sin(math.clamp((t - 1.0) / 0.3, 0, 1) * math.pi) or 0) -- the FOV kick on impact
 			else
-				local u = Cine.smooth((t - 0.9) / 0.3)
+				local u = Cine.smooth((t - 1.45) / 0.45)
 				shot, fov = CFrame.lookAt(p3, face):Lerp(live, u), 52 + (fov0 - 52) * u
 				cc.Brightness, cc.Contrast = -0.14 * (1 - u), 0.14 * (1 - u)
+			end
+			if not roared and t >= 0.62 then roared = true act("roar") end -- the roar lands as the eyes flare (it reads a frame early)
+			if wave then
+				local k = math.clamp((t - 1.0) / 0.7, 0, 1)
+				wave.Size = Vector3.new(0.25, 3 + k * H * 5, 3 + k * H * 5)
+				wave.Transparency = 0.05 + k * 0.95
 			end
 			if ring then
 				local k = math.clamp((t - 0.7) / 0.6, 0, 1)
@@ -285,11 +322,13 @@ function M.start(E)
 				ring.Transparency = 0.1 + k * 0.9
 			end
 			cam.CFrame, cam.FieldOfView = shot, fov
-			if t >= 1.2 then
+			if t >= 1.9 then
 				RS:UnbindFromRenderStep("BossWakeCut")
 				focus.stop()
 				cc:Destroy()
+				veiled(false)
 				if ring then ring:Destroy() end
+				if wave then wave:Destroy() end
 				for p, v in hidden do if p.Parent then p.LocalTransparencyModifier = v end end
 				plr:SetAttribute("BossWakeCut", string.format("done %.2f s", t))
 			end

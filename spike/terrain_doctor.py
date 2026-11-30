@@ -20,6 +20,10 @@ them, so cave fixes stop being guesses from a still. Studio Play running; NIGHT_
         for findings first .. first+count-1 of a rule in scan <tag>: finds an open-air spot that sees the place (rock does not
         block the line), stands the player there and runs `view` on it with the spot marked; writes <tag>_<rule>_<k>_view.png and
         prints what fills the frame. This is how a rule's findings are checked by eye (true bug or false alarm).
+    python spike/terrain_doctor.py audit-seeds <tag> [seed ...]
+        v2 (2026-11-29): the caves of three seeds (workspace DevCaveSeed, set in Edit; default 1 2 3) and the town (roots Hub),
+        one scan each: <tag>_seed<n>_scan.md, <tag>_hub_scan.md; prints the H count of each and fails if any has one. Clears
+        DevCaveSeed afterwards and leaves Play running on the hour's own seed.
     --play starts Play first (and stops it after)."""
 import json, pathlib, re, subprocess, sys, time
 here = pathlib.Path(__file__).resolve().parent
@@ -30,7 +34,8 @@ SRC = game / "src"
 OUT = game / "captures" / "doctor"; OUT.mkdir(parents=True, exist_ok=True)
 VENV = r"C:\Users\kgsat\Documents\Roblox\Hunyuan3D\.venv\Scripts\python.exe"
 SEV = {"leak": "H", "gap": "H", "zfight": "H", "intruder": "H", "unanchored": "H", "water": "H", "slab": "H", "deposit": "H", "unreachable": "H",
-       "floating": "H", "budget": "H", "step": "M", "lowceiling": "M", "zip": "M", "glare": "M", "buried": "M", "dup": "M",
+       "floating": "H", "budget": "H", "floatrock": "H", "waterstep": "H", "overlap": "H", "step": "M", "lowceiling": "M", "zip": "M", "glare": "M",
+       "buried": "M", "dup": "M", "sunk": "M", "flatceiling": "M", "boxycorner": "M", "rockpimple": "M",
        "longwall": "L", "flatfloor": "L", "contrast": "L", "thin": "L", "neon": "L"}
 OWNER = {"Walls": "CaveV2", "Floor": "CaveV2", "Ramps": "CaveV2", "Decor": "CaveV2", "Landmark": "CaveV2", "Lights": "CaveV2", "Moss": "CaveV2",
          "RimGuides": "CaveV2", "V2Water": "CaveV2", "Deposits": "CaveV2", "Camp": "CaveBuilder", "Gate": "CaveBuilder", "Shrines": "CaveBuilder",
@@ -55,6 +60,13 @@ KNOB = {
     "intruder": [("PixelServer.server", r"inCaveSpace", "the old mine refresh is skipped in cave space")],
     "deposit": [("GroundSnap", r"function M.snap", "deposits snapped onto rock")],
     "zip": [("GroundSnap", r"function M.clearZips", "props cleared round zip lines")],
+    "floatrock": [("CaveV2", r"-- MESH: every solid voxel", "the voxel mesh: a lone solid cluster left in the air"), ("ClayCaves", r"local function open\(cx, cy, cz\)", "the Clay hall's carve")],
+    "waterstep": [("CaveV2", r"FillBlock\(.*Material\.Water", "terrain water fill levels"), ("CaveKit", r"function M\.RimstoneCurb", "curbs round pool edges")],
+    "overlap": [("CaveV2", r"-- DECOR:", "decor placement"), ("CaveProps", r"-- where props may not go", "prop placement")],
+    "sunk": [("CaveProps", r"local function fromMesh", "prop placement and sinking"), ("GroundSnap", r"function M.snap", "snapping props onto rock")],
+    "flatceiling": [("CaveV2", r"-- CEILING POCKETS", "roof pockets"), ("CaveKit", r"function M.StoneButtressArch", "ribs under a vault")],
+    "boxycorner": [("CaveKit", r"function M.WallFootTalus", "talus along wall feet")],
+    "rockpimple": [("CaveV2", r"-- SMOOTH:", "which lone voxels get smoothed away")],
 }
 
 
@@ -158,8 +170,8 @@ def report(tag, d, vs=None):
     return d, new
 
 
-def scan(tag, vs=None):
-    setg(DOC_ROOTS="nil", DOC_BUDGET="nil", DOC_EXTRA="nil", DOC_MAX="12")
+def scan(tag, vs=None, roots=None):
+    setg(DOC_ROOTS="{ " + ", ".join(f'"{r}"' for r in roots) + " }" if roots else "nil", DOC_BUDGET="nil", DOC_EXTRA="nil", DOC_MAX="12")
     return report(tag, run_scan(), vs)
 
 
@@ -297,6 +309,26 @@ def view(tag, eye=None, at=None, scan_tag=None, target=None, target_path=None):
     return d
 
 
+def audit_seeds(tag, seeds=(1, 2, 3)):
+    out = {}
+    def H(d): return sum(v for k, v in d["counts"].items() if SEV.get(k) == "H")
+    try:
+        for s in seeds:
+            N.play(False); time.sleep(1.5)
+            N.lua(f"workspace:SetAttribute('DevCaveSeed', {s}) return 1", "Edit")
+            N.play(True); time.sleep(5)
+            d, _ = scan(f"{tag}_seed{s}")
+            out[f"seed{s}"] = H(d)
+    finally:
+        N.play(False); time.sleep(1.5)
+        N.lua("workspace:SetAttribute('DevCaveSeed', nil) return 1", "Edit")
+        N.play(True); time.sleep(5)
+    d, _ = scan(f"{tag}_hub", roots=["Hub"])
+    out["hub"] = H(d)
+    print("AUDIT", tag, " ".join(f"{k}:{v}H" for k, v in out.items()), "| PASS" if not any(out.values()) else "| FAIL")
+    return out
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a: raise SystemExit(__doc__)
@@ -307,6 +339,7 @@ if __name__ == "__main__":
         if a[0] == "selftest": selftest()
         elif a[0] == "scan": scan(a[1], opt("--vs"))
         elif a[0] == "gate": gate(a[1], opt("--vs"))
+        elif a[0] == "audit-seeds": sys.exit(0 if not any(audit_seeds(a[1], [int(x) for x in a[2:] if x.isdigit()] or (1, 2, 3)).values()) else 1)
         elif a[0] == "view": view(a[1], opt("--eye"), opt("--at"), opt("--scan"))
         elif a[0] == "inspect": inspect(a[1], a[2], int(a[3]) if len(a) > 3 and a[3].isdigit() else 1, int(a[4]) if len(a) > 4 and a[4].isdigit() else 3)
         else: raise SystemExit(__doc__)

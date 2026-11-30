@@ -17,6 +17,18 @@ local function floor(o)
 	-- the container guard (2026-11-29, native type brief): a word held at the floor that still does not fit ends in "..." inside
 	-- its own box instead of painting over the next card (NoTruncate opts out: a typewriter that reveals its own text)
 	if o.TextTruncate == Enum.TextTruncate.None and not o:GetAttribute("NoTruncate") and o.MaxVisibleGraphemes ~= 0 then o.TextTruncate = Enum.TextTruncate.AtEnd end
+	-- and (2026-11-29, Director's Canvas pass 0) the words are clipped to their own box and kept 2 px off its sides: a label with
+	-- no widgets of its own (a badge child may hang out on purpose) clips, and one without a UIPadding gets a thin one
+	if not o:GetAttribute("NoClip") then
+		local kids = false
+		for _, k in o:GetChildren() do if k:IsA("GuiObject") then kids = true break end end
+		if not kids and not o.ClipsDescendants then o.ClipsDescendants = true end
+		if not o:FindFirstChildOfClass("UIPadding") then
+			local pad = Instance.new("UIPadding")
+			pad.Name, pad.PaddingLeft, pad.PaddingRight = "TextFloorPad", UDim.new(0, 2), UDim.new(0, 2)
+			pad.Parent = o
+		end
+	end
 	local c = o:FindFirstChildOfClass("UITextSizeConstraint")
 	if c then
 		if c.MinTextSize < TAG then c.MinTextSize = math.min(want, c.MaxTextSize) end

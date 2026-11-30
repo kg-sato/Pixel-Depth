@@ -380,7 +380,7 @@ function M.init(c)
 		if not s or s.mg or s.boss or not plr:GetAttribute("InCave") or ctx.busy(plr) or not modelOf(def) then return end
 		local hrp, w = ctx.hrpOf(plr), modelOf(def)
 		if not hook and (not hrp or (hrp.Position - w.PrimaryPart.Position).Magnitude > def.B.leash) then return end -- a client can fire the prompt from afar
-		if s.tips[def.tip] then
+		if s.tips[def.tip] and not (hook and plr:GetAttribute("DevBossFresh")) then -- DevBossFresh (Studio): fight again after a saved win, the save untouched
 			ctx.fx:FireClient(plr, "bossOpen", def.id)
 			return
 		end

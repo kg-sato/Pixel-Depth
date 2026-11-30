@@ -2630,7 +2630,7 @@ end)()
 		bagPill = bagPill, goldPill = goldPill, burst = burst, shake = shake, ICON = ICON, fly = function(...) if forgeUI.fly then forgeUI.fly(...) end end,
 		isBusy = function() return cave ~= nil and cave.mgBusy == true end,
 		cave = cave, caveHud = caveHud, hrp = hrp, feed = feed, layerPill = layerPill, icon = icon, keyCap = keyCap, CREAM = CREAM, LILAC = LILAC,
-		addModal = function(f) table.insert(forgeUI.modals, f) end, vmHook = forgeUI, top = top, blueprint = blueprint, GLASS = GLASS, HEAD = HEAD, FONT = FONT, SMOKED = SMOKED,
+		addModal = function(f) table.insert(forgeUI.modals, f) f:SetAttribute("Modal", true) end, vmHook = forgeUI, top = top, blueprint = blueprint, GLASS = GLASS, HEAD = HEAD, FONT = FONT, SMOKED = SMOKED,
 	}
 	do -- sitting in the minecart (playtest 2): the server sets Seated while it holds us in a cart; our own Animator plays the sit pose
 		local SIT = { [Enum.HumanoidRigType.R15] = "rbxassetid://2506281703", [Enum.HumanoidRigType.R6] = "rbxassetid://178130996" }
@@ -2736,6 +2736,7 @@ RunService:BindToRenderStep("PixelCam", Enum.RenderPriority.Camera.Value + 1, fu
 		cam.CFrame = CFrame.lookAt(focus + dir * C.CAM_DIST + off, focus + off)
 	end
 	local modal = forge.Visible or odds.Visible or mapP.Visible or night.Visible
+	if not scrim:GetAttribute("Modal") then for _, f in { forge, odds, mapP, night, scrim } do f:SetAttribute("Modal", true) end end -- the anim doctor's hudleak skips modals
 	for _, m in forgeUI.modals do modal = modal or m.Visible end
 	forgeUI.modalOpen = modal -- read by Shared.HubMinimap
 	local card = caveHud:FindFirstChild("ResultDim")
@@ -2757,9 +2758,9 @@ RunService:BindToRenderStep("PixelCam", Enum.RenderPriority.Camera.Value + 1, fu
 	stepCard.Visible = not modal and not forgeUI.wheelOpen and stepShown ~= "" and not stepExpired and not (caveHud.Visible and caveHud.TipBanner.Visible) and not cave.mgBusy and not (card and card.Visible) and (not inCave or ((forgeUI.questHint ~= nil or (forgeUI.caveUrgent ~= nil and forgeUI.caveUrgent() ~= nil)))) -- prompt bubbles step below the card (see the prompt placement loop)
 	if modal ~= scrim.Visible then
 		scrim.Visible = true
-		tween(scrim, 0.25, { BackgroundTransparency = (modal and not forgeUI.arOpen and not (forgeUI.noScrim and forgeUI.noScrim())) and 0.34 or 1 }) -- no dim behind the look-around settings: its panels stand in the world
+		tween(scrim, 0.25, { BackgroundTransparency = (modal and not forgeUI.arOpen and not forgeUI.cine and not (forgeUI.noScrim and forgeUI.noScrim())) and 0.34 or 1 }) -- no dim behind the look-around settings: its panels stand in the world
 		forgeUI.blur = forgeUI.blur or new("BlurEffect", game:GetService("Lighting"), { Name = "ModalBlur", Size = 0 }) -- audit 03: the world falls out of focus
-		tween(forgeUI.blur, 0.25, { Size = (modal and not forge.Visible and not forgeUI.npcStage) and 16 or 0 }) -- the forge brings its own blur; an NPC stage its own depth of field (Shared.Cine.focus)
+		tween(forgeUI.blur, 0.25, { Size = (modal and not forge.Visible and not forgeUI.npcStage and not forgeUI.cine) and 16 or 0 }) -- the forge brings its own blur; an NPC stage its own depth of field (Shared.Cine.focus)
 		if not modal then task.delay(0.2, function() if scrim.BackgroundTransparency > 0.95 then scrim.Visible = false end end) end
 	end
 	-- a free mouse while a panel is open (or Left Alt is held) so PC players can click the HUD in first person

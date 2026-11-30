@@ -6,6 +6,7 @@
 local ZFix = {}
 
 local EPS, PUSH = 0.02, 0.04
+local FLAT = { [Enum.Material.SmoothPlastic] = true, [Enum.Material.Plastic] = true, [Enum.Material.Neon] = true, [Enum.Material.Glass] = true, [Enum.Material.ForceField] = true } -- untextured: a same-colour twin looks like one surface
 
 local function axisOf(v)
 	if math.abs(v.X) > 0.999 then return 1 elseif math.abs(v.Y) > 0.999 then return 2 elseif math.abs(v.Z) > 0.999 then return 3 end
@@ -61,8 +62,8 @@ local function pass(root, PUSH)
 					local g = list[j]
 					if g.b0 >= f.b1 - EPS then break end
 					if f.p ~= g.p and math.min(f.d1, g.d1) - math.max(f.d0, g.d0) > EPS and math.min(f.b1, g.b1) - math.max(f.b0, g.b0) > EPS
-						and (f.p.Color ~= g.p.Color or f.p.Material ~= g.p.Material or f.p.MaterialVariant ~= g.p.MaterialVariant
-							or f.p:FindFirstChildWhichIsA("Texture") or g.p:FindFirstChildWhichIsA("Texture")) then -- same colour, different skins still flicker
+						and (f.p.Color ~= g.p.Color or f.p.Material ~= g.p.Material or f.p.MaterialVariant ~= g.p.MaterialVariant or not FLAT[f.p.Material]
+							or f.p:FindFirstChildWhichIsA("Texture") or g.p:FindFirstChildWhichIsA("Texture")) then -- same colour, different skins still flicker; so does one textured material (terrain doctor v2)
 						local m = f.vol <= g.vol and f or g -- the smaller part steps forward
 						-- cave voxel blocks never move: Cave v2's greedy blocks only touch, never overlap, and pushing them made new
 						-- overlaps with their neighbours pass after pass (11-20 pairs west of the Clay hall, 2026-11-20). The prop moves instead.

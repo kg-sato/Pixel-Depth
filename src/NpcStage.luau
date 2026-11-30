@@ -298,6 +298,7 @@ function M.start(E)
 		st = { char = char, g = g, conns = {}, hidden = {}, t0 = os.clock(), punch = 0, px = 0, py = 0,
 			saved = { type = cam.CameraType, cf = cam.CFrame, fov = cam.FieldOfView, pets = plr:GetAttribute("HidePetsUntil") } }
 		hook.npcStage = true
+		for _, b in workspace:GetDescendants() do if b:IsA("BillboardGui") and b.Name == "Bubble" then b.Enabled = false end end -- no chat bubble in the portrait (anim doctor hudleak)
 		local c = M.CAST[char]
 		local cf, clear, h, feet, look, right = frame(g, c)
 		Cine.mark("npcOpen:" .. char)
@@ -375,7 +376,9 @@ function M.start(E)
 			local ec, ef = emoCam(st.emo, os.clock() - (st.emoT or st.t0))
 			local k = math.min(1, dt * 14)
 			st.offCF, st.offFov = st.offCF:Lerp(ec, k), st.offFov + (ef - st.offFov) * k
-			cam.CFrame = CFrame.new(pos) * st.from:Lerp(st.to, a).Rotation * CFrame.Angles(-math.rad(0.8) * st.py * a, -math.rad(1.5) * st.px * a, 0) * st.offCF
+			local bt = os.clock() - st.t0 -- a living hold: a slow handheld breath, never a frozen tripod (anim doctor camcurve)
+			local breath = CFrame.new(math.sin(bt * 0.9) * 0.08, math.sin(bt * 1.3) * 0.05, 0) * CFrame.Angles(math.sin(bt * 0.7) * math.rad(0.25), math.sin(bt * 0.5) * math.rad(0.35), 0)
+			cam.CFrame = CFrame.new(pos) * st.from:Lerp(st.to, a).Rotation * CFrame.Angles(-math.rad(0.8) * st.py * a, -math.rad(1.5) * st.px * a, 0) * st.offCF * breath
 			cam.FieldOfView = st.saved.fov + (fovTo + st.offFov * a - st.saved.fov) * a
 			for _, p in cam:GetDescendants() do -- the first-person torch, hands and pick ride on the camera
 				if (p:IsA("BasePart") or p:IsA("Decal")) and st.hidden[p] == nil then st.hidden[p] = p.LocalTransparencyModifier p.LocalTransparencyModifier = 1 end

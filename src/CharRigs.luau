@@ -195,7 +195,7 @@ local function turnHead(g, r, dt) -- the head turns to a player close by (bosses
 	end
 	g.yaw += (want - g.yaw) * math.min(1, dt * 3)
 	if math.abs(g.yaw) < 0.003 or not r.piv.Head then return end
-	local P = (root * CFrame.new(0, -ROOT_Y * g.s, 0) * CFrame.new(r.piv.Head * g.s)).Position
+	local P = M.jointP(r, "Head", g.s) or (root * CFrame.new(0, -ROOT_Y * g.s, 0) * CFrame.new(r.piv.Head * g.s)).Position
 	local turn = CFrame.new(P) * CFrame.Angles(0, g.yaw, 0) * CFrame.new(-P)
 	for _, pc in r.pieces do
 		if g.head[pc.part] then pc.p.CFrame = turn * pc.p.CFrame end
@@ -246,7 +246,7 @@ function M.start()
 						g.lid = (g.lid or 0) + ((fight and 0.55 or 0) - (g.lid or 0)) * math.min(1, dt * 2)
 						if g.lid > 0.003 then
 							local root = rig.PrimaryPart.CFrame
-							local P = (root * CFrame.new(0, -ROOT_Y * g.s, 0) * CFrame.new(r.piv.Lid * g.s)).Position
+							local P = M.jointP(r, "Lid", g.s) or (root * CFrame.new(0, -ROOT_Y * g.s, 0) * CFrame.new(r.piv.Lid * g.s)).Position
 							local turn = CFrame.new(P) * CFrame.fromAxisAngle(root.RightVector, g.lid) * CFrame.new(-P)
 							for _, pc in r.pieces do if pc.part == "Lid" then pc.p.CFrame = turn * pc.p.CFrame end end
 						end
@@ -275,6 +275,11 @@ function M.start()
 end
 
 -- a boss event (BossClient): its rig plays one of the PetVoxels acts (roar, rear, armflex, stomp, shake, look)
+function M.jointP(r, bone, s) -- a bone's joint in the world as Shared.PetVoxels posed it this frame (rig.last), or nil
+	local L, pv = r and r.last, r and r.piv[bone]
+	if not (L and pv and L.xf[bone]) then return nil end
+	return (L.base * L.xf[bone] * CFrame.new(pv * s)).Position
+end
 function M.act(char, act)
 	for _, g in groups do
 		if g.char == char and g.rig then M.play(g.rig, act) end
@@ -416,7 +421,7 @@ function M.emote(g, r, now)
 	local function about(bone, a)
 		local pv = r.piv[bone]
 		if not pv or not a then return CFrame.identity end
-		local P = (feet * CFrame.new(pv * s)).Position
+		local P = M.jointP(r, bone, s) or (feet * CFrame.new(pv * s)).Position -- the joint where this frame's pose put it (a rest joint swung the head off its neck)
 		return CFrame.new(P) * rot * CFrame.Angles(math.rad(a[1] or 0) * w, math.rad(a[2] or 0) * w, math.rad(a[3] or 0) * w) * rot:Inverse() * CFrame.new(-P)
 	end
 	local B = q.body or {}

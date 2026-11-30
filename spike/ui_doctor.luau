@@ -3,7 +3,17 @@
 -- (H broken: the player cannot read or use it; M wrong but usable; L style):
 --   offscreen   H  a drawn widget partly past the screen edge by more than 2 px (fully off-screen panels count as hidden;
 --                  decor under 8 px and full-bleed art 60%+ of the screen wide or tall may bleed off on purpose)
---   textclip    H  words whose ink runs 3+ px out of their own box, or a label that reports TextFits = false (cut or "...")
+--   textclip    H  words whose ink (the full TextBounds, both axes) runs 3+ px out of their own box or out of the nearest
+--                  painted card around them (a rounded card's UICorner counts: glyphs past the curve are cut), or a label that
+--                  reports TextFits = false (cut or "...")
+--   bleed       H  v2 (2026-11-29): a painted widget, 40%+ inside the nearest painted box around it, spilling 2+ px past it with
+--                  nothing clipping it (no upper cap; a non-text sticker centred on its disc pops out evenly on purpose; names
+--                  Shadow/Glow/Halo/Aura/Outline/Shine and the attribute Overhang = true are drawn outside on purpose)
+--   offcenter   M  v2: a centred word (TextXAlignment/TextYAlignment Center) or a painted icon meant for the middle of its card
+--                  (within 8 px or 6% of it, at most 14 px) but 2.5+ px off it; a widget with a sibling beside it on that
+--                  axis (an icon and its label) is a group, not judged alone; attribute OffCenterOK skips it
+--   cramped     M  v2: words whose glyphs sit under 3 px from their card's border (no UIPadding), or TextScaled words crushed
+--                  under 11 px a line (smalltext judges the rest); truncated short titles are textclip (TextFits = false)
 --   textoverlap H  two different words whose ink overlaps (a same-text copy within 8 px is a drop shadow, not an overlap)
 --   covered     H  a button whose centre is under another widget that takes the click (a button, a text box or an Active
 --                  frame that is not the button's own part): it cannot be pressed there
@@ -13,13 +23,12 @@
 --                  symbol with no letter or digit, the "?" of an empty slot, is an icon glyph muted on purpose)
 --   smalltext   M  own-drawn text under 10.5 px a line (Gumdrop ink under 8 px)
 --   tap         M  a button under 28 px on its short side (a screen gui only)
---   overflow    L  a drawn child mostly inside its drawn parent (60%+) that spills 3 to 12 px out of one side, the parent not
---                  clipping it (a child centred and a little bigger, a sticker on a disc, pops out evenly on purpose; one placed
---                  mostly outside is a label set beside its parent)
 --   zfight      L  two drawn siblings, one a solid box, that partly overlap by 16+ px square on screen at the same ZIndex: the
 --                  draw order is left to chance (a layer laid wholly inside another, a gloss on a skin, is a stack on purpose)
 --   edge        L  a drawn button or word fully on screen but under 6 px from the screen edge
---   misalign    L  in a row (or column) of 3+ same-size siblings 8+ px big, one whose top (left) is 0.5 to 4 px off the others
+--   misalign    L  in a row (or column) of 3+ same-size siblings 8+ px big, one whose top (left) is 0.5+ px off the others (v2: no
+--                  upper cap; the row itself only holds boxes that share half their height)
+-- SurfaceGuis (the 3D spatial panels) are judged in their own canvas pixels: offscreen and edge against the canvas size.
 --   textsize    L  in a row of 3+ sibling words, one whose drawn line height is 1 to 3 px off the others
 -- _G.UID_ROOTS = { "Name", ... } scans only those guis; _G.UID_FORCE = true also opens each hidden top-level panel in turn
 -- (a panel opened that way skips its open animation and its scrim, so offscreen, covered and edge are not judged on it).
@@ -108,7 +117,57 @@ local function inkOf(l) -- the drawn words (Gumdrop's GumBox, the 3D jelly row, 
 	local xa, ya = l.TextXAlignment, l.TextYAlignment
 	local x = p.X + L + (xa == Enum.TextXAlignment.Left and 0 or (xa == Enum.TextXAlignment.Right and w - tb.X or (w - tb.X) / 2))
 	local y = p.Y + T + (ya == Enum.TextYAlignment.Top and 0 or (ya == Enum.TextYAlignment.Bottom and h - tb.Y or (h - tb.Y) / 2))
-	return Rect.new(x, y + tb.Y * 0.15, x + tb.X, y + tb.Y * 0.85), "text"
+	return Rect.new(x, y, x + tb.X, y + tb.Y), "text" -- v2: the full line box (the old 15% trim hid vertical bleed)
+end
+local function glyphOf(l) -- the visible glyphs: TextBounds less the empty ascender and descender bands
+	local ink, kind = inkOf(l)
+	if not ink or kind ~= "text" then return ink, kind end
+	return Rect.new(ink.Min.X, ink.Min.Y + ink.Height * 0.15, ink.Max.X, ink.Max.Y - ink.Height * 0.15), kind
+end
+local function paints(o) -- draws a box of its own (a colour or an image, or the kit's full-size "Skin" image child)
+	if not (o:IsA("GuiObject") and o.AbsoluteSize.X >= 1 and o.AbsoluteSize.Y >= 1) then return false end
+	if o.BackgroundTransparency < 0.5 or ((o:IsA("ImageLabel") or o:IsA("ImageButton")) and o.Image ~= "" and o.ImageTransparency < 0.5) then return true end
+	local sk = o:FindFirstChild("Skin")
+	return sk ~= nil and sk:IsA("ImageLabel") and sk.Visible and sk.Image ~= "" and sk.ImageTransparency < 0.5 and sk.AbsoluteSize.X >= o.AbsoluteSize.X * 0.9
+end
+local function cardOf(o, self) -- the nearest painted box around o (o itself when self); nil past a ScrollingFrame or the gui
+	if self and paints(o) then return o end
+	local a = o.Parent
+	while a and a:IsA("GuiObject") do
+		if a:IsA("ScrollingFrame") then return nil end
+		if paints(a) then return a end
+		a = a.Parent
+	end
+	return nil
+end
+local function cornerOf(a)
+	local c = a:FindFirstChildOfClass("UICorner")
+	if not c then return 0 end
+	local m = math.min(a.AbsoluteSize.X, a.AbsoluteSize.Y)
+	return math.min(m / 2, c.CornerRadius.Scale * m + c.CornerRadius.Offset)
+end
+local function spill(full, glyph, box, rad) -- how far the words run past a box: straight edges by the line box, a rounded corner by the glyphs
+	local out = math.max(box.Min.X - full.Min.X, full.Max.X - box.Max.X, box.Min.Y - full.Min.Y, full.Max.Y - box.Max.Y)
+	if rad > 2 and glyph then
+		for _, c in { { glyph.Min.X, glyph.Min.Y }, { glyph.Max.X, glyph.Min.Y }, { glyph.Min.X, glyph.Max.Y }, { glyph.Max.X, glyph.Max.Y } } do
+			local x0, y0 = box.Min.X + rad, box.Min.Y + rad
+			local cx, cy = math.clamp(c[1], x0, math.max(x0, box.Max.X - rad)), math.clamp(c[2], y0, math.max(y0, box.Max.Y - rad))
+			local d = math.sqrt((c[1] - cx) ^ 2 + (c[2] - cy) ^ 2) - rad
+			if d > out then out = d end
+		end
+	end
+	return out
+end
+local OUTSIDE = { "shadow", "glow", "halo", "aura", "outline", "shine", "sheen" }
+local function drawnOutside(o)
+	local a = o
+	while a and a:IsA("GuiObject") do -- the widget or the badge it belongs to (a keycap's skin and letter)
+		if a:GetAttribute("Overhang") then return true end
+		a = a.Parent
+	end
+	local n = o.Name:lower()
+	for _, k in OUTSIDE do if n:find(k, 1, true) then return true end end
+	return false
 end
 local function drawn(o) -- paints pixels of its own
 	if o.AbsoluteSize.X < 1 or o.AbsoluteSize.Y < 1 then return false end
@@ -157,7 +216,7 @@ local function scanSet(set)
 	-- one pass of every rule over the widgets in `set`
 	local texts = {}
 	for _, o in set do
-		local ink = inkOf(o)
+		local ink = glyphOf(o) -- two lines may share their empty ascender bands: only glyphs overlap
 		if ink and ink.Width > 2 then table.insert(texts, { o = o, r = ink }) end
 	end
 	local shadow = {}
@@ -172,10 +231,12 @@ local function scanSet(set)
 	for _, o in set do
 		local lay = layerOf[o]
 		local isScreen = lay and lay:IsA("ScreenGui")
+		local isSurf = lay and lay:IsA("SurfaceGui") and lay.AbsoluteSize.X > 1
+		local vp = isSurf and lay.AbsoluteSize or vp -- a 3D panel is judged on its own canvas
 		local r = R(o)
-		-- offscreen: the part that survives every clipping ancestor, against the screen
+		-- offscreen: the part that survives every clipping ancestor, against the screen (or the canvas)
 		local content = math.min(r.Width, r.Height) >= 8 and r.Width < vp.X * 0.6 and r.Height < vp.Y * 0.6
-		if isScreen and drawn(o) and content and forced == "" then
+		if (isScreen or isSurf) and drawn(o) and content and forced == "" then
 			local vis, a, under = r, o.Parent, false
 			while a and a:IsA("GuiObject") do
 				if offDone[a] then under = true end
@@ -192,7 +253,7 @@ local function scanSet(set)
 				if onW > 0 and onH > 0 and cut > 2 then
 					offDone[o] = true
 					local side = (-vis.Min.X == cut and "left") or (vis.Max.X - vp.X == cut and "right") or (-vis.Min.Y == cut and "top") or "bottom"
-					add("offscreen", o, string.format("cut off %.0f px past the %s edge of a %.0fx%.0f screen", cut, side, vp.X, vp.Y))
+					add("offscreen", o, string.format("cut off %.0f px past the %s edge of a %.0fx%.0f %s", cut, side, vp.X, vp.Y, isSurf and "panel canvas" or "screen"))
 				end
 			end
 			-- edge: fully on screen, under 6 px from an edge (buttons and words only)
@@ -201,13 +262,39 @@ local function scanSet(set)
 				if m < 6 then add("edge", o, string.format("%.0f px from the screen edge", m)) end
 			end
 		end
-		-- textclip
+		-- textclip: the words against their own box and against the painted card around them
 		local ink, kind = inkOf(o)
+		local glyph = glyphOf(o)
+		local clipped = false
 		if ink then
 			local box = R(o)
-			local out = math.max(box.Min.X - ink.Min.X, ink.Max.X - box.Max.X, kind == "text" and 0 or math.max(box.Min.Y - ink.Min.Y, ink.Max.Y - box.Max.Y))
-			if out > 3 then add("textclip", o, string.format("the words run %.0f px out of their %.0fx%.0f box", out, box.Width, box.Height))
-			elseif kind == "text" and not o.TextFits then add("textclip", o, "TextFits is false: the words are cut" .. (o.TextTruncate ~= Enum.TextTruncate.None and " to \"...\"" or ""))
+			local out = spill(ink, glyph, box, paints(o) and cornerOf(o) or 0)
+			local card = cardOf(o, false)
+			local cout, cr = 0, nil
+			if card and drawnOutside(o) then -- a badge set across its card's edge: its words are judged in the badge only
+				local a = o
+				while a and not a:GetAttribute("Overhang") do a = a.Parent end
+				if a and a:IsA("GuiObject") and a ~= card and not card:IsDescendantOf(a) then card = paints(a) and a or nil end
+			end
+			if card then
+				cr = R(card)
+				-- words set beside a card (a caption over it) are not in it
+				if inter(ink, cr) / math.max(ink.Width * ink.Height, 1) >= 0.5 then cout = spill(ink, glyph, cr, cornerOf(card)) end
+			end
+			if out > 3 then clipped = true add("textclip", o, string.format("the words run %.0f px out of their %.0fx%.0f box", out, box.Width, box.Height))
+			elseif cout > 3 then clipped = true add("textclip", o, string.format("the words run %.0f px out of the card %s (%.0fx%.0f%s)", cout, card.Name, cr.Width, cr.Height, cornerOf(card) > 2 and ", rounded" or ""))
+			elseif kind == "text" and not o.TextFits and not o.TextScaled then clipped = true add("textclip", o, "TextFits is false: the words are cut" .. (o.TextTruncate ~= Enum.TextTruncate.None and " to \"...\"" or ""))
+			end
+		end
+		-- cramped: glyphs under 3 px from their card's border (the card is the label itself when it paints)
+		if not clipped and glyph and ownText(o) and not shadow[o] then
+			local card = cardOf(o, true)
+			if card then
+				local cr = R(card)
+				if inter(glyph, cr) / math.max(glyph.Width * glyph.Height, 1) >= 0.5 then
+					local gap = math.min(glyph.Min.X - cr.Min.X, cr.Max.X - glyph.Max.X, glyph.Min.Y - cr.Min.Y, cr.Max.Y - glyph.Max.Y)
+					if gap < 3 and gap >= -3 then add("cramped", o, string.format("its words sit %.0f px from the border of %s (no padding)", gap, card == o and "its own box" or card.Name)) end
+				end
 			end
 		end
 		-- contrast and small text (own-drawn words)
@@ -219,23 +306,32 @@ local function scanSet(set)
 			end
 		end
 		local lh, lk = lineH(o)
-		if lh and isScreen and ((lk == "text" and lh < 10.5) or (lk ~= "text" and lh < 8)) then add("smalltext", o, string.format("%.1f px a line", lh)) end
+		if lh and isScreen and lk == "text" and o.TextScaled then
+			if (lh < 11 or not o.TextFits) and ownText(o) then add("cramped", o, string.format("TextScaled crushes it to %.1f px a line%s", lh, o.TextFits and "" or " and still cannot fit")) end
+		elseif lh and isScreen and ((lk == "text" and lh < 10.5) or (lk ~= "text" and lh < 8)) then add("smalltext", o, string.format("%.1f px a line", lh)) end
 		-- tap
 		if isScreen and o:IsA("GuiButton") and o.Active and o.Interactable then
 			local s = math.min(o.AbsoluteSize.X, o.AbsoluteSize.Y)
 			if s < 28 and s > 0 then add("tap", o, string.format("a %.0fx%.0f button", o.AbsoluteSize.X, o.AbsoluteSize.Y)) end
 		end
-		-- overflow
-		local par = o.Parent
-		-- the parent must paint a box (a colour or an image): a word's own box is not seen, so nothing spills out of it
-		local paints = par and par:IsA("GuiObject") and (par.BackgroundTransparency < 0.5 or ((par:IsA("ImageLabel") or par:IsA("ImageButton")) and par.Image ~= "" and par.ImageTransparency < 0.5))
-		if drawn(o) and paints and not par.ClipsDescendants and not par:IsA("ScrollingFrame") then
-			local pr = R(par)
-			local l, rr, t, b = pr.Min.X - r.Min.X, r.Max.X - pr.Max.X, pr.Min.Y - r.Min.Y, r.Max.Y - pr.Max.Y
-			local out = math.max(l, rr, t, b)
-			local even = math.abs(l - rr) <= 1.5 and math.abs(t - b) <= 1.5
-			local inside = inter(r, pr) / math.max(r.Width * r.Height, 1)
-			if out >= 3 and out <= 12 and inside >= 0.6 and not even then add("overflow", o, string.format("hangs %.0f px out of %s", out, par.Name)) end
+		-- bleed: a painted widget past the nearest painted box around it (a word's own box is not seen: textclip judges words)
+		if paints(o) and not drawnOutside(o) then
+			local a, clip = o.Parent, false
+			while a and a:IsA("GuiObject") and not paints(a) do
+				if a.ClipsDescendants or a:IsA("ScrollingFrame") then clip = true end
+				a = a.Parent
+			end
+			if a and a:IsA("GuiObject") and not clip and not a.ClipsDescendants and not a:IsA("ScrollingFrame") then
+				local pr = R(a)
+				local l, rr, t, b = pr.Min.X - r.Min.X, r.Max.X - pr.Max.X, pr.Min.Y - r.Min.Y, r.Max.Y - pr.Max.Y
+				local out = math.max(l, rr, t, b)
+				local even = not isText(o) and math.abs(l - rr) <= 1.5 and math.abs(t - b) <= 1.5
+				local inside = inter(r, pr) / math.max(r.Width * r.Height, 1)
+				if out >= 2 and inside >= 0.4 and not even then
+					local side = (l == out and "left") or (rr == out and "right") or (t == out and "top") or "bottom"
+					add("bleed", o, string.format("spills %.0f px past the %s of %s", out, side, a.Name))
+				end
+			end
 		end
 	end
 	-- textoverlap
@@ -254,8 +350,42 @@ local function scanSet(set)
 	end end
 	-- siblings: dup, zfight, misalign, textsize
 	local byParent = {}
-	for _, o in set do local p = o.Parent byParent[p] = byParent[p] or {} table.insert(byParent[p], o) end
+	for _, o in set do local p = o.Parent if p then byParent[p] = byParent[p] or {} table.insert(byParent[p], o) end end
 	for _, kids in byParent do
+		-- offcenter: a centred word or icon near the middle of its card but not on it
+		for _, a in kids do
+			local card = cardOf(a, false)
+			local ink = not paints(a) and inkOf(a)
+			if card and a.Parent == card and (ink or paints(a)) and not a:GetAttribute("OffCenterOK") and not drawnOutside(a) then
+				local me, cr = ink or R(a), R(card)
+				for _, ax in (inter(me, cr) >= 0.5 * me.Width * me.Height) and { "X", "Y" } or {} do -- set mostly beside its card: not in it
+					local centred = (not ink) or (ax == "X" and a.TextXAlignment == Enum.TextXAlignment.Center) or (ax == "Y" and a.TextYAlignment == Enum.TextYAlignment.Center)
+					local size, csize = (ax == "X" and me.Width or me.Height), (ax == "X" and cr.Width or cr.Height)
+					if centred and size >= 4 and size < csize * 0.95 then
+						local beside = false -- a sibling sharing this row (or column): the pair is centred as a group
+						local ra = R(a)
+						for _, b in kids do
+							if b ~= a and drawn(b) then
+								local rb = R(b)
+								if ax == "X" then
+									local band = math.min(ra.Max.Y, rb.Max.Y) - math.max(ra.Min.Y, rb.Min.Y)
+									if band > 0.5 * math.min(ra.Height, rb.Height) and (rb.Max.X <= ra.Min.X + 2 or rb.Min.X >= ra.Max.X - 2) then beside = true break end
+								else
+									local band = math.min(ra.Max.X, rb.Max.X) - math.max(ra.Min.X, rb.Min.X)
+									if band > 0.5 * math.min(ra.Width, rb.Width) and (rb.Max.Y <= ra.Min.Y + 2 or rb.Min.Y >= ra.Max.Y - 2) then beside = true break end
+								end
+							end
+						end
+						local dev = ax == "X" and math.abs((me.Min.X + me.Max.X) / 2 - (cr.Min.X + cr.Max.X) / 2) or math.abs((me.Min.Y + me.Max.Y) / 2 - (cr.Min.Y + cr.Max.Y) / 2)
+						local lim = math.clamp(csize * 0.06, 8, 14)
+						if not beside and dev > 2.5 and dev <= lim then
+							add("offcenter", a, string.format("%.1f px off the %s centre of %s", dev, ax == "X" and "horizontal" or "vertical", card.Name))
+							break
+						end
+					end
+				end
+			end
+		end
 		local seen = {}
 		for i, a in kids do
 			local ra = R(a)
@@ -309,7 +439,7 @@ local function scanSet(set)
 							for _, g in grp do
 								local v = axis == "row" and R(g).Min.Y or R(g).Min.X
 								local d = math.abs(v - mode)
-								if d >= 0.5 and d <= 4 then add("misalign", g, string.format("its %s is %.0f px off its %d siblings", axis == "row" and "top" or "left edge", d, #grp - 1)) end
+								if d >= 0.5 then add("misalign", g, string.format("its %s is %.0f px off its %d siblings", axis == "row" and "top" or "left edge", d, #grp - 1)) end
 							end
 						end
 					end

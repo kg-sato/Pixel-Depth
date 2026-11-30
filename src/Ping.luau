@@ -38,9 +38,9 @@ function M.start(E)
 		if not hit then return end
 		local kind = under(hit.Instance, "Deposits") and "ore" or ((hit.Instance:GetAttribute("State") ~= nil or under(hit.Instance, "Gloom")) and "gloom" or "here")
 		if kind == "here" and (under(hit.Instance, "Camp") or under(hit.Instance, "Hearth")) then kind = "camp" end -- the camp itself: CAMP
-		-- HELP: held Shift, grabbed or badly hurt: the call goes where you stand
+		-- HELP: held Shift standing still (not sprinting), grabbed or badly hurt: the call goes where you stand
 		local hurt = plr:GetAttribute("GrabbedUntil") ~= nil or (plr:GetAttribute("HP") or 100) < 40
-		if UIS:IsKeyDown(Enum.KeyCode.LeftShift) or hurt then
+		if (UIS:IsKeyDown(Enum.KeyCode.LeftShift) and plr:GetAttribute("Sprinting") ~= true) or hurt then -- Shift while sprinting is the run, not a call (Shared.Sprint)
 			local h = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 			if h then PingR:FireServer(h.Position, "help") return end
 		end

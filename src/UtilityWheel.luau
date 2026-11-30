@@ -124,7 +124,7 @@ function M.start(E)
 		s.label.Font = Enum.Font.Bangers -- inside the disc now: eight slots leave no room underneath; -- outside the disc: the name never covers the icon
 		s.label.ZIndex = 43
 		if G then
-			s.label.Size, s.label.Position, s.label.TextColor3 = UDim2.fromScale(0.98, 0.27), UDim2.fromScale(0.5, 0.84), LABEL -- inside the token: longer names ran over the wheel's rim
+			s.label.Size, s.label.Position, s.label.TextColor3 = UDim2.fromScale(0.62, 0.19), UDim2.fromScale(0.5, 0.76), LABEL -- inside the disc's curve (ui doctor v2: at 0.98 wide the name ran past the round edge)
 			s.jt = JellyText.mirror(s.label, { color = LABEL, followColor = true, sway = false })
 		end
 		s.sub = E.text(d, "", UDim2.fromScale(1.7, 0.15), UDim2.fromScale(0.5, 1.31), MID, Color3.fromRGB(112, 96, 138), nil, false) -- why a locked slot is locked
@@ -132,6 +132,7 @@ function M.start(E)
 		s.sub.Visible = false -- with eight slots the hub alone says why a slot is locked
 		if s.key then
 			s.cap = E.keyCap(d, s.key, UDim2.fromScale(0.3, 0.3), UDim2.fromScale(0.9, 0.12))
+			s.cap:SetAttribute("Overhang", true) -- a keycap badge on the disc's rim, on purpose
 			s.cap.ZIndex = 44
 		end
 	end

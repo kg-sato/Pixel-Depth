@@ -82,6 +82,7 @@ function M.start(E)
 		blob:FindFirstChildOfClass("UIStroke").Color = Color3.fromRGB(255, 190, 215)
 		local im = Instance.new("ImageLabel")
 		im.Name, im.Image, im.BackgroundTransparency, im.ScaleType = "Skull", skull, 1, Enum.ScaleType.Fit
+		im:SetAttribute("Overhang", true) -- the pursuer's skull rides over its meter blob
 		im.Size, im.Position, im.AnchorPoint, im.ZIndex = UDim2.fromScale(1.5, 1.5), UDim2.fromScale(0.5, 0.45), Vector2.new(0.5, 0.5), 8
 		im.Parent = blob
 	else
