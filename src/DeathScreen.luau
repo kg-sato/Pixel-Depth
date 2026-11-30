@@ -200,15 +200,94 @@ function M.start(E)
 		cam.CFrame = cam.CFrame * CFrame.Angles(0.9 * k, 0, 1.4 * k * math.sin(t * 5))
 	end)
 
+	-- Director's Canvas pass 2 (2026-11-29): the death as a 2.2 s staged 3D sequence (marks gloomLunge, gloomSnuff, gloomAwake):
+	--   "Shadow lunge" (0-0.4 s): a soot shape with two pink eyes flies at the lens (anticipation: it rears back first), shake.
+	--   "Lantern snuffed" (0.4-1.0 s): a 0.1 s hitstop on the impact, then soot drifts across the view in 3D and the light dies.
+	--   "Wake at camp" (1.0-2.2 s): the view cranes up and round onto the camp's fire (the server has already moved you there),
+	--   the depth of field locks on the flames as embers re-ignite, the field of view eases 70 -> 55 and back. The card shrinks to a
+	--   caption under it (title and the lost ore). Bound after the camera step; never longer than 2.2 s (input is already free).
+	local Cine
+	do local ok, m = pcall(function() return require(script.Parent:WaitForChild("Cine", 3)) end) if ok then Cine = m end end
+	local function deathCut()
+		local cam = workspace.CurrentCamera
+		local h = E.hrp()
+		if calm or not Cine or not h then tumbleAt = os.clock() return end
+		local set = Instance.new("Folder")
+		set.Name, set.Parent = "DeathCut", workspace:FindFirstChild("ClientFX") or workspace
+		local function part(sz, col, mat, tr)
+			local q = Instance.new("Part")
+			q.Size, q.Color, q.Material, q.Transparency = sz, col, mat or Enum.Material.SmoothPlastic, tr or 0
+			q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = true, false, false, false, false
+			q.Parent = set
+			return q
+		end
+		local body = part(Vector3.new(2.6, 3.4, 0.8), Color3.fromRGB(10, 6, 16))
+		local eyeL = part(Vector3.new(0.4, 0.22, 0.1), Color3.fromRGB(255, 80, 170), Enum.Material.Neon)
+		local eyeR = part(Vector3.new(0.4, 0.22, 0.1), Color3.fromRGB(255, 80, 170), Enum.Material.Neon)
+		local sootP = {}
+		for i = 1, 18 do sootP[i] = part(Vector3.one * (0.12 + (i % 4) * 0.06), Color3.fromRGB(14, 10, 20), nil, 1) end
+		local caves = workspace:FindFirstChild("Caves")
+		local fire = caves and (caves:FindFirstChild("HearthBase", true) or caves:FindFirstChild("Campfire", true))
+		local fireP = fire and (fire:IsA("Model") and fire:GetPivot().Position or fire.Position) or (h.Position + h.CFrame.LookVector * 5 - Vector3.new(0, 2, 0))
+		local start, fov0, t0, beat = cam.CFrame, cam.FieldOfView, os.clock(), 0
+		local focus
+		local emb = false
+		local RS = game:GetService("RunService")
+		pcall(function() RS:UnbindFromRenderStep("PD_DeathCut") end)
+		RS:BindToRenderStep("PD_DeathCut", Enum.RenderPriority.Camera.Value + 60, function()
+			local t = os.clock() - t0
+			local b = (t < 0.4 and 1) or (t < 1.0 and 2) or 3
+			if b ~= beat then
+				beat = b
+				Cine.mark(({ "gloomLunge", "gloomSnuff", "gloomAwake" })[b])
+				if b == 3 then focus = Cine.focus(function() return fireP end, { far = 0.6 }) end
+			end
+			if b == 1 then
+				local u = t / 0.4
+				local d = u < 0.25 and (12 + 2 * math.sin(u / 0.25 * math.pi)) or (12 - 10.6 * ((u - 0.25) / 0.75) ^ 2.2) -- rears back, then the lunge
+				local at = start * CFrame.new(0, -0.2, -d)
+				body.CFrame = at * CFrame.Angles(0, 0, math.sin(t * 30) * 0.08)
+				eyeL.CFrame, eyeR.CFrame = at * CFrame.new(-0.55, 0.9, -0.45), at * CFrame.new(0.55, 0.9, -0.45)
+				cam.CFrame = start * Cine.shake(t, 0.6 * u, 17)
+			elseif b == 2 then
+				if body.Parent then body:Destroy() eyeL:Destroy() eyeR:Destroy() end
+				local u = math.max(0, t - 0.5) / 0.5 -- the first 0.1 s is held still: the hitstop
+				for i, s in sootP do
+					local a = i * 2.39
+					s.CFrame = start * CFrame.new(math.cos(a) * (0.6 + (i % 5) * 0.5), math.sin(a * 1.3) * 0.8 - u * 0.6, -2.4 - (i % 4) * 0.7) * CFrame.Angles(u * 2 + i, u, 0)
+					s.Transparency = 0.15 + 0.6 * u
+				end
+				cam.CFrame = start * CFrame.Angles(0, 0, t < 0.5 and 0.18 or 0.18 * (1 - u))
+				cam.FieldOfView = fov0
+			else
+				local u = Cine.inOut(math.min(1, (t - 1.0) / 1.0))
+				local eye = h.Position + Vector3.new(0, 1.5, 0)
+				local flat = (eye - fireP) * Vector3.new(1, 0, 1)
+				if flat.Magnitude < 0.1 then flat = Vector3.new(0, 0, 6) end
+				local view = fireP + flat.Unit * 6 + Vector3.new(0, 3.2, 0)
+				local pos = Cine.bezier(eye, eye + Vector3.new(0, 3, 0), view + Vector3.new(0, 2.5, 0), view, u)
+				cam.CFrame = CFrame.lookAt(pos, fireP + Vector3.new(0, 1, 0))
+				cam.FieldOfView = fov0 - 15 * math.sin(math.min(1, (t - 1.0) / 1.2) * math.pi)
+				for _, s in sootP do s.Transparency = math.min(1, s.Transparency + 0.05) end
+				if not emb and t > 1.3 then emb = true if E.burst then pcall(E.burst, fireP + Vector3.new(0, 1, 0), Vector3.yAxis, Color3.fromRGB(255, 170, 84), 30) end end
+			end
+			if t >= 2.2 then
+				RS:UnbindFromRenderStep("PD_DeathCut")
+				if focus then focus.stop() end
+				cam.FieldOfView = fov0
+				set:Destroy()
+			end
+		end)
+	end
+
 	E.vmHook.death = function(lost, why)
 		if playing then return end
 		playing = true
 		lost = lost or 0
-		tumbleAt = os.clock()
+		deathCut()
 		E.sfx("land", 0.6)
-		soot(28)
 		local my = show({ shatter = true, title = why == "fell" and "LOST TO THE GLOOM" or "THE LAKE TOOK YOU", big = lost > 0 and ("-" .. E.commas(lost) .. " ORE") or "NOTHING LOST",
-			note = "Waking by the campfire...", secs = 2.6, dark = 0, edges = 0 })
+			note = "Waking by the campfire...", secs = 2.2, dark = 0, edges = 0, y = 0.84, scale = 0.62 }) -- a caption under the 3D sequence, not a card over it
 		task.delay(0.4, function() if playing then E.gui.Enabled = false end end) -- the HUD showed through the dark
 		task.delay(0.35, function()
 			E.sfx("error", 0.7)
@@ -221,15 +300,18 @@ function M.start(E)
 				if my == token then big.Text = "-" .. E.commas(lost) .. " ORE" end
 			end
 		end)
-		task.delay(2.7, function()
+		task.delay(2.25, function()
 			E.gui.Enabled = true
 			playing = false
-			hide(my, 0.7)
-			local h = E.hrp()
-			if h and E.burst then E.burst(h.Position + h.CFrame.LookVector * 4 - Vector3.new(0, 2, 0), Vector3.yAxis, Color3.fromRGB(255, 170, 84), 26) end -- embers
+			hide(my, 0.5)
 		end)
 	end
 	E.vmHook.deathPlaying = function() return playing end
+	if RunService:IsStudio() then -- test hook (spike/motion_verify.py death): DevDeath = true plays the death sequence alone
+		E.plr:GetAttributeChangedSignal("DevDeath"):Connect(function()
+			if E.plr:GetAttribute("DevDeath") then E.plr:SetAttribute("DevDeath", nil) E.vmHook.death(120, "fell") end
+		end)
+	end
 
 	-- the Gloomling screens
 	if E.cave then E.cave.caughtUI = true end
@@ -239,7 +321,7 @@ function M.start(E)
 			local secs = a or C.GLOOM.grab
 			soot(16)
 			local my = show({ shatter = true, title = "GRABBED!", titleColor = PINK, big = touch and "TAP THE FLARE!" or "FLARE NOW   [ R ]", bigColor = GOLD, note = "a friend can free you", secs = secs, drain = true,
-				bar = PINK, edge = PINK, lit = true, y = 0.62, scale = 0.7, dark = 0.82, edges = 0.15, hud = false }) -- low and small: centred it hid the Gloomling and the boss arena (Gemini full1119h)
+				bar = PINK, edge = PINK, lit = true, y = 0.62, scale = 0.7, dark = 0.82, edges = 0.15 }) -- pass 2: the HUD (and its flare slot) stays up: the player must be able to flare out of it -- low and small: centred it hid the Gloomling and the boss arena (Gemini full1119h)
 			task.spawn(function() -- the plate shivers while it holds you
 				while my == token and layer.Visible do
 					card.Rotation = calm and 0 or math.noise(os.clock() * 16, 4) * 5
@@ -253,7 +335,7 @@ function M.start(E)
 			local hr = E.hrp()
 			local who = (hr and (hr.Position - E.C.CAVE2_ORIGIN).Magnitude < 130) and "CLAYLING" or "GLOOMLING" -- the Clay Caves hall has claylings (server: Gloom kind 2)
 			local my = show({ shatter = true, title = a > 0 and ("A " .. who .. " GOT YOUR ORE") or ("A " .. who .. " GOT YOU"), titleColor = PINK, big = a > 0 and ("-" .. E.commas(a) .. " ORE") or "NOTHING LOST",
-				note = "Shield up: RUN to light!", secs = C.GLOOM.shield, drain = true, bar = GOLD, edge = GOLD, y = 0.62, scale = 0.7, dark = 0.9, edges = 0.86, edgeColor = GOLD, hud = false }) -- edges 0.86 (was 0.74): in the amber Clay hall the gold edges washed the whole view out (Gemini full1121b) -- golden edges: the shield the card promises
+				note = "Shield up: RUN to light!", secs = C.GLOOM.shield, drain = true, bar = GOLD, edge = GOLD, y = 0.62, scale = 0.7, dark = 0.9, edges = 0.86, edgeColor = GOLD }) -- pass 2: the HUD (and its flare slot) stays up: the player must be able to flare out of it -- edges 0.86 (was 0.74): in the amber Clay hall the gold edges washed the whole view out (Gemini full1121b) -- golden edges: the shield the card promises
 			task.delay(2.4, function() hide(my) end)
 		elseif kind == "rescued" then
 			local my = show({ title = b and "FLARED FREE!" or "RESCUED!", titleColor = MINT, big = "NOTHING LOST", bigColor = MINT, note = b and "" or ("by " .. tostring(a)), secs = 1.2,

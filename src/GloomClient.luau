@@ -42,7 +42,7 @@ function M.start(E)
 	local vis = {}
 	local CLAY, CLAY_D, AMBER = Color3.fromRGB(166, 226, 208), Color3.fromRGB(150, 78, 58), Color3.fromRGB(255, 176, 84) -- mint-glazed pottery: terracotta, then pale buff, vanished against the hall (Gemini 4/10 twice)
 	local MINT_SLIP, CHEEK = Color3.fromRGB(250, 236, 208), Color3.fromRGB(255, 150, 170)
-	local POSES = { { 0.15, 0.4, 1 }, { -0.15, 0.45, 1 }, { 0, 0.5, 1 }, { 0.28, 0.35, 1 }, { -0.3, 0.38, 1 } } -- frozen poses, all leaning in to grab: tilt, lean, arms up (0 or 1); a new one each time it is caught moving
+	local POSES = { { 0.45, 0.75, 1 }, { -0.5, 0.8, 1 }, { 0.12, 1.0, 1 }, { 0.7, 0.55, 1 }, { -0.75, 0.6, 1 } } -- Director's Canvas pass 2: 20-60 degree silhouette snaps (were 8-28) -- frozen poses, all leaning in to grab: tilt, lean, arms up (0 or 1); a new one each time it is caught moving
 	local okCR, CR = pcall(function() return require(script.Parent:WaitForChild("CharRigs", 10)) end) -- the v17 voxel Gloomling and Clayling (2026-11-28)
 	if not okCR then CR = nil end
 	local RIGACT = { windup = "roar", stun = "shake", flee = "hop", pancake = "shake" }
@@ -152,7 +152,7 @@ function M.start(E)
 				if v.clay then -- a clayling waddles in hops while unseen and is a statue while seen
 					bob = (state == "creep" and not still) and math.abs(math.sin(now * 9 + v.seed)) * 0.4 or 0
 					v.puff.Enabled = not still
-					if still and not v.wasStill then v.pose = POSES[math.random(#POSES)] end -- caught mid-step: a new statue pose
+					if still and not v.wasStill then v.pose = POSES[math.random(#POSES)] v.poseT = now end -- caught mid-step: a new statue pose, snapped in over 0.08 s
 					v.wasStill = still
 				end
 				local pose = (v.clay and still and state == "creep") and v.pose or nil
@@ -160,14 +160,18 @@ function M.start(E)
 				if state == "pancake" then
 					local k = math.min((now - (v.since or now)) / 0.12, 1)
 					sy, sxz = 1 - 0.7 * k, 1 + 0.6 * k
-				elseif state == "stun" then
-					tilt = math.sin(now * 25) * 0.3
+				elseif state == "stun" then -- a hard square-wave stagger that dies away over the stun (pass 2: bolder silhouette snaps)
+					local age = now - (v.stunT or now)
+					if not v.stunT or age > 2 then v.stunT, age = now, 0 end
+					tilt = (math.sin(now * 22) >= 0 and 1 or -1) * 0.75 * math.max(0.25, 1 - age / 1.5)
 				elseif state == "windup" then -- rears up and shivers, eyes red
 					sy, sxz, tilt = 1.3, 1.15, math.sin(now * 40) * 0.12
 				elseif state == "flee" then
 					sy, sxz = 0.8, 0.9
 				end
-				local base = v.cf * CFrame.new(0, bob - (1 - sy) * 1.1, 0) * CFrame.Angles(pose and pose[2] or 0, 0, tilt + (pose and pose[1] or 0))
+				if state ~= "stun" then v.stunT = nil end
+				local pk = pose and math.clamp((now - (v.poseT or 0)) / 0.08, 0, 1) or 1
+				local base = v.cf * CFrame.new(0, bob - (1 - sy) * 1.1, 0) * CFrame.Angles(pose and pose[2] * pk or 0, 0, tilt + (pose and pose[1] * pk or 0))
 				v.body.CFrame = base
 				v.mesh.Scale = Vector3.new(sxz, sy, sxz)
 				for _, f in v.fluff do f.part.CFrame = base * CFrame.new(f.off.Position * Vector3.new(sxz, sy, sxz) + ((f.arm and pose and pose[3] == 1) and Vector3.new(0, 0.8, -1.0) or Vector3.zero)) * f.off.Rotation * CFrame.Angles(0, (v.clay or f.still) and 0 or now * 0.8, 0) end

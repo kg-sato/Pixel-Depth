@@ -142,7 +142,7 @@ local function passAny(root, PUSH)
 	end
 	local pushed, n = {}, 0
 	for _, list in buckets do
-		if #list > 1 and #list < 4000 then
+		if #list > 1 and #list < 40000 then -- the town's ground tops share one plane: 4000 skipped all of it (Hub EdgeStone / Lane)
 			local nn = list[1].n
 			local u = (math.abs(nn.Y) < 0.9 and Vector3.yAxis or Vector3.xAxis):Cross(nn).Unit
 			local v = nn:Cross(u)

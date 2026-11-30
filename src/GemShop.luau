@@ -33,6 +33,7 @@ function M.start(E)
 		if k == 2 then
 			local tag = panel(card, UDim2.fromScale(0.7, 0.12), UDim2.fromScale(0.5, 0.0), Vector2.new(0.5, 0.5), "pillButter")
 			tag.ZIndex = 5
+			tag:SetAttribute("Overhang", true) -- the POPULAR tag sits across the card's top edge by design
 			text(tag, "POPULAR", UDim2.fromScale(0.8, 0.6), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5), Color3.fromRGB(184, 122, 26), 700, false).ZIndex = 6
 		end
 		text(card, "+" .. pack.gems .. " GEMS", UDim2.fromScale(0.86, 0.14), UDim2.fromScale(0.5, 0.56), Vector2.new(0.5, 0.5), INK, 700, false)

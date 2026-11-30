@@ -329,6 +329,7 @@ for _, p in parts do
 		if ok then held[p] = true end
 	end
 end
+local AIRBORNE = { Petal = true, Firefly = true, Mote = true, Spore = true, Bubble = true, Butterfly = true, Ember = true } -- drifting decor: airborne by design
 local floatGroup = {}
 for _, p in parts do
 	if vis[p] and not held[p] then
@@ -338,7 +339,7 @@ for _, p in parts do
 				local g = grp[p]
 				add("floatrock", gBig[g], string.format("a rock group of %d part%s (%.0f cubic studs) that nothing grounded holds", gN[g], gN[g] == 1 and "" or "s", gVol[g]))
 			end
-		elseif top(p) ~= "Deposits" and not (p.Material == Enum.Material.Neon and math.max(p.Size.X, p.Size.Y, p.Size.Z) <= 1.5 and p:FindFirstChildWhichIsA("Light")) and p.Size.Magnitude > 0.6 then
+		elseif top(p) ~= "Deposits" and not AIRBORNE[p.Name] and not (p.Material == Enum.Material.Neon and math.max(p.Size.X, p.Size.Y, p.Size.Z) <= 1.5 and p:FindFirstChildWhichIsA("Light")) and p.Size.Magnitude > 0.6 then
 			local m = p:FindFirstAncestorOfClass("Model")
 			if m and not rootOf[m] and inRoots(m) then
 				if not seenModel[m] then seenModel[m] = true add("floating", p, "its model " .. m.Name .. " has no chain of touching parts to grounded rock") end
@@ -350,7 +351,7 @@ for _, p in parts do
 end
 for _, p in parts do -- a loose piece of a multi-part model (the model itself may be held)
 	local m = vis[p] and not shell[p] and p:FindFirstAncestorOfClass("Model")
-	if m and not rootOf[m] and inRoots(m) and held[p] and p.Size.Magnitude > 0.6 then
+	if m and not rootOf[m] and inRoots(m) and held[p] and p.Size.Magnitude > 0.6 and #m:GetDescendants() <= 120 then -- a prop, not a whole district group
 		local others, touchOwn = 0, false
 		for _, d in m:GetDescendants() do if d ~= p and d:IsA("BasePart") and vis[d] then others += 1 end end
 		if others > 0 then
@@ -526,7 +527,7 @@ local function sepDepth(A, B) -- the smallest overlap along every edge normal of
 	return best
 end
 for _, list in gfaces do
-	if #list > 1 and #list < 6000 then
+	if #list > 1 and #list < 40000 then
 		local n = list[1].n
 		local u = (math.abs(n.Y) < 0.9 and Vector3.yAxis or Vector3.xAxis):Cross(n).Unit
 		local v = n:Cross(u)
@@ -551,7 +552,7 @@ for _, list in gfaces do
 	end
 end
 for _, list in {} do -- the v1 axis-aligned pass (kept for reference; v2 above covers it)
-	if #list > 1 and #list < 6000 then
+	if #list > 1 and #list < 40000 then
 		table.sort(list, function(x, y) return x.b0 < y.b0 end)
 		for i = 1, #list do
 			local f = list[i]

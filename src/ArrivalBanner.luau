@@ -49,6 +49,7 @@ function M.start(E)
 		waited = waited or 0
 		if plr:GetAttribute("TitleOpen") then task.delay(0.25, show, name, line, color, waited, my) return end -- the title menu first (Shared.TitleMenu): the banner lands after its sweep
 		if waited < 4 and giftOpen() then task.delay(0.25, show, name, line, color, waited + 0.25, my) return end
+		if waited < 20 and E.vmHook and E.vmHook.modalOpen then task.delay(0.25, show, name, line, color, waited + 0.25, my) return end -- a place name never lands over an open panel (ui doctor v2: over the forge's cards)
 		if waited < 6 and ((E.isBusy and E.isBusy()) or plr:GetAttribute("Seated") == true) then task.delay(0.25, show, name, line, color, waited + 0.25, my) return end -- 2026-11-28 (play1128c): TITAN'S REST landed under the tunnel ride's frame and lost TITAN; it waits for the ride to settle
 		local T = require(script.Parent:WaitForChild("ToastManager"))
 		if waited < 10 and not T.free() then task.delay(0.25, show, name, line, color, waited + 0.25, my) return end -- one banner at a time (v16 4.1; up to 6 s after the gift wait)

@@ -230,12 +230,12 @@ function M.apply(SIG)
 			if u < 0.24 then return ctx.NEST + Vector3.new(0, 3, -12), ctx.NEST + Vector3.new(0, 2.6, 2), 56 end
 			local on, v = cut(u, 0.24, 0.55)
 			if on then local a = math.rad(-75 + v * 150) return ctx.NEST + Vector3.new(math.sin(a) * 9, 3.2, -math.cos(a) * 9), ctx.NEST + Vector3.new(0, 2.4 + v * 1.2, 2), 50 end
-			on, v = cut(u, 0.55, 0.96)
+			on, v = cut(u, 0.55, 0.928) -- the eyes' dark beat holds about 0.45 s (0.96 left 0.25 s: too short to read, motion_verify ouro)
 			if on then -- a low dolly from the egg up to the skull: the hero low angle
 				local e = Cine.smooth(v)
 				return ctx.NEST + Vector3.new(0.6, 1.2, -8.5 + e * 2.2), ctx.NEST + Vector3.new(0, 2.4 + e * 2.4, 4 + e * 2), 50 - e * 8
 			end
-			-- the last 0.25 s: dead silent and dark, only the skull's eyes snap open (no flat UI strips: real 3D sockets)
+			-- the last 0.45 s: dead silent and dark, only the skull's eyes snap open (no flat UI strips: real 3D sockets)
 			if not st.dark then
 				st.dark = {}
 				for _, d in ctx.world:GetDescendants() do -- everything but the skull goes black: lights out, the cave and the coil hidden

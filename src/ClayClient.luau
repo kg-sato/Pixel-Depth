@@ -98,21 +98,35 @@ function M.start(E)
 			tween(fade, 0.25, { BackgroundTransparency = 1 })
 			cam.CameraType = Enum.CameraType.Scriptable
 			E.gui.Enabled = false
-			local conn
+			-- Director's Canvas pass 1 (2026-11-29), three beats (marks clayDark, clayRush, clayOut): "Dark tunnel" (a slow roll
+			-- off the lip, FOV 70), "Cart rush" (the cart banks through two S-curves, FOV opens to 82, shake rises with speed),
+			-- "Hall opens" (the brakes bite, a forward nod and the FOV settles to 72). Bound after the camera step: it owns the view.
+			local okC, Cine = pcall(function() return require(script.Parent:WaitForChild("Cine", 3)) end)
+			if not okC then Cine = nil end
+			local fov0, beat = cam.FieldOfView, 0
 			local nextClack = 0
-			conn = RunService.RenderStepped:Connect(function()
+			pcall(function() RunService:UnbindFromRenderStep("ClayTunnel") end)
+			RunService:BindToRenderStep("ClayTunnel", Enum.RenderPriority.Camera.Value + 60, function()
 				local t = (os.clock() - t0) / len
 				if t >= 1 then
-					conn:Disconnect()
+					RunService:UnbindFromRenderStep("ClayTunnel")
+					cam.FieldOfView = fov0
 					cam.CameraType = Enum.CameraType.Custom
 					E.gui.Enabled = true
 					return
 				end
+				local b = (t < 0.18 and 1) or (t < 0.8 and 2) or 3
+				if b ~= beat then beat = b if Cine then Cine.mark(({ "clayDark", "clayRush", "clayOut" })[b]) end end
 				if t > 0.86 and fade.BackgroundTransparency > 0.9 then tween(fade, 0.25, { BackgroundTransparency = 0 }) end
 				local e = t * t * (3 - 2 * t) -- ease in and out
 				local z = down and (-8 - e * 126) or (-134 + e * 126)
-				local sway = math.sin(os.clock() * 9) * 0.05
-				cam.CFrame = tunnelTop * CFrame.new(math.sin(os.clock() * 2.2) * 0.25, -0.9 + math.abs(math.sin(os.clock() * 13)) * 0.07, z) * CFrame.Angles(0, down and 0 or math.pi, sway)
+				local speed = 6 * t * (1 - t)
+				local lat = math.sin(t * math.pi * 2.2) * 1.1 * speed / 1.5 -- two S-curves, widest at speed
+				local bank = -math.cos(t * math.pi * 2.2) * 0.12 * speed / 1.5 -- the cart leans into each curve
+				local nod = b == 3 and math.sin(math.clamp((t - 0.8) / 0.2, 0, 1) * math.pi) * 0.12 or 0 -- the brakes bite
+				local shake = Cine and Cine.shake(os.clock(), 0.25 + speed * 0.5, 13) or CFrame.identity
+				cam.CFrame = tunnelTop * CFrame.new(lat, -0.9 + math.abs(math.sin(os.clock() * 13)) * 0.07 * (0.5 + speed), z) * CFrame.Angles(-nod, down and 0 or math.pi, bank) * shake
+				cam.FieldOfView = (b == 1 and 70) or (b == 2 and 70 + 12 * math.min(1, (t - 0.18) / 0.25)) or (82 - 10 * math.min(1, (t - 0.8) / 0.2))
 				if os.clock() >= nextClack then
 					nextClack = os.clock() + 0.16
 					sfx("step", 0.55)

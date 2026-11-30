@@ -489,10 +489,12 @@ function M.play(opt)
 	skip.Activated:Connect(function() skipWanted = true end)
 	local last = os.clock()
 	local playStart = last
+	local hitstopUntil
 	RunService:BindToRenderStep("MinecartRide", Enum.RenderPriority.Camera.Value + 20, function()
 		local now = os.clock()
 		local dt = math.min(now - last, 0.1)
 		last = now
+		if hitstopUntil and now < hitstopUntil then dt = 0 end -- the exit bump freezes the ride for a beat (Director's Canvas pass 1)
 		segT += dt
 		T = segs[seg][1] + segT
 		if T >= segs[seg][2] and seg < #segs then -- the next segment of the cut, through a dip to dark
@@ -579,7 +581,7 @@ function M.play(opt)
 		once("chime", 4.7, function() sfx("sparkle", 0.9) end)
 		once("drop", 6.3, function() mark("mineDrop") shakeAmp = math.max(shakeAmp, 0.15) play("whoosh", 0.9) end)
 		once("brake", 7.7, function() mark("mineBrake") play("brake", 1.1) end)
-		once("bump", 9.3, function() mark("mineExit") shakeAmp = math.max(shakeAmp, 0.35) bounce.kick(-3.2) play("thud", 1) sfx("clink", 0.7) end)
+		once("bump", 9.3, function() mark("mineExit") hitstopUntil = os.clock() + 0.09 shakeAmp = math.max(shakeAmp, 0.35) bounce.kick(-3.2) play("thud", 1) sfx("clink", 0.7) end)
 		once("out", 10, function()
 			barT:TweenPosition(UDim2.fromScale(0, -0.1), Enum.EasingDirection.In, Enum.EasingStyle.Quad, 0.35, true)
 			barB:TweenPosition(UDim2.fromScale(0, 1), Enum.EasingDirection.In, Enum.EasingStyle.Quad, 0.35, true)
@@ -607,7 +609,7 @@ function M.play(opt)
 		end
 		subText.UIStroke.Transparency = cardText.TextTransparency
 		local braking = T > 7.6 and T < 9.25 and speed > 3
-		for _, e in sparks do e.Rate = (braking and 60) or (speed > 42 and 25) or 0 end
+		for _, e in sparks do e.Rate = (braking and T > 6.9 and T < 7.9 and 90) or (braking and 60) or (speed > 42 and 25) or 0 end -- the brake's first bite throws the most sparks
 		local lineA = calm and 0 or math.clamp((speed - 42) / 14, 0, 1)
 		for _, L in lines do
 			local r = 0.28 + ((now * 1.6 + L.phase) % 1) * 0.45
@@ -647,7 +649,7 @@ function M.play(opt)
 			if look > 0 then camCF = (camCF + cartCF.UpVector * 1.1 * look) * CFrame.Angles(-0.32 * look, -0.62 * look, 0) end -- lean up over the rim, out to the open side of the curve
 			if T < CUT2 and not calm then -- the rider leans a little further than the chassis banks (1.5 degrees on top of its 4)
 				local yr = (yawAt(d - S0 + 1) - yawAt(d - S0 - 1)) / 2
-				camCF *= CFrame.Angles(0, 0, math.clamp(-yr * 0.8, -0.026, 0.026))
+				camCF *= CFrame.Angles(0, 0, math.clamp(-yr * 0.8, -0.06, 0.06)) -- a bolder rider lean into the curves (was 0.026, under 2 degrees)
 				if section(d - S0) ~= "cavern" then -- duck under each timber frame (one every 8 studs)
 					local off = ((d - S0 + 4) % 8) - 4
 					camCF *= CFrame.new(0, -0.22 * math.exp(-off * off / 2.5), 0)

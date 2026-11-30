@@ -74,7 +74,7 @@ function M.start(E)
 				end
 				for i, e in fx.embers do
 					local a = i * (math.pi * 2 / 18)
-					local out = Vector3.new(0, 3.2, 0) + Vector3.new(math.cos(a), 0.6 + (i % 3) * 0.25, math.sin(a)) * (1.2 + Cine.quintOut(math.clamp(u / 0.5, 0, 1)) * 7) -- bursting from eye height
+					local out = Vector3.new(0, 3.2, 0) + Vector3.new(math.cos(a), 0.6 + (i % 3) * 0.25, math.sin(a)) * (2.8 + Cine.quintOut(math.clamp(u / 0.5, 0, 1)) * 7) -- bursting from eye height, starting clear of the lens (1.2 put big cubes in the camera, p1c)
 					e.CFrame = CFrame.new(c + out - Vector3.new(0, u * u * 6, 0)) * CFrame.Angles(u * 9, u * 6, 0)
 					e.Transparency = math.clamp(u / 0.65, 0, 1)
 				end
@@ -98,9 +98,10 @@ function M.start(E)
 		end)
 	end
 	local function fxSnap()
-		if not fx then return end
+		if not fx or fx.snapT then return end
 		Cine.mark("hearthStomp")
 		fx.snapT = os.clock()
+		for _, e in fx.embers do e.Size = e.Size * 0.6 end -- small sparks for the burst
 		fx.ring = new("Part", fx.anchor, { Name = "SnapRing", Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Color = GOLD, Size = Vector3.new(0.25, 2, 2),
 			Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, CFrame = fx.core.CFrame })
 	end

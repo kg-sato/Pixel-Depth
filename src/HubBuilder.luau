@@ -1870,6 +1870,7 @@ function Hub.build(parent, origin)
 			end
 		end
 	end
+	pcall(function() model:SetAttribute("Tidy", game:GetService("HttpService"):JSONEncode(require(game:GetService("ServerScriptService"):WaitForChild("WorldTidy")).hub(model))) end) -- seat hovering props, clear jammed clutter (terrain doctor v2)
 	model:SetAttribute("ZFixed", require(game:GetService("ServerScriptService"):WaitForChild("ZFix")).fix(model)) -- no z-fighting (the user, 2026-11-08)
 	model.Parent = parent
 	return model

@@ -232,6 +232,35 @@ elif scene == "lift":  # pass 1: the glass lift's four beats (DevLift rides it a
             C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
         time.sleep(1.0)
     run(setup, [(0.3, lambda: C("game.Players.LocalPlayer:SetAttribute('DevLift', 6) return 1"))], 7.2)
+elif scene == "tunnel":  # pass 1: the clay tunnel cart ride back up (DevClay = 2 rides the lift down first, DevClay = 1 comes back by cart)
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
+        S('game.Players:GetPlayers()[1]:SetAttribute("DevClay", 2) return 1'); time.sleep(16)
+    run(setup, [(0.3, lambda: S('game.Players:GetPlayers()[1]:SetAttribute("DevClay", 1) return 1'))], 4.0)
+elif scene == "ore":  # pass 4: the rarest-ore reveal (DevOreReveal plays the Worldheart)
+    def setup(): C("game.Players.LocalPlayer:SetAttribute('DevOreReveal', nil) return 1")
+    run(setup, [(0.3, lambda: C("game.Players.LocalPlayer:SetAttribute('DevOreReveal', true) return 1"))], 3.0)
+    C("game.Players.LocalPlayer:SetAttribute('DevOreReveal', nil) return 1")
+elif scene == "bossfx":  # pass 2: bossfx <p2|p3|shatter|reveal> [1|2]: the fight's turning-point cuts (DevBossFx plays one alone)
+    which = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] in ("1", "2") else "1"
+    fx = sys.argv[3] if len(sys.argv) > 3 else "p2"
+    model = "Warden" if which == "1" else "KilnGolem"
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
+        print("setup", S('''local p=game.Players:GetPlayers()[1]
+local w=workspace.Caves:FindFirstChild("''' + model + '''", true) if not w then return "no boss" end
+local b=w.PrimaryPart local look=b.CFrame.LookVector*Vector3.new(1,0,1) if look.Magnitude<0.1 then look=Vector3.zAxis end
+local at=b.Position+look.Unit*12 p.Character.HumanoidRootPart.CFrame=CFrame.lookAt(Vector3.new(at.X,b.Position.Y,at.Z), Vector3.new(b.Position.X,b.Position.Y,b.Position.Z)) return "ok"'''))
+        time.sleep(1.5)
+    run(setup, [(0.3, lambda: C(f"game.Players.LocalPlayer:SetAttribute('DevBossFx', '{fx}') return 1"))], 2.6)
+elif scene == "death":  # pass 2: the death sequence (DevDeath plays it alone, in the cave)
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
+        time.sleep(1.0)
+    run(setup, [(0.3, lambda: C("game.Players.LocalPlayer:SetAttribute('DevDeath', true) return 1"))], 2.6)
 elif scene == "modal":
     def setup(): pass
     run(setup, [(0.2, lambda: C("game.Players.LocalPlayer:SetAttribute('DevJourney', true) return 1")),

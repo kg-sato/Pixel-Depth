@@ -213,7 +213,7 @@ function M.start(E)
 		end
 	end
 
-	local ID_AT = { bossStart = 2, bossKnot = 3, bossSlam = 2, bossWin = 3, bossLose = 1, bossLocked = 2, bossOpen = 1, bossHit = 2, bossDodge = 1, bossHold = 1, bossSweep = 3, bossRings = 2 }
+	local ID_AT = { bossPhase = 2, bossShatter = 1, bossStart = 2, bossKnot = 3, bossSlam = 2, bossWin = 3, bossLose = 1, bossLocked = 2, bossOpen = 1, bossHit = 2, bossDodge = 1, bossHold = 1, bossSweep = 3, bossRings = 2 }
 	-- the Boss Awakening Cut (2026-11-29, vault Briefs/High-Craft Animations, Redo D; Director's Canvas, 1.2 s):
 	--   Stalk (0-0.2 s): the arena dims (a grade on the camera), a low look up from the player's knees at the sleeping bulk
 	--   Foreshadow (0.2-0.7 s): a crane swoops up a Bezier curve to its face, FOV 70 -> 52, the face held in depth of field
@@ -350,12 +350,165 @@ function M.start(E)
 		end)
 	end
 	E.vmHook.bossWakeCut = wakeCut
+	-- Director's Canvas pass 2 (2026-11-29): the fight's other turning points as staged cuts, on the wake cut's pattern (veil, focus,
+	-- a camera bound after the camera step, rig acts, Cine.mark per beat):
+	--   phase  ENRAGED / OVERDRIVE (1.1 / 1.2 s; marks bossPhase2, bossPhase3): "It seethes" (low, close) -> "ENRAGED" (a Bezier push
+	--          to the chest, the roar, a red or white-hot ring at the feet, shake; OVERDRIVE adds a 6 degree Dutch roll) -> "Charge"
+	--          (the stomp or arm flex, the view settles home). Acts rear, roar, stomp / armflex.
+	--   shatter the finisher (1.5 s; mark bossShatter): "Hold it" (a 0.12 s hitstop on a still frame) -> "Orbit" (a 140 degree sweep
+	--          round the boss, FOV 62 -> 48) -> "Shatter" (glowing core shards burst, a white flash). Acts shake, roar.
+	--   reveal the reward (2.2 s from the win; marks bossReveal, bossChest): "Roots tear" (a crane from the player to the Deep Gate
+	--          as its roots fall away; the Kiln Golem: its cooling vent) -> "Relic!" (a push to the relic chest as it bursts gold).
+	local function bossCut(kind, phase)
+		local w = warden()
+		local h = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		if not (w and w.PrimaryPart and h) or (E.cave and E.cave.mgBusy) then return end
+		local okC, Cine = pcall(function() return require(script.Parent:WaitForChild("Cine", 5)) end)
+		if not okC or not Cine then return end
+		local cf, size = w:GetBoundingBox()
+		if (h.Position - cf.Position).Magnitude > 160 then return end
+		local RS = game:GetService("RunService")
+		local cam = workspace.CurrentCamera
+		local toP = (h.Position - cf.Position) * Vector3.new(1, 0, 1)
+		toP = toP.Magnitude > 0.1 and toP.Unit or Vector3.zAxis
+		local side = toP:Cross(Vector3.yAxis).Unit
+		local H = math.max(size.Y, 6)
+		local r0 = math.min(size.X, size.Z) * 0.3
+		local face = cf.Position + Vector3.new(0, H * 0.42, 0) + toP * r0
+		local chest = cf.Position + Vector3.new(0, H * 0.12, 0) + toP * r0
+		local feet = cf.Position - Vector3.new(0, H / 2, 0)
+		local dur = kind == "phase" and (phase == 3 and 1.2 or 1.1) or (kind == "shatter" and 1.5 or 2.2)
+		local hidden = {}
+		for _, d in cam:GetDescendants() do if d:IsA("BasePart") then hidden[d] = d.LocalTransparencyModifier d.LocalTransparencyModifier = 1 end end
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.Name, cc.Parent = "BossCutGrade", cam
+		local gate
+		if kind == "reveal" and now == 1 then
+			for _, p in (workspace:FindFirstChild("Caves") and workspace.Caves:GetDescendants() or {}) do
+				if p:IsA("BasePart") and p:GetAttribute("GateDoor") then gate = p.Position break end
+			end
+		end
+		local subject = kind == "reveal" and (gate or feet) or face
+		local focus = Cine.focus(function() return subject end, { far = 0.5 })
+		local name = CR and CR.BOSSNAME and CR.BOSSNAME[now]
+		local function act(a) if name and CR.act then pcall(CR.act, name, a) end end
+		local hot = now == 2 and Color3.fromRGB(255, 110, 40) or Color3.fromRGB(255, 70, 90)
+		if kind == "phase" and phase == 3 then hot = Color3.fromRGB(255, 236, 200) end
+		local ring, fired, t0, fov0 = nil, {}, os.clock(), cam.FieldOfView
+		local live0 = cam.CFrame
+		local function once(k, fn) if not fired[k] then fired[k] = true fn() end end
+		local function newRing(at, col)
+			local r = Instance.new("Part")
+			r.Name, r.Shape, r.Material, r.Color = "CutRing", Enum.PartType.Cylinder, Enum.Material.Neon, col
+			r.Anchored, r.CanCollide, r.CanQuery, r.CanTouch, r.CastShadow = true, false, false, false, false
+			r.Size, r.CFrame = Vector3.new(0.3, 2, 2), CFrame.new(at + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			r.Parent = workspace:FindFirstChild("ClientFX") or workspace
+			return r
+		end
+		veiled(true)
+		Cine.mark(kind == "phase" and ("bossPhase" .. tostring(phase)) or (kind == "shatter" and "bossShatter" or "bossReveal"))
+		pcall(function() RS:UnbindFromRenderStep("BossCut") end)
+		RS:BindToRenderStep("BossCut", Enum.RenderPriority.Camera.Value + 60, function()
+			local t = os.clock() - t0
+			local live = cam.CFrame
+			local shot, fov
+			if kind == "phase" then
+				local p0 = h.Position + toP * 2 + Vector3.new(0, -1.2, 0)
+				local p3 = chest + toP * math.max(8, H * 0.75)
+				once("rear", function() act("rear") end)
+				if t < 0.3 then -- It seethes
+					shot, fov = CFrame.lookAt(p0, chest), 70
+					cc.Contrast, cc.TintColor = 0.15 * t / 0.3, Color3.new(1, 1, 1):Lerp(hot, 0.25 * t / 0.3)
+				elseif t < 0.75 then -- ENRAGED / OVERDRIVE
+					once("roar", function() act("roar") ring = newRing(feet, hot) shake(0.6) end)
+					local u = Cine.quintOut((t - 0.3) / 0.45)
+					local pos = Cine.bezier(p0, p0 + Vector3.new(0, H * 0.3, 0), p3 + side * 2, p3, u)
+					shot = CFrame.lookAt(pos, chest:Lerp(face, u)) * Cine.shake(t, 1.6 * (1 - u * 0.5), 9) * CFrame.Angles(0, 0, phase == 3 and math.rad(6) * u or 0)
+					fov = 70 - 14 * u
+				else -- Charge
+					once("stomp", function() act(phase == 3 and "armflex" or "stomp") shake(0.5) end)
+					local u = Cine.smooth((t - 0.75) / (dur - 0.75))
+					local hold = CFrame.lookAt(p3, face) * CFrame.Angles(0, 0, phase == 3 and math.rad(6) * (1 - u) or 0)
+					shot, fov = hold:Lerp(live0, u), 56 + (fov0 - 56) * u
+					cc.Contrast = 0.15 * (1 - u)
+				end
+			elseif kind == "shatter" then
+				local R = H * 1.4
+				local function orbit(a) local d = (toP * math.cos(a) + side * math.sin(a)) return cf.Position + d * R + Vector3.new(0, H * 0.25, 0) end
+				if t < 0.25 then -- Hold it: a still frame, the world held
+					once("hold", function() act("shake") end)
+					shot, fov = CFrame.lookAt(orbit(0), face), 62
+					cc.Saturation = -0.4 * math.min(1, t / 0.12)
+				elseif t < 1.1 then -- Orbit
+					local u = Cine.inOut((t - 0.25) / 0.85)
+					shot, fov = CFrame.lookAt(orbit(math.rad(140) * u), face), 62 - 14 * u
+					cc.Saturation = -0.4 * (1 - u)
+				else -- Shatter
+					once("burst", function()
+						act("roar")
+						for _, col in { Color3.fromRGB(120, 255, 240), Color3.fromRGB(255, 190, 80), Color3.new(1, 1, 1) } do pcall(burst, face, Vector3.yAxis, col, 18) end
+						ring = newRing(feet, Color3.fromRGB(150, 255, 245))
+						shake(0.9)
+					end)
+					local u = math.clamp((t - 1.1) / 0.4, 0, 1)
+					cc.Brightness = 0.6 * (1 - u)
+					shot, fov = CFrame.lookAt(orbit(math.rad(140)), face):Lerp(live0, Cine.smooth(u)) * Cine.shake(t, 1.2 * (1 - u), 11), 48 + (fov0 - 48) * u
+				end
+			else -- reveal
+				local target = gate or (feet + Vector3.new(0, H * 0.2, 0))
+				local p0 = h.Position + Vector3.new(0, 1.5, 0)
+				local view = target + (toP + side * 0.6).Unit * 14 + Vector3.new(0, 5, 0)
+				if t < 1.2 then -- Roots tear
+					local u = Cine.quintOut(t / 1.2)
+					local pos = Cine.bezier(p0, p0 + Vector3.new(0, 6, 0), view + Vector3.new(0, 4, 0), view, u)
+					shot, fov = CFrame.lookAt(pos, target), 64 - 6 * u
+				else -- Relic!
+					once("chest", function() Cine.mark("bossChest") end)
+					local box = workspace:FindFirstChild("Caves") and workspace.Caves:FindFirstChild("BossRelicChest", true)
+					local at = box and box:GetPivot().Position or target
+					once("burst", function()
+						if box then pcall(burst, at + Vector3.new(0, 1.5, 0), Vector3.yAxis, Color3.fromRGB(255, 214, 107), 24) ring = newRing(at, Color3.fromRGB(255, 214, 107)) end
+					end)
+					local u = Cine.smooth((t - 1.2) / 1.0)
+					local push = CFrame.lookAt(view:Lerp(at + (view - at).Unit * 7, u), at:Lerp(at + Vector3.new(0, 1, 0), u))
+					shot, fov = push, 58 - 8 * u
+				end
+			end
+			if ring then
+				local k = math.clamp((t - (kind == "shatter" and 1.1 or (kind == "reveal" and 1.2 or 0.3))) / 0.7, 0, 1)
+				ring.Size = Vector3.new(0.3, 2 + k * H * 4, 2 + k * H * 4)
+				ring.Transparency = 0.1 + 0.9 * k
+			end
+			cam.CFrame, cam.FieldOfView = shot, fov
+			if t >= dur then
+				RS:UnbindFromRenderStep("BossCut")
+				focus.stop()
+				cc:Destroy()
+				cam.FieldOfView = fov0
+				veiled(false)
+				if ring then ring:Destroy() end
+				for p, v in hidden do if p.Parent then p.LocalTransparencyModifier = v end end
+			end
+		end)
+	end
+	E.vmHook.bossCut = bossCut
+	if game:GetService("RunService"):IsStudio() then -- test hook (spike/motion_verify.py bossfx): DevBossFx = "p2", "p3", "shatter" or "reveal"
+		plr:GetAttributeChangedSignal("DevBossFx"):Connect(function()
+			local v = plr:GetAttribute("DevBossFx")
+			if not v then return end
+			plr:SetAttribute("DevBossFx", nil)
+			if v == "p2" or v == "p3" then bossCut("phase", v == "p2" and 2 or 3) else bossCut(v) end
+		end)
+	end
 	if game:GetService("RunService"):IsStudio() then -- test hook (spike/motion_verify.py boss): DevBossWake plays the cut alone, even after a win
 		plr:GetAttributeChangedSignal("DevBossWake"):Connect(function() if plr:GetAttribute("DevBossWake") then plr:SetAttribute("DevBossWake", nil) wakeCut() end end)
 	end
 	R.Fx.OnClientEvent:Connect(function(kind, a, b, c)
 		if ID_AT[kind] then use(({ a, b, c })[ID_AT[kind]]) end
 		if CR and RIGACT[kind] then CR.act(CR.BOSSNAME[now], RIGACT[kind]) end
+		if kind == "bossPhase" and (a == 2 or a == 3) then task.spawn(bossCut, "phase", a) -- pass 2: the fight's turning points
+		elseif kind == "bossShatter" then task.spawn(bossCut, "shatter")
+		elseif kind == "bossWin" then task.delay(0.1, bossCut, "reveal") end
 		if kind == "bossStart" then
 			local w = warden()
 			base = base or (w and w:GetPivot())

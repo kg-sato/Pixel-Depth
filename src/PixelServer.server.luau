@@ -99,6 +99,7 @@ if C.CAVES_ON then
 	require(game:GetService("ServerScriptService"):WaitForChild("CaveProps")).build(caves) -- set dressing against the cave walls (crystals, mushrooms, supports, roots)
 	pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("CaveProps")).vignettes(caves, C) end) -- the small stories by the routes (directive v13)
 	if C.CAVE_V2 and C.CAVE_V2_L2 then require(game:GetService("ServerScriptService"):WaitForChild("CaveV2")).tintProps(caves, 2, C.CAVE2_ORIGIN, 320) end -- layer 2's crystals in its own amber
+	if C.CAVE_V2 then pcall(function() caves:SetAttribute("Tidy", game:GetService("HttpService"):JSONEncode(require(game:GetService("ServerScriptService"):WaitForChild("WorldTidy")).caves(caves))) end) end -- seat hovering props, clear jammed clutter (terrain doctor v2)
 	if C.CAVE_V2 then caves:SetAttribute("ZFixedProps", require(game:GetService("ServerScriptService"):WaitForChild("ZFix")).fix(caves)) end -- the props came after the builder's own pass: a pebble lay flush on a floor
 	if C.CAVE_V2 and (workspace.StreamingEnabled or workspace:GetAttribute("DevCaveChunks")) then -- the streaming foundation (directive v13): rooms stream in whole
 		caves:SetAttribute("CaveChunks", require(game:GetService("ServerScriptService"):WaitForChild("CaveV2")).chunk(caves, 64))
@@ -1879,6 +1880,13 @@ if caveDeposits then -- Town and Mine Map Overhaul 2026-11-27: every deposit sta
 	if not okK then warn("[CaveKit] " .. tostring(errK)) end
 	local okB, nB = pcall(GS.cullBuried, workspace.Caves) -- last: every builder has placed its pieces
 	print("[GroundSnap] buried pieces cut " .. tostring(nB))
+	pcall(function() -- the kit came after the first tidy and z-fix pass: seat, clear and un-flicker its pieces too (terrain doctor v2)
+		local SSS = game:GetService("ServerScriptService")
+		workspace.Caves:SetAttribute("Tidy2", game:GetService("HttpService"):JSONEncode(require(SSS:WaitForChild("WorldTidy")).caves(workspace.Caves)))
+		workspace.Caves:SetAttribute("ZFixedKit", require(SSS:WaitForChild("ZFix")).fix(workspace.Caves))
+		local hubM = workspace:FindFirstChild("Hub") -- the town's later builders laid new pieces on its ground after HubBuilder's own pass
+		if hubM then hubM:SetAttribute("Tidy2", game:GetService("HttpService"):JSONEncode(require(SSS:WaitForChild("WorldTidy")).hub(hubM))) hubM:SetAttribute("ZFixedLate", require(SSS:WaitForChild("ZFix")).fix(hubM)) end
+	end)
 end
 for _, dep in caveDeposits and caveDeposits:GetChildren() or {} do
 	local core = dep.PrimaryPart
