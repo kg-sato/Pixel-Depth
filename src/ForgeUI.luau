@@ -180,6 +180,7 @@ function M.start(E)
 	for k, d in { { 0.13, -1, "<" }, { 0.87, 1, ">" } } do
 		local b = button(pager, d[3], UDim2.fromScale(0.26, 1.15), UDim2.fromScale(d[1], 0.46), Vector2.new(0.5, 0.5), "lilac")
 		b.Name, b.ZIndex = k == 1 and "PagePrev" or "PageNext", 5
+		b:SetAttribute("Overhang", true) -- round page arrows a little taller than their strip
 		b.Activated:Connect(function()
 			local list = tab == "pick" and C.PICKS or C.PACKS
 			local pages = math.max(1, math.ceil(#list / 12))

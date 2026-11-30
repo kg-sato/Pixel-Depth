@@ -178,6 +178,7 @@ function M.start(E)
 	btn.Name = "QuestsButton"
 	btn.Activated:Connect(function() if win.Visible then shut() else open() end end)
 	dot = new("Frame", btn, { Name = "Dot", Size = UDim2.fromScale(0.26, 0.26), Position = UDim2.fromScale(0.9, 0.1), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(216, 69, 107), BorderSizePixel = 0, ZIndex = 5, Visible = false }) -- a berry wax seal with a bark edge (was a pink dot with a white ring)
+	dot:SetAttribute("Overhang", true) -- a notification dot on the corner
 	new("UICorner", dot, { CornerRadius = UDim.new(0.5, 0) })
 	new("UIStroke", dot, { Color = Color3.fromRGB(59, 36, 22), Thickness = 3 })
 	task.spawn(function()

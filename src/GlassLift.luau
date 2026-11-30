@@ -5,6 +5,14 @@
 -- take 10 s and more to show, while the Lighting values stay the same; cause not found). The server (ClayCaves.travel)
 -- moves the character behind the picture and holds it for the length of the ride (12 s the first time, 6 s
 -- after); Shared.ClayClient asks for the ride through hook.glassLift(secs) and does the fades. Display only.
+-- Director's Canvas pass 1 (2026-11-29), four beats over the ride (marks liftSeal, liftStrata, liftSteam, liftDoors):
+--   1 Seal (0-0.9 s, "Doors seal"): the camera settles in from above the cage (Bezier), the field of view tightens 82 -> 76.
+--   2 Strata (to secs - 1.6, "Roots rush past"): teal motes stream up past the glass, the view breathes 78 +-4 degrees.
+--   3 Steam (secs - 1.6 to - 0.9, "Pressure venting"): a burst of steam from the floor corners, a field-of-view kick on a Back
+--     ease and a shake (anticipation = the slowing cage, action = the burst, hold = the kick's peak, follow-through = the drift).
+--   4 Doors (the last 0.9 s, "Clay Hall opens"): the brass doors slide apart on a warm glow and the camera dollies to them.
+--   The picture is a ViewportFrame: no particles, lights or post effects, so motes and steam are plain parts.
+--   Studio test hook: player attribute DevLift = seconds rides it from a cave without the server (spike/motion_verify.py lift).
 local RunService = game:GetService("RunService")
 local M = {}
 
@@ -14,7 +22,7 @@ function M.start(E)
 	local BARK, ROCK, BRASS = Color3.fromRGB(74, 52, 44), Color3.fromRGB(34, 24, 52), Color3.fromRGB(176, 136, 84)
 	local DEPTH = 340
 	local top = CFrame.new()
-	local set, cage
+	local set, cage, lift
 	local vp = new("ViewportFrame", E.top, { Name = "GlassLift", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(10, 6, 18), BorderSizePixel = 0, Visible = false, ZIndex = 53,
 		Ambient = Color3.fromRGB(150, 140, 190), LightColor = Color3.fromRGB(255, 236, 214), LightDirection = Vector3.new(-0.3, -1, -0.25) }) -- under ClayClient's fade (54)
 	local vcam = new("Camera", vp, { FieldOfView = 82 })
@@ -159,9 +167,21 @@ function M.start(E)
 		local lamp = cp(Vector3.new(0.8, 0.5, 0.8), CFrame.new(0, 7.3, 0), WARM, { Material = Enum.Material.SmoothPlastic })
 		cp(Vector3.new(3, 0.1, 3), CFrame.new(0, 7.5, 0), WARM, { Material = Enum.Material.SmoothPlastic, Transparency = 0.6 })
 		local _ = lamp
+		-- the pass 1 set: motes, steam puffs, two brass doors on face 0 and the warm hall glow behind them
+		lift = { motes = {}, steam = {} }
+		for i = 1, 26 do table.insert(lift.motes, cp(Vector3.one * (0.12 + (i % 3) * 0.06), CFrame.new(), i % 4 == 0 and WARM or MINT, { Material = Enum.Material.SmoothPlastic })) end
+		for i = 1, 12 do table.insert(lift.steam, cp(Vector3.one * 0.6, CFrame.new(), Color3.fromRGB(236, 232, 244), { Material = Enum.Material.SmoothPlastic, Transparency = 1 })) end
+		lift.doorL = cp(Vector3.new(3.4, 7.2, 0.16), CFrame.new(-1.7, 3.75, -3.62), BRASS, { Material = Enum.Material.SmoothPlastic })
+		lift.doorR = cp(Vector3.new(3.4, 7.2, 0.16), CFrame.new(1.7, 3.75, -3.62), BRASS, { Material = Enum.Material.SmoothPlastic })
+		lift.glow = cp(Vector3.new(5.6, 6.6, 0.2), CFrame.new(0, 3.6, -10), Color3.fromRGB(255, 190, 120), { Material = Enum.Material.SmoothPlastic, Transparency = 0.25 }) -- the hall's warm light, deep beyond an arch (a near plate read as a flat card, p1d)
+		lift.arch = { lift.glow, -- the arch the doors open onto and its landing: shown only for the doors beat (the cage carries them)
+			cp(Vector3.new(1.1, 8.4, 1.1), CFrame.new(-3.4, 4.2, -8.6), ROCK), cp(Vector3.new(1.1, 8.4, 1.1), CFrame.new(3.4, 4.2, -8.6), ROCK),
+			cp(Vector3.new(7.9, 1.1, 1.1), CFrame.new(0, 8.4, -8.6), ROCK), cp(Vector3.new(7.9, 0.3, 6), CFrame.new(0, -0.15, -6.6), Color3.fromRGB(150, 100, 80), { Material = Enum.Material.SmoothPlastic }) }
+		for _, a in lift.arch do a:SetAttribute("T", a.Transparency) a.Transparency = 1 end
 	end
 
 	local riding = false
+	local Cine = require(script.Parent:WaitForChild("Cine"))
 	local gauge -- (ZIndex 53 like the picture: the HUD layer sorts globally, so a lower one drew under it) tour views full1122f 09 ("no depth meter, no destination"): a brass depth rail on the right of the picture
 	local function makeGauge() -- a smoked violet glass plate like the HUD's pills; the rail, the names and the depth sit on it (views full1122g 09: "a bare wireframe line")
 		local plate = new("Frame", vp, { Name = "DepthPlate", Size = UDim2.fromScale(0.105, 0.62), Position = UDim2.fromScale(0.93, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(30, 18, 50), BackgroundTransparency = 0.18, BorderSizePixel = 0, ZIndex = 53 })
@@ -187,6 +207,12 @@ function M.start(E)
 		return { dot = dot, depth = depth }
 	end
 	-- secs: how long the server holds the character. Returns false when the view is not free (then the fade alone covers the move).
+	if game:GetService("RunService"):IsStudio() then -- test hook: DevLift = seconds (spike/motion_verify.py lift; needs a cave, the town camera is scripted)
+		E.plr:GetAttributeChangedSignal("DevLift"):Connect(function()
+			local s = E.plr:GetAttribute("DevLift")
+			if type(s) == "number" then E.plr:SetAttribute("DevLift", nil) hook.glassLift(s, function() end) end
+		end)
+	end
 	hook.glassLift = function(secs, fade) -- fade(transparency, seconds): the caller's black cover
 		if riding or workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable then return false end
 		if not set then build() end
@@ -209,6 +235,11 @@ function M.start(E)
 					vp.Visible = false
 					E.gui.Enabled = true
 					riding = false
+					if lift then -- the doors close again for the next ride
+						lift.beat = nil
+						local cpv = cage:GetPivot()
+						lift.doorL.CFrame, lift.doorR.CFrame = cpv * CFrame.new(-1.7, 3.75, -3.62), cpv * CFrame.new(1.7, 3.75, -3.62)
+					end
 					E.sfx("land", 0.7)
 					return
 				end
@@ -226,6 +257,45 @@ function M.start(E)
 				gauge.depth.Position, gauge.depth.Text = UDim2.fromScale(0.66, 0.13 + 0.74 * e), "-" .. math.floor(e * dist / 4 + 0.5) .. " m"
 				local speed = 6 * t * (1 - t) -- 0 at both ends, 1.5 in the middle
 				vcam.CFrame = floor * CFrame.new(0, 4.6 + math.sin(os.clock() * 17) * 0.02 * speed, 0) * CFrame.Angles(0, 0.5 + t * 2.4, 0) * CFrame.Angles(-0.7 - math.sin(t * math.pi) ^ 2 * 0.3, 0, 0) -- a slow look round, always partly down the shaft (level, the first frames faced the rock 8 studs away: Gemini full1122e 313 s)
+				if lift then -- the four beats (header)
+					local ts = os.clock() - t0
+					local beat = (ts < 0.9 and 1) or (ts < secs - 1.6 and 2) or (ts < secs - 0.9 and 3) or 4
+					if beat ~= lift.beat then lift.beat = beat Cine.mark(({ "liftSeal", "liftStrata", "liftSteam", "liftDoors" })[beat]) end
+					local ride = vcam.CFrame
+					local fov = 78 + 4 * math.sin(ts * 2)
+					if beat == 1 then
+						local u = Cine.quintOut(ts / 0.9)
+						local from = floor * CFrame.new(0, 8.5, 3) * CFrame.Angles(-0.9, 0, 0)
+						vcam.CFrame = CFrame.new(Cine.bezier(from.Position, from.Position + Vector3.new(0, -1, 0), ride.Position + Vector3.new(0, 1.2, 0), ride.Position, u)) * from.Rotation:Lerp(ride.Rotation, u)
+						fov = 82 - 6 * u
+					elseif beat == 3 then
+						local u = (ts - (secs - 1.6)) / 0.7
+						fov = 70 + 18 * Cine.backOut(math.min(u * 1.6, 1), 1.8) - 10 * math.max(0, u - 0.6)
+						vcam.CFrame = ride * Cine.shake(ts, 1.2 * (1 - u), 5)
+					elseif beat == 4 then
+						local u = Cine.smooth((ts - (secs - 0.9)) / 0.9)
+						local to = floor * CFrame.new(0, 3.8, 0.6) * CFrame.Angles(-0.08, 0, 0)
+						vcam.CFrame = ride:Lerp(to, u)
+						fov = 72 - 6 * u
+						lift.doorL.CFrame = floor * CFrame.new(-1.7 - 3.2 * Cine.quintOut(u), 3.75, -3.62)
+						lift.doorR.CFrame = floor * CFrame.new(1.7 + 3.2 * Cine.quintOut(u), 3.75, -3.62)
+					end
+					vcam.FieldOfView = fov
+					for _, a in lift.arch do a.Transparency = beat == 4 and a:GetAttribute("T") or 1 end
+					for i, m in lift.motes do -- they stream up past the glass: the cage falls through them
+						local a = i * 2.39
+						local y = ((i * 0.37 + ts * (0.6 + speed * 1.4)) % 1) * 18 - 6
+						m.CFrame = floor * CFrame.new(math.cos(a) * (4.6 + (i % 5) * 0.6), y, math.sin(a) * (4.6 + (i % 5) * 0.6))
+					end
+					for i, s in lift.steam do
+						local u = beat == 3 and (ts - (secs - 1.6)) / 0.7 or (beat == 4 and 1 or 0)
+						local a = i * (math.pi * 2 / 12)
+						local corner = Vector3.new((i % 2 == 0 and 1 or -1) * 3.2, 0.3, (i % 4 < 2 and 1 or -1) * 3.2)
+						s.Size = Vector3.one * (0.6 + 2.4 * u)
+						s.CFrame = floor * CFrame.new(corner + Vector3.new(math.cos(a), 2.2 + (i % 3) * 0.6, math.sin(a)) * (u * 2.6)) * CFrame.Angles(u * 3 + i, u * 2, 0)
+						s.Transparency = u <= 0 and 1 or (0.35 + 0.65 * u)
+					end
+				end
 				if os.clock() >= nextTick then
 					nextTick = os.clock() + 0.5 - speed * 0.2
 					E.sfx("step", 0.4 + speed * 0.12)

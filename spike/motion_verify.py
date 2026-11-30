@@ -226,6 +226,12 @@ elif scene == "hearth":  # pass 1: the camp recall ritual (DevHearth plays it al
             C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
         time.sleep(1.0)
     run(setup, [(0.3, lambda: C("game.Players.LocalPlayer:SetAttribute('DevHearth', true) return 1"))], 4.2)
+elif scene == "lift":  # pass 1: the glass lift's four beats (DevLift rides it alone from the cave)
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
+        time.sleep(1.0)
+    run(setup, [(0.3, lambda: C("game.Players.LocalPlayer:SetAttribute('DevLift', 6) return 1"))], 7.2)
 elif scene == "modal":
     def setup(): pass
     run(setup, [(0.2, lambda: C("game.Players.LocalPlayer:SetAttribute('DevJourney', true) return 1")),

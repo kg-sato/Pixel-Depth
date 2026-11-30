@@ -21,6 +21,7 @@ function M.start(E)
 	word.Name, word.Font = "Word", E.HEAD or word.Font
 	local hit = E.new("TextButton", menu, { Name = "Hit", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 6 })
 	local dot = E.new("Frame", menu, { Name = "Dot", Size = UDim2.fromScale(0.2, 0.2), SizeConstraint = Enum.SizeConstraint.RelativeYY, Position = UDim2.fromScale(0.97, 0.05), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(255, 0, 127), BorderSizePixel = 0, Visible = false, ZIndex = 7 })
+	dot:SetAttribute("Overhang", true) -- a notification dot on the corner
 	E.new("UICorner", dot, { CornerRadius = UDim.new(0.5, 0) })
 	local sc = E.new("UIScale", menu, {})
 	-- the quick way home (directive v10: "a one-click fast-travel pill in the top strip"): in the caves a HOME pill sits beside
