@@ -33,7 +33,8 @@ local function facesOf(p)
 	return out
 end
 
-local function isVoxel(p) -- a block of a Cave v2 rock or floor (CaveV2 builds them into folders Walls and Floor; directive v13: or into a streaming chunk model inside them)
+local vox = {} -- isVoxel per part for one fix() call (asked for every face pair: a gsub, an attribute and two ancestor walks each time)
+local function isVoxelRaw(p) -- a block of a Cave v2 rock or floor (CaveV2 builds them into folders Walls and Floor; directive v13: or into a streaming chunk model inside them)
 	local f = p.Parent
 	if f and f:IsA("Model") and f:GetAttribute("CaveChunk") then f = f.Parent end
 	-- (not "under Caves": CaveV2 runs its own pass on its model before the model joins workspace.Caves, so its blocks were taken for
@@ -41,6 +42,11 @@ local function isVoxel(p) -- a block of a Cave v2 rock or floor (CaveV2 builds t
 	-- and layer 2's folders join Caves as L2_Walls / L2_Floor
 	local fn = f and (f.Name:gsub("^L2_", ""))
 	return f ~= nil and ((p.Name == "Rock" and fn == "Walls") or (p.Name == "Floor" and fn == "Floor")) and (p:FindFirstAncestor("Caves") ~= nil or p:FindFirstAncestor("CavesV2") ~= nil)
+end
+local function isVoxel(p)
+	local v = vox[p]
+	if v == nil then v = isVoxelRaw(p) vox[p] = v end
+	return v
 end
 
 -- one pass; returns the number of faces pushed
@@ -195,6 +201,7 @@ end
 
 -- passes until clean (a face pushed in one pass can land on another pushed face; the next pass separates them)
 function ZFix.fix(root)
+	table.clear(vox)
 	local total = 0
 	for i = 1, 8 do
 		local n = pass(root, PUSH + (i - 1) * 0.012) -- a different step each pass: two faces pushed by the same step stayed coplanar (11 hub lane pairs, 2026-11-10)
@@ -206,6 +213,7 @@ function ZFix.fix(root)
 		total += n
 		if n == 0 then break end
 	end
+	table.clear(vox) -- no part kept alive by the cache
 	return total
 end
 
