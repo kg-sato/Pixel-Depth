@@ -89,11 +89,107 @@ local function pass(root, PUSH)
 	return n
 end
 
+-- v2 (2026-11-29, terrain doctor v2 caught what the axis pass misses): blocks at ANY turn and wedges. Each flat face that runs
+-- along one of the part's own axes (all of a block's, a wedge's bottom, back and sides; never the slope) is keyed by its outward
+-- normal and plane; two coplanar faces facing the same way whose outlines overlap (2D separating axes) flicker, and the smaller
+-- part grows 0.04 studs along that local axis and shifts half of it outward so its face always wins. Voxel blocks never move.
+local function anyFaces(p)
+	local cf, s = p.CFrame, p.Size / 2
+	local ax = { { cf.XVector, s.X, 1, cf.YVector, s.Y, cf.ZVector, s.Z }, { cf.YVector, s.Y, 2, cf.XVector, s.X, cf.ZVector, s.Z }, { cf.ZVector, s.Z, 3, cf.XVector, s.X, cf.YVector, s.Y } }
+	local out = {}
+	for _, a in ax do
+		for _, sg in { -1, 1 } do
+			local wedgeSkip = p:IsA("WedgePart") and ((a[3] == 2 and sg == 1) or (a[3] == 3 and sg == -1)) -- a wedge has no top and no front: its slope
+			if not wedgeSkip then
+				local n = a[1] * sg
+				local c = cf.Position + n * a[2]
+				local u, v = a[4] * a[5], a[6] * a[7]
+				local pts = { c - u - v, c + u - v, c + u + v, c - u + v }
+				if p:IsA("WedgePart") and a[3] == 1 then pts = { c - u - v, c - u + v, c + u + v } end -- a triangle side: the low front, the low back and the high back corners
+				table.insert(out, { p = p, n = n, li = a[3], pts = pts, c = c, vol = p.Size.X * p.Size.Y * p.Size.Z })
+			end
+		end
+	end
+	return out
+end
+local function sep2(A, B) -- the smallest overlap of two convex outlines along all their edge normals
+	local best = math.huge
+	for _, poly in { A, B } do
+		for i = 1, #poly do
+			local e = poly[i % #poly + 1] - poly[i]
+			if e.Magnitude > 1e-6 then
+				local ax = Vector2.new(-e.Y, e.X).Unit
+				local a0, a1, b0, b1 = math.huge, -math.huge, math.huge, -math.huge
+				for _, q in A do local d = q:Dot(ax) a0, a1 = math.min(a0, d), math.max(a1, d) end
+				for _, q in B do local d = q:Dot(ax) b0, b1 = math.min(b0, d), math.max(b1, d) end
+				best = math.min(best, math.min(a1, b1) - math.max(a0, b0))
+			end
+		end
+	end
+	return best
+end
+local FLAT2 = { [Enum.Material.SmoothPlastic] = true, [Enum.Material.Plastic] = true, [Enum.Material.Neon] = true, [Enum.Material.Glass] = true, [Enum.Material.ForceField] = true }
+local function passAny(root, PUSH)
+	local buckets = {}
+	for _, p in root:GetDescendants() do
+		if ((p:IsA("Part") and p.Shape == Enum.PartType.Block) or p:IsA("WedgePart")) and p.Transparency < 0.95 and not p:FindFirstChildOfClass("SpecialMesh") then
+			for _, f in anyFaces(p) do
+				local key = string.format("%d,%d,%d|%d", math.floor(f.n.X * 500 + 0.5), math.floor(f.n.Y * 500 + 0.5), math.floor(f.n.Z * 500 + 0.5), math.floor(f.n:Dot(f.c) / EPS + 0.5))
+				buckets[key] = buckets[key] or {}
+				table.insert(buckets[key], f)
+			end
+		end
+	end
+	local pushed, n = {}, 0
+	for _, list in buckets do
+		if #list > 1 and #list < 4000 then
+			local nn = list[1].n
+			local u = (math.abs(nn.Y) < 0.9 and Vector3.yAxis or Vector3.xAxis):Cross(nn).Unit
+			local v = nn:Cross(u)
+			for _, f in list do
+				f.P = {}
+				f.lo, f.hi = math.huge, -math.huge
+				for i, q in f.pts do f.P[i] = Vector2.new(q:Dot(u), q:Dot(v)) f.lo, f.hi = math.min(f.lo, f.P[i].X), math.max(f.hi, f.P[i].X) end
+			end
+			table.sort(list, function(x, y) return x.lo < y.lo end)
+			for i = 1, #list do
+				local f = list[i]
+				for j = i + 1, #list do
+					local g = list[j]
+					if g.lo >= f.hi - EPS then break end
+					if f.p ~= g.p and (f.p.Color ~= g.p.Color or f.p.Material ~= g.p.Material or not FLAT2[f.p.Material]) and sep2(f.P, g.P) > EPS then
+						local m = f.vol <= g.vol and f or g
+						local fv, gv = isVoxel(f.p), isVoxel(g.p)
+						if fv and gv then m = nil elseif fv then m = g elseif gv then m = f end
+						local tag = m and (m.li .. ":" .. tostring(m.n))
+						if m then pushed[m.p] = pushed[m.p] or {} end
+						if m and not pushed[m.p][tag] then
+							pushed[m.p][tag] = true
+							local p = m.p
+							local sz = { p.Size.X, p.Size.Y, p.Size.Z }
+							sz[m.li] += PUSH
+							p.Size = Vector3.new(sz[1], sz[2], sz[3])
+							p.CFrame = p.CFrame + m.n * (PUSH / 2)
+							n += 1
+						end
+					end
+				end
+			end
+		end
+	end
+	return n
+end
+
 -- passes until clean (a face pushed in one pass can land on another pushed face; the next pass separates them)
 function ZFix.fix(root)
 	local total = 0
 	for i = 1, 8 do
 		local n = pass(root, PUSH + (i - 1) * 0.012) -- a different step each pass: two faces pushed by the same step stayed coplanar (11 hub lane pairs, 2026-11-10)
+		total += n
+		if n == 0 then break end
+	end
+	for i = 1, 6 do -- then the turned blocks and the wedges
+		local n = passAny(root, PUSH + (i - 1) * 0.012)
 		total += n
 		if n == 0 then break end
 	end

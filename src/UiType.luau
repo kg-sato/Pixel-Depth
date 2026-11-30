@@ -65,7 +65,7 @@ end
 function M.start(E)
 	local pg = E.plr:WaitForChild("PlayerGui")
 	local function take(d)
-		if not (d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox")) or d:FindFirstAncestor("PixelLoading") or d:FindFirstAncestor("DocUIFixture") then return end -- the UI doctor's fixtures keep their deliberate faults
+		if not (d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox")) or d:FindFirstAncestor("PixelLoading") or d:FindFirstAncestor("DocUIFixture") or d:FindFirstAncestor("ProximityPrompts") or d:FindFirstAncestor("BubbleChat") or d:FindFirstAncestor("Chat") or d:FindFirstAncestor("Freecam") or d:FindFirstAncestor("TouchGui") then return end -- Roblox's own prompt UI measures its labels by Enum Font (a FontFace font reads as Unknown: a client error) -- the UI doctor's fixtures keep their deliberate faults
 		local g = d:FindFirstAncestorWhichIsA("LayerCollector")
 		if not g then return end
 		M.apply(d)

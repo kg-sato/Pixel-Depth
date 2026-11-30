@@ -3,6 +3,13 @@
 -- seconds under a jelly HOME while you stand still, then the server moves you to the nearest camp landing with nothing lost.
 -- Walking away or a busy moment cancels it. The server (ServerScriptService.Travel) keeps the clock of the hold and the
 -- cooldown and refuses on a ride, in a minigame, in a boss fight and while a Gloomling holds you. This module only draws.
+-- The recall ritual (Director's Canvas pass 1, 2026-11-29; marks hearthGather, hearthVortex, hearthStomp):
+--   1 Gather (0-1 s, "Lantern gathers"): eighteen embers wake round the feet, a gold light grows under them, the view pulls in.
+--   2 Vortex (1 s to the end of the hold, "Embers swirl up"): the embers spiral up, faster and tighter; the light breathes.
+--   3 Snap (the server's done, "Snap home"): at the new camp a gold ring rolls out, the embers burst, the view kicks out 10
+--     degrees on a Back ease and settles (anticipation = the pull-in, action = the snap, hold = the ring's first 0.12 s,
+--     follow-through = the ember burst falling away). Camera: field of view only (first person keeps its own aim), bound
+--     after the camera step. Studio test hook: player attribute DevHearth = true plays the ritual alone (no travel).
 local RunService = game:GetService("RunService")
 local M = {}
 
@@ -24,8 +31,90 @@ function M.start(E)
 		new("UIGradient", f, { Rotation = k * 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.22, 1), NumberSequenceKeypoint.new(0.78, 1), NumberSequenceKeypoint.new(1, 0) }) })
 	end
 	local coolUntil, hold = 0, nil -- hold = { t0, secs, p }
+	local Cine = require(script.Parent:WaitForChild("Cine"))
+	local cam = workspace.CurrentCamera
+	local GOLD, PALE = Color3.fromRGB(255, 176, 80), Color3.fromRGB(255, 236, 196)
+	local fx
+	local function fxStop()
+		if not fx then return end
+		RunService:UnbindFromRenderStep("HearthPull")
+		cam.FieldOfView = fx.base
+		fx.anchor:Destroy() -- the embers, the ring and the light hang under it
+		fx = nil
+	end
+	local function fxBegin(secs)
+		fxStop()
+		local h = E.hrp()
+		if not h then return end
+		local anchor = new("Folder", workspace:FindFirstChild("ClientFX") or workspace, { Name = "HearthRitual" })
+		local core = new("Part", anchor, { Name = "Core", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CFrame = CFrame.new(h.Position - Vector3.new(0, 2.6, 0)) })
+		local light = new("PointLight", core, { Color = GOLD, Range = 14, Brightness = 0, Shadows = false })
+		local embers = {}
+		for i = 1, 18 do
+			table.insert(embers, new("Part", anchor, { Name = "Ember", Size = Vector3.one * (0.28 + (i % 3) * 0.1), Material = Enum.Material.Neon, Color = i % 4 == 0 and PALE or GOLD,
+				Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1, CFrame = core.CFrame }))
+		end
+		fx = { anchor = anchor, core = core, light = light, embers = embers, t0 = os.clock(), secs = secs, base = cam.FieldOfView, vortex = false }
+		Cine.mark("hearthGather")
+		RunService:BindToRenderStep("HearthPull", Enum.RenderPriority.Camera.Value + 60, function()
+			if not fx then return end
+			local hh = E.hrp()
+			local c = hh and (hh.Position - Vector3.new(0, 2.6, 0)) or fx.core.Position
+			fx.core.CFrame = CFrame.new(c)
+			if fx.snapT then -- 3 Snap: hold the ring a beat, then the kick out and the burst
+				local u = os.clock() - fx.snapT
+				local kick = u < 0.12 and u / 0.12 or 1 - Cine.backOut(math.clamp((u - 0.12) / 0.35, 0, 1), 1.6)
+				cam.FieldOfView = fx.base + 10 * kick
+				fx.light.Brightness = 9 * math.max(0, 1 - u / 0.6)
+				if fx.ring then
+					local k = math.clamp(u / 0.6, 0, 1)
+					fx.ring.Size = Vector3.new(0.25, 2 + Cine.quintOut(k) * 18, 2 + Cine.quintOut(k) * 18)
+					fx.ring.CFrame = CFrame.new(c + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+					fx.ring.Transparency = 0.05 + 0.95 * k
+				end
+				for i, e in fx.embers do
+					local a = i * (math.pi * 2 / 18)
+					local out = Vector3.new(0, 3.2, 0) + Vector3.new(math.cos(a), 0.6 + (i % 3) * 0.25, math.sin(a)) * (1.2 + Cine.quintOut(math.clamp(u / 0.5, 0, 1)) * 7) -- bursting from eye height
+					e.CFrame = CFrame.new(c + out - Vector3.new(0, u * u * 6, 0)) * CFrame.Angles(u * 9, u * 6, 0)
+					e.Transparency = math.clamp(u / 0.65, 0, 1)
+				end
+				if u >= 0.75 then fxStop() end
+				return
+			end
+			local t = os.clock() - fx.t0
+			local k = math.clamp(t / fx.secs, 0, 1)
+			if t >= 1 and not fx.vortex then fx.vortex = true Cine.mark("hearthVortex") end
+			fx.light.Brightness = 6 * Cine.smooth(math.min(t, 1)) * (0.85 + 0.15 * math.sin(t * 9))
+			local ahead = hh and (hh.CFrame.LookVector * Vector3.new(1, 0, 1)) or Vector3.zero -- the spiral stands in front of the eyes (first person looks ahead, not down)
+			ahead = ahead.Magnitude > 0.1 and ahead.Unit * 2.8 or Vector3.zero
+			for i, e in fx.embers do -- 1 Gather, 2 Vortex: a spiral that rises, quickens and tightens
+				local a = t * (2.5 + 4 * k) + i * (math.pi * 2 / 18)
+				local r = 2.2 - 1.5 * Cine.smooth(k)
+				local y = 1.2 + ((i / 18 + t * 0.35) % 1) * (1.2 + 4 * k)
+				e.CFrame = CFrame.new(c + ahead + Vector3.new(math.cos(a) * r, y, math.sin(a) * r)) * CFrame.Angles(a, a * 0.7, 0)
+				e.Transparency = math.max(0.05, 1 - t * 2.5)
+			end
+			cam.FieldOfView = fx.base - 8 * Cine.smooth(k)
+		end)
+	end
+	local function fxSnap()
+		if not fx then return end
+		Cine.mark("hearthStomp")
+		fx.snapT = os.clock()
+		fx.ring = new("Part", fx.anchor, { Name = "SnapRing", Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Color = GOLD, Size = Vector3.new(0.25, 2, 2),
+			Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, CFrame = fx.core.CFrame })
+	end
+	if game:GetService("RunService"):IsStudio() then -- test hook (spike/motion_verify.py hearth): the ritual alone, no travel
+		plr:GetAttributeChangedSignal("DevHearth"):Connect(function()
+			if not plr:GetAttribute("DevHearth") then return end
+			plr:SetAttribute("DevHearth", nil)
+			fxBegin(3)
+			task.delay(3, fxSnap)
+		end)
+	end
 
 	local function stop(tell)
+		if fx and not fx.snapT then fxStop() end -- a cancelled hold drops the ritual (a finished one plays its snap out)
 		hook.homeHolding = false -- always: after a full ring hold is already nil, and an early return left every world prompt off for good (2026-11-23: the tour could not open a deposit after HOME)
 		if not hold then return end
 		hold = nil
@@ -52,8 +141,10 @@ function M.start(E)
 			box.Visible = true
 			E.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 			E.sfx("open", 1.4)
+			fxBegin(a)
 		elseif what == "done" then
-			stack4(Color3.fromRGB(120, 255, 200))
+			fxSnap()
+			stack4(GOLD)
 			stop(false)
 			coolUntil = os.clock() + a
 			flash.GroupTransparency, flash.Visible = 0.62, true -- directive v14: a soft mint wash at the edges (it was a 0.1 full-screen whiteout)

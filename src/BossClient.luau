@@ -225,11 +225,24 @@ function M.start(E)
 	local veil = Instance.new("Frame")
 	veil.Name, veil.BackgroundTransparency, veil.Size, veil.Visible, veil.Active = "CineVeil", 1, UDim2.fromScale(1, 1), false, false
 	veil.Parent = E.gui
-	if E.addModal then E.addModal(veil) end
+	veil:SetAttribute("Modal", true)
+	if E.vmHook.modals then table.insert(E.vmHook.modals, veil) end -- this module's E has no addModal: join the modal list itself
+	local held = {}
 	local function veiled(on)
 		veil.Visible = on
 		E.vmHook.cine = on or nil
 		if on then E.vmHook.promptsQuietUntil = os.clock() + 2.4 end
+		for _, n in { "BossBar", "BossPhaseBanner" } do -- the fight's own bar and banner shrink to nothing for the cut (anim doctor
+			-- hudleak); not Visible (the bar's Visible is the BossFight flag) and not Position (a Heartbeat places the bar each frame)
+			local o = E.gui:FindFirstChild(n)
+			if o and n == "BossPhaseBanner" then -- it has its own pop UIScale: hide it plainly and bring it back after
+				if on then held[o] = o.Visible o.Visible = false elseif held[o] ~= nil then o.Visible = held[o] held[o] = nil end
+			elseif o then
+				local sc = o:FindFirstChild("CineHide") or Instance.new("UIScale")
+				sc.Name, sc.Scale = "CineHide", on and 0 or 1
+				sc.Parent = o
+			end
+		end
 	end
 	local function wakeCut()
 		local w = warden()
@@ -306,8 +319,10 @@ function M.start(E)
 				shot = CFrame.lookAt(p3 - Vector3.new(0, H * 0.06 * drop, 0), face - Vector3.new(0, H * 0.12 * drop, 0)) * Cine.shake(t, slammed and (1 - k) * 2.2 or 0.3, 11)
 				fov = 52 + (slammed and 7 * math.sin(math.clamp((t - 1.0) / 0.3, 0, 1) * math.pi) or 0) -- the FOV kick on impact
 			else
-				local u = Cine.smooth((t - 1.45) / 0.45)
-				shot, fov = CFrame.lookAt(p3, face):Lerp(live, u), 52 + (fov0 - 52) * u
+				local u = Cine.smooth((t - 1.45) / 0.45) -- the settle arcs up and over back to the player's view (a straight lerp cut through the boss: a dark frame, p0b)
+				local up = Vector3.new(0, H * 0.55, 0)
+				local pos = Cine.bezier(p3, p3 + up, live.Position + up, live.Position, u)
+				shot, fov = CFrame.new(pos) * CFrame.lookAt(p3, face).Rotation:Lerp(live.Rotation, u), 52 + (fov0 - 52) * u
 				cc.Brightness, cc.Contrast = -0.14 * (1 - u), 0.14 * (1 - u)
 			end
 			if not roared and t >= 0.62 then roared = true act("roar") end -- the roar lands as the eyes flare (it reads a frame early)
@@ -350,7 +365,7 @@ function M.start(E)
 			tents(true)
 			bar.Visible = true
 			task.spawn(wakeCut)
-			task.delay(0.95, function() -- after the wake cut's roar, so the face shot is clean: the name slams in on a Back overshoot
+			task.delay(1.95, function() -- after the whole wake cut (1.9 s), so the face shot is clean: the name slams in on a Back overshoot
 				banner.Text, banner.Visible, bannerScale.Scale = TITLES[now], true, 1.7
 				tween(bannerScale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
 				task.delay(1.2, function()

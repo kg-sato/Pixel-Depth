@@ -173,7 +173,7 @@ if scene == "npc":
     who = sys.argv[3] if len(sys.argv) > 3 else "Bolt"
     def setup():
         C("game.Players.LocalPlayer:SetAttribute('DevNpcStage','') return 1"); time.sleep(0.6)
-        if who in ("Wick", "Moss") and S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":  # a cave stage: ride down first (its key and rim spots need InCave)
+        if who in ("Wick", "Moss", "KilnKeeper") and S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":  # a cave stage: ride down first (its key and rim spots need InCave)
             C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
         print("before:", before(who)); time.sleep(1.5)
     trig = [(0.2, lambda: C(f"game.Players.LocalPlayer:SetAttribute('DevNpcStage','{who}') return 1"))]
@@ -203,16 +203,29 @@ elif scene in ("ouro", "ninering", "rare"):
         trig.append((0.2 if i == 0 else 16.0, (lambda pet=pet: S("game.ReplicatedStorage.Remotes.Fx:FireClient(game.Players:GetPlayers()[1], 'hatch', '" + pet + "') return 1"))))
     run(setup, trig, 26.0 if scene != "rare" else 14.0)
 elif scene == "boss":
+    # boss [1|2] [live]: live starts a real fight (DevBossFresh lets a Studio fight run again after a saved win, the save
+    # untouched) so the wake cut plays the way a player meets it; without live, DevBossWake plays the cut alone
+    which = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] in ("1", "2") else "1"
+    live = "live" in sys.argv[3:]
+    model = "Warden" if which == "1" else "KilnGolem"
     def setup():
         if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":
             C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
         print("setup", S('''local p=game.Players:GetPlayers()[1] p:SetAttribute("DevEquip", 6)
-local w=workspace.Caves:FindFirstChild("Warden", true) if not w then return "no boss" end
+local w=workspace.Caves:FindFirstChild("''' + model + '''", true) if not w then return "no boss" end
 local b=w.PrimaryPart local look=b.CFrame.LookVector*Vector3.new(1,0,1) if look.Magnitude<0.1 then look=Vector3.zAxis end
 local at=b.Position+look.Unit*12 p.Character.HumanoidRootPart.CFrame=CFrame.lookAt(Vector3.new(at.X,b.Position.Y,at.Z), Vector3.new(b.Position.X,b.Position.Y,b.Position.Z)) return "ok"'''))
         time.sleep(2.0)
-    run(setup, [(0.3, lambda: C('game.Players.LocalPlayer:SetAttribute("DevBossWake", true) return 1'))], 3.0)  # the cut alone (a saved win refuses DevBoss)
+    trig = (lambda: S(f'local p=game.Players:GetPlayers()[1] p:SetAttribute("DevBossFresh", true) p:SetAttribute("DevBoss", {which}) return 1')) if live else (lambda: C('game.Players.LocalPlayer:SetAttribute("DevBossWake", true) return 1'))
+    run(setup, [(0.3, trig)], 3.0)
+    if live: S('local p=game.Players:GetPlayers()[1] p:SetAttribute("DevBossFresh", nil) return 1')
     print("wake:", C("return tostring(game.Players.LocalPlayer:GetAttribute('BossWakeCut'))"))
+elif scene == "hearth":  # pass 1: the camp recall ritual (DevHearth plays it alone, in the cave)
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
+        time.sleep(1.0)
+    run(setup, [(0.3, lambda: C("game.Players.LocalPlayer:SetAttribute('DevHearth', true) return 1"))], 4.2)
 elif scene == "modal":
     def setup(): pass
     run(setup, [(0.2, lambda: C("game.Players.LocalPlayer:SetAttribute('DevJourney', true) return 1")),

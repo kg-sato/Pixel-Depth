@@ -411,7 +411,8 @@ local PPS = game:GetService("ProximityPromptService")
 local function cineOn()
 	local live = plr:GetAttribute("CineLive")
 	local at = plr:GetAttribute("CineMarkAt")
-	return (live and live > 0) or (at ~= nil and workspace:GetServerTimeNow() - at < 2.5)
+	if live ~= nil then return live > 0 end -- the game reports its cinematic focus (Shared.Cine): trust it
+	return at ~= nil and workspace:GetServerTimeNow() - at < 1.2 -- else a beat that just began
 end
 local leakDone = {}
 for _, r in partRoots() do -- labelled leaks (selftest): a gui widget or a prompt that must be caught
@@ -420,8 +421,11 @@ end
 for _, g in pg:GetChildren() do
 	if not ROOTS or ROOTS[g.Name] then for _, o in g:GetDescendants() do if o:GetAttribute("DocExpectLeak") then expected[rel(o) .. "@leak"] = o:GetAttribute("DocExpectLeak") end end end
 end
-local function leak(o, why, id)
+local leakSeen = {}
+local function leak(o, why, id) -- seen in two checks running (0.2 s): a widget the cut hides a frame late is not a leak
 	if leakDone[o] then return end
+	leakSeen[o] = (leakSeen[o] or 0) + 1
+	if leakSeen[o] < 2 then return end
 	leakDone[o] = true
 	add("hudleak", { id = id or (rel(o) .. "@leak"), o = o, kind = "ui" }, why)
 end

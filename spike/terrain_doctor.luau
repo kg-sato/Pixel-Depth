@@ -73,7 +73,7 @@ local ROCKF = { Walls = true, Floor = true, Ramps = true }
 local CLAYROCK = { CaveRock = true, Floor = true, GalleryWall = true, GalleryFloor = true }
 local GEO = { Walls = true, Floor = true, Ramps = true, Decor = true, Deposits = true, Clay = true, Landmark = true, Lights = true, Moss = true, RimGuides = true, V2Water = true, Kit = true }
 local GLOW_OK = { Deposits = true } -- ore glows by design
-local SEED_TOP = { Ground = true } -- a root's own ground (Hub.Ground): grounded like rock
+local SEED_TOP = { Ground = true, HollowWall = true, RearCliff = true, Terraces = true } -- the town's own ground and rock (Hub): grounded like rock
 local SKIP_WS = { Terrain = true, Camera = true, CharRigsVis = true, GloomVis = true, NpcStageLights = true, TitleAir = true, TitleEmbers = true }
 
 local rootOf, topOf = {}, {}
@@ -243,7 +243,7 @@ end
 
 -- PER PART RULES ------------------------------------------------------------------------------------------------------------
 local seenModel = {}
-local PAD = Vector3.new(0.12, 0.12, 0.12) -- v2: 0.3 let visible air gaps pass
+local PAD = Vector3.one * (_G.DOC_PAD or 0.12) -- v2: 0.3 let visible air gaps pass (_G.DOC_PAD: a test override)
 local dupKey = {}
 local floors = {}
 local function inRoots(m) for _, r in ROOTS do if m:IsDescendantOf(r) then return true end end return false end
@@ -399,7 +399,7 @@ for _, p in parts do
 			if ix <= 0 or iy <= 0 or iz <= 0 or ix * iy * iz < 0.15 * sv.X * sv.Y * sv.Z then return false end
 			local f = shareOf(small, big)
 			local rs, rb = shell[small] or SEED_TOP[top(small)], shell[big] or SEED_TOP[top(big)]
-			if f > 0.15 and ((rs and rb and top(small) ~= top(big)) or (not rs and not rb and top(small) ~= top(big))) then -- two systems' geometry doubled
+			if f > 0.15 and top(small) ~= top(big) and not (SEED_TOP[top(small)] and SEED_TOP[top(big)]) and ((rs and rb) or (not rs and not rb)) then -- two systems' geometry doubled (the town's ground layers stack by design)
 				add("overlap", small, string.format("%.0f%% of it is inside %s", f * 100, big:GetFullName()))
 			elseif f >= 0.8 and f < 1 and not rs and rb then
 				add("sunk", small, string.format("%.0f%% of it is inside the rock %s", f * 100, big.Name))

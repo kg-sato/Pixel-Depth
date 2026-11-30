@@ -14,7 +14,7 @@ for _, n in { "DocAnimFixture" } do local o = workspace:FindFirstChild(n) if o t
 for _, n in { "DocAnimUI", "DocHUD" } do local o = pg:FindFirstChild(n) if o then o:Destroy() end end
 pcall(function() RunService:UnbindFromRenderStep("DocAnimCam") end)
 local lp = game.Players.LocalPlayer
-if _G.DOC_ANIM_CLEAN then lp:SetAttribute("CineMarkAt", nil) return "cleaned" end
+if _G.DOC_ANIM_CLEAN then lp:SetAttribute("CineMarkAt", nil) lp:SetAttribute("CineLive", 0) return "cleaned" end
 local PHASE = _G.DOC_ANIM_PHASE or "main" -- main: parts, rigs, widgets; camLin, camEased, camFrozen, camLens: one camera case each
 _G.DocAnimRun = true
 local run = function() return _G.DocAnimRun end
@@ -73,7 +73,7 @@ if PHASE ~= "main" then
 	RunService:BindToRenderStep("DocAnimCam", 2001, function()
 		if not run() then return end
 		local t = os.clock() - t0c
-		if t - lastMark > 0.5 then lastMark = t lp:SetAttribute("CineMarkAt", workspace:GetServerTimeNow()) end
+		if t - lastMark > 0.5 then lastMark = t lp:SetAttribute("CineMarkAt", workspace:GetServerTimeNow()) lp:SetAttribute("CineLive", 1) end -- a fake live focus
 		cam.CameraType = Enum.CameraType.Scriptable
 		local u = (t % 2.2) / 1.1 -- a move each way, then a rest at each end
 		local a = u <= 1 and u or 2 - u

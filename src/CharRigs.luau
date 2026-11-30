@@ -352,7 +352,7 @@ local POSE = {
 	surprised = function(t) return { body = { 18, 0, 0, (not calm and t < 0.32) and math.sin(t / 0.32 * math.pi) * 0.35 or 0 }, head = { 16, 0, lag(t, 22, 8, 3) }, armL = { 35, 0, 98 }, armR = { 35, 0, 98 }, tail = { 0, lag(t, 30, 40, 2.5), 0 } } end,
 	worried = function(t) return { body = { -18, 0, calm and 0 or math.sin(t * 37.7) * 3, 0 }, head = { -14, calm and 0 or math.sin(t * 9) * 12, 0 }, armL = { 45, 0, -24 }, armR = { 45, 0, -24 }, tail = { 0, -24, 0 } } end,
 	shy = function(t) return { body = { -4, 32, 0, 0 }, head = { -12, -18 + lag(t, 5, 6, 0.8), 10 }, armL = { 40, 0, -28 }, armR = { 40, 0, -28 }, tail = { 0, -20 + lag(t, 8, 15), 0 } } end,
-	thinking = function(t) return { body = { 0, 0, calm and 0 or math.sin(t * 1.5) * 6, 0 }, head = { 4, 0, 22 }, armR = { 98 + (calm and 0 or math.max(0, math.sin(t * 6)) * 10), 0, -24 }, armL = { 10, 0, -20 } } end,
+	thinking = function(t) return { body = { 0, 0, calm and 0 or math.sin(t * 1.5) * 6, 0 }, head = { 4, 0, 22 }, armR = { 78 + (calm and 0 or math.max(0, math.sin(t * 6)) * 10), 0, -36 }, armL = { 10, 0, -20 } } end, -- 78 not 98: a held lantern no longer crosses the face (Moss, p0m)
 }
 M.EMOTIONS = { "neutral", "happy", "proud", "excited", "surprised", "worried", "shy", "thinking" }
 local TINT = { happy = Color3.fromRGB(255, 214, 150), proud = Color3.fromRGB(255, 220, 140), excited = Color3.fromRGB(255, 226, 170), worried = Color3.fromRGB(190, 170, 255), shy = Color3.fromRGB(255, 180, 205), thinking = Color3.fromRGB(255, 232, 196), surprised = Color3.fromRGB(255, 250, 236) }
@@ -456,7 +456,7 @@ function M.emote(g, r, now)
 		elseif n == "surprised" then
 			cube(g, Vector3.new(0.3, 0.95, 0.3) * k, CUE.gold) -- the "!" bar
 			cube(g, Vector3.new(0.3, 0.3, 0.3) * k, CUE.gold) -- its dot
-			cube(g, Vector3.new(0.08, 1, 1) * k, CUE.white, Enum.PartType.Cylinder) -- the shock ring
+			cube(g, Vector3.new(0.08, 1, 1) * k, CUE.gold, Enum.PartType.Cylinder) -- the shock ring (gold: a white Neon disc blew out the portrait's top, motion_verify p0m)
 		elseif n == "worried" then
 			cube(g, Vector3.new(0.36, 0.36, 0.36) * k, CUE.teal, Enum.PartType.Ball) -- the sweat drop's round end
 			cube(g, Vector3.new(0.26, 0.26, 0.26) * k, CUE.teal) -- its point, turned 45 degrees
@@ -504,9 +504,9 @@ function M.emote(g, r, now)
 		c[2].CFrame = CFrame.new(at - U * 0.45 * k * sc + R * 0.1 * k) * rot
 		c[1].Transparency, c[2].Transparency = fade, fade
 		local ring = math.clamp(t / 0.45, 0, 1)
-		c[3].Size = Vector3.new(0.08, 0.6 + ring * 3.2, 0.6 + ring * 3.2) * k
+		c[3].Size = Vector3.new(0.08, 0.6 + ring * 2.0, 0.6 + ring * 2.0) * k
 		c[3].CFrame = CFrame.new(at) * rot * CFrame.Angles(0, math.pi / 2, 0)
-		c[3].Transparency = 0.2 + ring * 0.8
+		c[3].Transparency = 0.55 + ring * 0.45
 	elseif n == "worried" then -- a sculpted sweat drop slides down past the temple, again and again
 		local u = (t % 1.1) / 1.1
 		local at = top - U * ((0.5 + u * 0.9) * k) + R * (0.75 * k)
