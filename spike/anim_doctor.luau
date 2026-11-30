@@ -505,6 +505,7 @@ local rconn = RunService.RenderStepped:Connect(function()
 		end
 	end
 	if on and rframes % 6 == 0 then hudCheck() end
+	local cj = #camS >= 2 and (camS[#camS] - camS[#camS - 1]).Magnitude > 3 -- the camera itself jumped this frame (a teleport or a cut)
 	for _, tg in uiTargets do
 		local o = tg.o
 		if o.Parent then
@@ -515,6 +516,8 @@ local rconn = RunService.RenderStepped:Connect(function()
 			tg.g = tg.g or o:FindFirstAncestorWhichIsA("ScreenGui") or false
 			tg.vis = tg.vis or {}
 			table.insert(tg.vis, o.Visible and (not tg.g or tg.g.Enabled)) -- 2026-11-30: a hidden HUD's markers swing with a cut camera; nobody sees that jump
+			tg.cj = tg.cj or {}
+			table.insert(tg.cj, cj) -- a marker pinned to the world jumps with a teleported camera like the world does (hearth recall glints)
 		end
 	end
 end)
@@ -582,7 +585,7 @@ local function judge(tg, s, ui, channel, tt)
 	local POP = ui and 24 or 1
 	local vis = (tg.vis and #tg.vis == n and not channel) and tg.vis or nil
 	for i = 3, n - 1 do
-		if d[i] > math.max(POP, 6 * med, 4 * math.max(d[i - 1], d[i + 1])) and d[i - 1] > EPS and d[i + 1] > EPS and (not vis or (vis[i] and vis[i - 1])) then
+		if d[i] > math.max(POP, 6 * med, 4 * math.max(d[i - 1], d[i + 1])) and d[i - 1] > EPS and d[i + 1] > EPS and (not vis or (vis[i] and vis[i - 1])) and not (ui and tg.cj and #tg.cj == n and tg.cj[i]) then
 			add("pop", tg, string.format("a %.1f %s jump at %.2f s, its usual step %.2f%s", d[i], unit, tt[i], med, tag), curve, tt[i])
 			break
 		end
