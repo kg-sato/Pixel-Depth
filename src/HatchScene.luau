@@ -573,7 +573,7 @@ function M.play(opt)
 				once("omen", 0, function() if sig.start then sig.start(ctx) end end) -- Fast cutscenes skip the omen
 				if sig.burst then sig.burst(ctx) end
 			end
-			flash.BackgroundTransparency = 0.3 -- not a full white-out (Gemini m5: the flat flash hid the shards); faded by the clock below, so a held still shows it
+			flash.BackgroundTransparency = 0.45 -- not a white-out (0.3 still blanked pale pets: Shinemane, Gemini p5) (Gemini m5: the flat flash hid the shards); faded by the clock below, so a held still shows it
 			for _, c in cells do -- the shell flies apart
 				local out = (c.rest.Position * Vector3.new(1, 0.5, 1)).Unit
 				if out ~= out then out = Vector3.yAxis end
@@ -633,7 +633,7 @@ function M.play(opt)
 				part(rays, Vector3.new(i % 2 == 0 and 0.3 or 0.16, 11, 0.05), CFrame.new(), i % 2 == 0 and rc or rc:Lerp(WHITE, 0.6), { Material = Enum.Material.Neon, Transparency = i % 2 == 0 and 0.8 or 0.86 }).Name = tostring(i) -- faint and far behind: brighter blades bloomed over the pet (stills hs8)
 			end
 		end)
-		if t >= A3 then flash.BackgroundTransparency = 0.3 + 0.7 * smooth(A3, A3 + 0.3 + k * 0.15, t) end
+		if t >= A3 then flash.BackgroundTransparency = 0.45 + 0.55 * smooth(A3, A3 + 0.25 + k * 0.12, t) end
 		local sdt = opt.freeze and t >= opt.freeze and 0 or dt -- held stills freeze the shrapnel too
 		if #shards > 0 then
 			for i = #shards, 1, -1 do

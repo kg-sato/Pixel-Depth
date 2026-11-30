@@ -154,11 +154,12 @@ function M.start(E)
 				while os.clock() - t0 < 1.2 do
 					local t = os.clock() - t0
 					local u = math.min(t / 0.5, 1)
-					if fov0 then cam.FieldOfView = fov0 - 9 * math.min(t / 0.1, 1) * (1 - math.clamp((t - 0.1) / 0.8, 0, 1)) ^ 2 end
+					if fov0 then cam.FieldOfView = fov0 - 13 * math.min(t / 0.1, 1) * (1 - math.clamp((t - 0.1) / 0.8, 0, 1)) ^ 2 end
 					local r = 1.5 + 6 * (1 - (1 - u) ^ 3) -- rolls out over the rim and stops short of the shed's posts
 					for k, q in ring do
-						q.Size = Vector3.new(0.3 + 0.2 * (1 - u), 0.3 + 0.2 * (1 - u), 2 * math.pi * r / 20 * 1.08)
-						q.CFrame = CFrame.new(at) * CFrame.Angles(0, k / 20 * 2 * math.pi + u * 0.6, 0) * CFrame.new(r, 0.15 + 0.5 * math.sin(u * math.pi), 0)
+						q.Size = Vector3.new(0.35, 0.2 + 1.1 * (1 - u) ^ 2, 2 * math.pi * r / 20 * 1.08) -- a standing wall of light that sinks as it spreads (flat, Gemini p5 read it as a selection circle)
+						q.Color = Color3.fromRGB(255, 244, 210):Lerp(Color3.fromRGB(255, 150, 50), u)
+						q.CFrame = CFrame.new(at) * CFrame.Angles(0, k / 20 * 2 * math.pi + u * 0.6, 0) * CFrame.new(r, q.Size.Y / 2 + 0.05 + 0.35 * math.sin(u * math.pi), 0)
 						q.Transparency = 0.05 + 0.95 * u
 					end
 					bloom.CFrame = CFrame.new(at - Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2)

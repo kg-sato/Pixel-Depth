@@ -48,7 +48,9 @@ function M.start(E)
 			end
 		end
 		if not stall then return end
-		local top = stall.Position + Vector3.new(0, stall.Size.Y / 2 + 0.6, 0)
+		local fwd = (h.Position - stall.Position) * Vector3.new(1, 0, 1)
+		fwd = fwd.Magnitude > 0.1 and fwd.Unit or Vector3.zAxis
+		local top = stall.Position + fwd * 2.5 + Vector3.new(0, stall.Size.Y / 2 + 0.6, 0) -- in front of the counter: from the stall's middle the column rose under its roof (p4v sheet)
 		local cols = {}
 		for key in moved or {} do
 			local L, idx = string.match(tostring(key), "^(%d+)%.(%d+)$")
@@ -68,6 +70,36 @@ function M.start(E)
 			if E.shake then E.shake(0.25) end
 			if E.burst then E.burst(top, Vector3.yAxis, Color3.fromRGB(255, 214, 107), 26) end
 			if Cine then Cine.mark("sellGeyser") end
+			local gush = bit(Vector3.new(2, 2.6, 2.6), top, Color3.fromRGB(255, 226, 130), Enum.Material.Neon) -- a short gold gush that shoots up and thins (a 14-stud pillar read as a laser: Gemini p5)
+			gush.Shape, gush.Transparency, gush.CFrame = Enum.PartType.Cylinder, 0.25, CFrame.new(top + Vector3.new(0, 1, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			TweenService:Create(gush, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = Vector3.new(8, 0.4, 0.4), CFrame = CFrame.new(top + Vector3.new(0, 5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Transparency = 1 }):Play()
+			task.delay(0.47, function() gush:Destroy() end)
+			do -- the amount rises over the stall in the world, where the coins are
+				local bb = Instance.new("BillboardGui")
+				bb.Size, bb.StudsOffsetWorldSpace, bb.AlwaysOnTop, bb.LightInfluence, bb.Adornee = UDim2.fromOffset(220, 60), Vector3.new(0, 3, 0), true, 0, gush
+				local tl = Instance.new("TextLabel")
+				tl.Size, tl.BackgroundTransparency, tl.Font, tl.TextScaled = UDim2.fromScale(1, 1), 1, Enum.Font.FredokaOne, true
+				tl.Text, tl.TextColor3, tl.TextStrokeTransparency, tl.TextStrokeColor3 = "+" .. (E.commas and E.commas(gold) or tostring(gold)), Color3.fromRGB(255, 220, 110), 0, Color3.fromRGB(60, 30, 10)
+				tl.Parent = bb
+				local anchor = bit(Vector3.new(0.1, 0.1, 0.1), top, Color3.new(), Enum.Material.SmoothPlastic)
+				anchor.Transparency = 1
+				bb.Adornee, bb.Parent = anchor, anchor
+				TweenService:Create(anchor, TweenInfo.new(1.1, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = top + Vector3.new(0, 4, 0) }):Play()
+				TweenService:Create(tl, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.8), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+				task.delay(1.25, function() anchor:Destroy() end)
+			end
+			local cam = workspace.CurrentCamera
+			if cam.CameraType == Enum.CameraType.Scriptable then -- the town camera punches in on the burst, then eases back
+				local fov0, t0 = cam.FieldOfView, os.clock()
+				task.spawn(function()
+					while os.clock() - t0 < 0.8 do
+						local t = os.clock() - t0
+						cam.FieldOfView = fov0 - 7 * math.min(t / 0.08, 1) * (1 - math.clamp((t - 0.08) / 0.7, 0, 1)) ^ 2
+						task.wait()
+					end
+					cam.FieldOfView = fov0
+				end)
+			end
 			local ring = bit(Vector3.new(0.2, 2, 2), top, Color3.fromRGB(255, 214, 107), Enum.Material.Neon)
 			ring.Shape, ring.CFrame = Enum.PartType.Cylinder, CFrame.new(top) * CFrame.Angles(0, 0, math.pi / 2)
 			TweenService:Create(ring, TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, 12, 12), Transparency = 1 }):Play()
@@ -75,7 +107,7 @@ function M.start(E)
 			local n = math.clamp(math.floor(14 + 4 * math.log10(gold)), 14, 30)
 			for i = 1, 12 do -- the column: straight up, then a rain round the stall
 				task.delay(i * 0.04, function()
-					local coin = bit(Vector3.new(0.2, 1.1, 1.1), top, Color3.fromRGB(255, 220, 110), Enum.Material.Neon) -- big enough to read from the town's high camera
+					local coin = bit(Vector3.new(0.25, 1.5, 1.5), top, Color3.fromRGB(255, 220, 110), Enum.Material.Neon) -- big enough to read from the town's high camera (1.1 was a speck in p4v)
 					coin.Shape = Enum.PartType.Cylinder
 					local a = i * 2.39
 					local land = top + Vector3.new(math.cos(a) * (1.5 + i % 4 * 0.6), -0.4, math.sin(a) * (1.5 + i % 4 * 0.6))
