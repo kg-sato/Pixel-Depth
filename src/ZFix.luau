@@ -36,7 +36,11 @@ end
 local function isVoxel(p) -- a block of a Cave v2 rock or floor (CaveV2 builds them into folders Walls and Floor; directive v13: or into a streaming chunk model inside them)
 	local f = p.Parent
 	if f and f:IsA("Model") and f:GetAttribute("CaveChunk") then f = f.Parent end
-	return f ~= nil and ((p.Name == "Rock" and f.Name == "Walls") or (p.Name == "Floor" and f.Name == "Floor")) and p:FindFirstAncestor("Caves") ~= nil
+	-- (not "under Caves": CaveV2 runs its own pass on its model before the model joins workspace.Caves, so its blocks were taken for
+	-- props and pushed, 0.04 a pass up to 4.2 studs, and their overlap flickered: terrain doctor aud9 seed 1, 2026-11-30)
+	-- and layer 2's folders join Caves as L2_Walls / L2_Floor
+	local fn = f and (f.Name:gsub("^L2_", ""))
+	return f ~= nil and ((p.Name == "Rock" and fn == "Walls") or (p.Name == "Floor" and fn == "Floor")) and (p:FindFirstAncestor("Caves") ~= nil or p:FindFirstAncestor("CavesV2") ~= nil)
 end
 
 -- one pass; returns the number of faces pushed

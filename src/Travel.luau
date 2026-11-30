@@ -51,13 +51,45 @@ function M.init(ctx)
 	end
 	local zipN = 0
 	local zips = {} -- [prompt] = { rope, rev, goal, secs }
+	local GROUND = { Floor = true, Walls = true, Ramps = true, L2_Floor = true, L2_Walls = true, L2_Ramps = true }
+	local function clear(f, h) -- a post's footing moved (4.8 studs at most) off a landmark or prop it would stand inside: the World Root's flare (terrain doctor overlap)
+		if not f then return f end
+		local caves = workspace:FindFirstChild("Caves")
+		local op = OverlapParams.new()
+		op.FilterType, op.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, { folder }
+		local function blocked(at)
+			for _, q in workspace:GetPartBoundsInBox(CFrame.new(at + Vector3.new(0, h / 2 + 0.3, 0)), Vector3.new(0.9, h, 0.9), op) do
+				local top = q
+				while caves and top.Parent and top.Parent ~= caves and top.Parent ~= workspace do top = top.Parent end
+				if caves and q:IsDescendantOf(caves) and not GROUND[top.Name] and q.Transparency < 0.95 and math.min(q.Size.X, q.Size.Y, q.Size.Z) >= 0.6 then -- (not flecks and tufts)
+					local hs = q.Size / 2
+					for y = 0.5, h, 1 do -- the post's own column against the part's real box (a turned root's bounds cover far more)
+						for _, o in { Vector3.new(0.45, 0, 0.45), Vector3.new(-0.45, 0, 0.45), Vector3.new(0.45, 0, -0.45), Vector3.new(-0.45, 0, -0.45) } do
+							local l = q.CFrame:PointToObjectSpace(at + o + Vector3.new(0, y, 0))
+							if math.abs(l.X) < hs.X and math.abs(l.Y) < hs.Y and math.abs(l.Z) < hs.Z then return true end
+						end
+					end
+				end
+			end
+			return false
+		end
+		if not blocked(f) then return f end
+		for _, r in { 1.2, 2.4, 3.6, 4.8 } do
+			for k = 0, 7 do
+				local g = ground(f + Vector3.new(math.cos(k * math.pi / 4) * r, 0, math.sin(k * math.pi / 4) * r))
+				if g and math.abs(g.Y - f.Y) < 3 and not blocked(g) then return g end
+			end
+		end
+		return f
+	end
 	local function line(a0, b0, ha, hb, twoWay) -- floor points and the rope's height over each
 		local fa, fb = ground(a0), ground(b0)
+		fa, fb = clear(fa, ha), clear(fb, hb)
 		if not fa or not fb then return end
 		local a, b = fa + Vector3.new(0, ha, 0), fb + Vector3.new(0, hb, 0)
 		local len = (b - a).Magnitude
 		for _, e in { { fa, ha }, { fb, hb } } do -- a root post at each end with a glowing knot on top
-			part("ZipPost", Vector3.new(0.9, e[2] + 0.9, 0.9), CFrame.new(e[1] + Vector3.new(0, (e[2] + 0.9) / 2 - 0.3, 0)), BARK)
+			part("ZipPost", Vector3.new(0.9, e[2] + 0.6, 0.9), CFrame.new(e[1] + Vector3.new(0, (e[2] + 0.6) / 2, 0)), BARK) -- stands on the hit point (was sunk 0.3): on the World Root's sloping flare 16% of it lay inside the root (terrain doctor overlap)
 			local knot = part("ZipKnot", Vector3.new(0.7, 0.7, 0.7), CFrame.new(e[1] + Vector3.new(0, e[2] + 0.75, 0)), MINT, { Material = Enum.Material.Neon, Shape = Enum.PartType.Ball, CanCollide = false, CastShadow = false })
 			local l = Instance.new("PointLight")
 			l.Color, l.Range, l.Brightness = MINT, 14, 0.9

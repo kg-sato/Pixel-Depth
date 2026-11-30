@@ -81,10 +81,10 @@ function M.tidy(root, opt)
 	local done = {}
 	for i, p in parts do done[p] = i end
 	for _, p in parts do
-		if not gone[p] and math.min(p.Size.X, p.Size.Y, p.Size.Z) >= 0.3 then
+		if not gone[p] and math.min(p.Size.X, p.Size.Y, p.Size.Z) >= 0.15 then -- 0.15 (was 0.3): a 0.2 lichen fleck grew to 0.3 in the z-fix pass after this and then counted as jammed (cave18)
 			local b = box[p]
 			near(b[1], b[2], function(q)
-				if q == p or gone[q] or gone[p] or done[q] < done[p] or math.min(q.Size.X, q.Size.Y, q.Size.Z) < 0.3 then return false end
+				if q == p or gone[q] or gone[p] or done[q] < done[p] or math.min(q.Size.X, q.Size.Y, q.Size.Z) < 0.15 then return false end
 				if top(p) == top(q) then return false end -- one system's own stacked pieces
 				local mp, mq = p:FindFirstAncestorOfClass("Model"), q:FindFirstAncestorOfClass("Model")
 				if mp and mp == mq and mp ~= root and #mp:GetChildren() < 200 then return false end
@@ -243,7 +243,7 @@ end
 local CLAYROCK = { CaveRock = true, Floor = true, GalleryWall = true, GalleryFloor = true }
 local ROCKF = { Walls = true, Floor = true, Ramps = true }
 local CAVE_CLUTTER_NAMES = { Talus = true, Pebble = true, Pebbles = true, Rubble = true, Chip = true, Stalagmite = true, Stalactite = true, RimLip = true,
-	Boulder = true, SedimentSlab = true, RimBasin = true, Curtain = true } -- floor dressing buried in a landmark (the World Root, the Titan's face, the drapery; cave5/8 scans)
+	Boulder = true, SedimentSlab = true, RimBasin = true, Curtain = true, Lichen = true } -- floor dressing buried in a landmark (the World Root, the Titan's face, the drapery; cave5/8 scans)
 local function signOf(p) -- the rest of a fork signpost (post, foot, boards, tips): it goes whole when it lands inside a landmark
 	local out = {}
 	local pm = p:FindFirstAncestorOfClass("Model")

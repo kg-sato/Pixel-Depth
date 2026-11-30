@@ -1409,13 +1409,35 @@ function M.build(parent, origin, seed, opt)
 		local T = workspace.Terrain
 		T.WaterColor, T.WaterTransparency, T.WaterWaveSize, T.WaterWaveSpeed, T.WaterReflectance = Color3.fromRGB(46, 150, 172), 0.55, 0.06, 6, 0.25
 	end
+	-- 2026-11-30 (terrain doctor aud9 seed 1): carving after the water banks opened air beside a few water voxels at their own level,
+	-- which showed the water's side as a standing wall. A thin rock plate (the shell's own kind, 0.25 studs) seals each such face.
+	if not hot then
+		for x = 1, NX - 2 do
+			for z = 1, NZ - 2 do
+				for y = 1, NY - 2 do
+					if get(x, y, z) == 2 then
+						for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+							if get(x + d[1], y, z + d[2]) == 1 then -- air (isAir counts water too)
+								local n = Vector3.new(d[1], 0, d[2])
+								local lx, ly, lz = (x - CX + 0.5) * V, (y - CY + 0.5) * V, (z - CZ + 0.5) * V
+								local hh = get(x, y + 1, z) == 2 and V or V - 0.8 -- the top cell's water stands 0.9 under its ceiling: the plate stops just over it
+								part("Walls", "BankPlate", Vector3.new(d[1] ~= 0 and 0.25 or V, hh, d[2] ~= 0 and 0.25 or V), CFrame.new(toWorld(x, y, z) + n * (V / 2 + 0.125) - Vector3.new(0, (V - hh) / 2, 0)), colorOf(1 + strata(lx, ly, lz))).CastShadow = false -- not "Rock": ZFix may move it where two plates meet at a corner
+								nParts += 1
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	local function wet(x, y, z) return get(x, y, z) == 2 end
 	for x = 0, NX - 1 do
 		for z = 0, NZ - 1 do
 			local y = 0
 			while y <= NY - 2 do
-				if get(x, y, z) == 2 then
+				if wet(x, y, z) then
 					local y0 = y
-					while y + 1 <= NY - 2 and get(x, y + 1, z) == 2 do y += 1 end
+					while y + 1 <= NY - 2 and wet(x, y + 1, z) do y += 1 end
 					if hot then
 						local w = part("V2Water", "LavaFlow", Vector3.new(V, 0.6, V), CFrame.new(toWorld(x, y, z) + Vector3.new(0, V / 2 - 1.2, 0)), Color3.fromRGB(255, 96, 36), { Material = Enum.Material.Neon, MaterialVariant = "", CanCollide = false, CastShadow = false })
 						if hash(x, z, 5) > 0.82 then

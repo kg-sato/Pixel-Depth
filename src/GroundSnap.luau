@@ -88,8 +88,9 @@ function M.settle(caves)
 	for _, c in vig and vig:GetChildren() or {} do
 		if c:IsA("BasePart") and c.Name == "Chalk" then
 			local back = -c.CFrame.LookVector
-			local hit = workspace:Raycast(c.Position - back * 0.2, back * 3, rock)
-			if hit then c.CFrame = c.CFrame + (hit.Position - back * 0.02 - c.Position):Dot(back) * back n += 1 end
+			local hit = workspace:Raycast(c.Position - back * 0.2, back * 12, rock)
+			if hit then c.CFrame = c.CFrame + (hit.Position - back * 0.02 - c.Position):Dot(back) * back n += 1
+			else c:Destroy() end -- its wall is gone (aud8 seed 2: no rock within 12 studs): a tally in mid-air reads as a bug
 		end
 	end
 	return n
@@ -115,7 +116,7 @@ function M.hang(caves, chainName, holders, free) -- free: a lantern with nothing
 				if math.abs(l.X) <= q.Size.X / 2 + 0.05 and math.abs(l.Y) <= q.Size.Y / 2 + 0.05 and math.abs(l.Z) <= q.Size.Z / 2 + 0.05 then held = true break end
 			end
 			local hit = not held and workspace:Raycast(top - Vector3.new(0, 0.05, 0), Vector3.new(0, 40, 0), rp)
-			if free and not held and not hit then -- nothing above for 40 studs: a chain into thin air read wrong; the lamp floats free instead
+			if free and not held and (not hit or hit.Distance >= 25) then -- nothing within 25 studs above: a chain into thin air read wrong; the lamp floats free instead
 				local bottom = p.Position - Vector3.new(0, p.Size.Y / 2, 0)
 				for _, q in p.Parent:GetChildren() do
 					if q:IsA("BasePart") and string.sub(q.Name, 1, 7) == "Lantern" and (q.Position - bottom).Magnitude < 3 then q:SetAttribute("SpiritLantern", true) end
