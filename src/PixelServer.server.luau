@@ -1887,7 +1887,7 @@ if caveDeposits then -- Town and Mine Map Overhaul 2026-11-27: every deposit sta
 		GS.settle(workspace.Caves) -- deposits the passes above left hanging drop back onto rock
 		workspace.Caves:SetAttribute("Hung", GS.hang(workspace.Caves)) -- lantern chains reach their roof
 		local tree = workspace:FindFirstChild("Hub") and workspace.Hub:FindFirstChild("WorldTree")
-		if tree then workspace.Hub:SetAttribute("Hung", GS.hang(tree, "Chain", { tree })) end -- the World Tree's hanging lanterns reach the root above them
+		if tree then workspace.Hub:SetAttribute("Hung", GS.hang(tree, "Chain", { tree }, true)) end -- the World Tree's hanging lanterns reach the root above them
 		local hubM = workspace:FindFirstChild("Hub") -- the town's later builders laid new pieces on its ground after HubBuilder's own pass
 		if hubM then hubM:SetAttribute("Tidy2", game:GetService("HttpService"):JSONEncode(require(SSS:WaitForChild("WorldTidy")).hub(hubM))) hubM:SetAttribute("ZFixedLate", require(SSS:WaitForChild("ZFix")).fix(hubM)) end
 	end)

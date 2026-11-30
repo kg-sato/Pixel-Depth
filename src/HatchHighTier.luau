@@ -585,8 +585,8 @@ function M.vignettes(byName, names)
 				Cine.mark("vignetteBurst:" .. name)
 				if burst then burst(ctx) end
 				local st = ctx.state
-				st.v_impact = ctx.part(ctx.world, Vector3.new(0.12, 1, 1), CFrame.new(ctx.NEST + Vector3.new(0, 2, -1)) * CFrame.Angles(0, math.pi / 2, 0), WHITE, { Material = Enum.Material.Neon, Shape = Enum.PartType.Cylinder, Transparency = 0.1 })
-				st.v_impactL = ctx.light(st.v_impact, WHITE, 18, 5)
+				st.v_impact = ctx.part(ctx.world, Vector3.new(0.12, 1, 1), CFrame.new(ctx.NEST + Vector3.new(0, 2, -1)) * CFrame.Angles(0, math.pi / 2, 0), WHITE, { Material = Enum.Material.Neon, Shape = Enum.PartType.Cylinder, Transparency = 0.35 })
+				st.v_impactL = ctx.light(st.v_impact, WHITE, 18, 2.5) -- 0.1 and 5 whited out the whole frame for two beats (Gemini p3a); the impact still reads
 				st.v_impactT = os.clock()
 			end
 			local reveal = sig.reveal
@@ -596,8 +596,8 @@ function M.vignettes(byName, names)
 				if st.v_impact then
 					local k = math.clamp(s / 0.45, 0, 1)
 					st.v_impact.Size = Vector3.new(0.12, 1 + k * 14, 1 + k * 14)
-					st.v_impact.Transparency = 0.1 + k * 0.9
-					st.v_impactL.Brightness = math.max(0, 5 - s * 30)
+					st.v_impact.Transparency = 0.35 + k * 0.65
+					st.v_impactL.Brightness = math.max(0, 2.5 - s * 15)
 					if k >= 1 then st.v_impact:Destroy() st.v_impact = nil end
 				end
 				if SET[name] then SET[name](ctx, 1) end

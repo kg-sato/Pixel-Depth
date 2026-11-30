@@ -340,7 +340,7 @@ for _, p in parts do
 				add("floatrock", gBig[g], string.format("a rock group of %d part%s (%.0f cubic studs) that nothing grounded holds", gN[g], gN[g] == 1 and "" or "s", gVol[g]))
 			end
 		elseif top(p) ~= "Deposits" and not AIRBORNE[p.Name] and not (p.Material == Enum.Material.Neon and math.max(p.Size.X, p.Size.Y, p.Size.Z) <= 1.5 and p:FindFirstChildWhichIsA("Light")) and p.Size.Magnitude > 0.6
-			and not (p.Parent and p.Parent:GetAttribute("Bob")) and not p:GetAttribute("StrungLight") then -- a bobbing marker over an NPC (the gold "!" of a quest) and string-light bulbs float by design
+			and not (p.Parent and p.Parent:GetAttribute("Bob")) and not p:GetAttribute("StrungLight") and not p:GetAttribute("SpiritLantern") then -- a bobbing marker over an NPC (the gold "!" of a quest) and string-light bulbs float by design
 			local m = p:FindFirstAncestorOfClass("Model")
 			if m and not rootOf[m] and inRoots(m) then
 				if not seenModel[m] then seenModel[m] = true add("floating", p, "its model " .. m.Name .. " has no chain of touching parts to grounded rock") end

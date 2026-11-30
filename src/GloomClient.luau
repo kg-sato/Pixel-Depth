@@ -317,6 +317,9 @@ function M.start(E)
 						local hi = cam:WorldToViewportPoint(bu.head.Position + Vector3.new(0, 4.4, 0)).Y < band
 						bu.bb.StudsOffset = hi and Vector3.new(3.6, 0.6, 0) or Vector3.new(0, 3.6, 0)
 						if (hi and cam:WorldToViewportPoint(bu.head.Position + Vector3.new(0, 1.2, 0)).Y < band) or (E.vmHook and E.vmHook.npcStage) then near = false end
+						local pg = E.plr and E.plr:FindFirstChild("PlayerGui")
+						local chest = pg and pg:FindFirstChild("DailyChest")
+						if (chest and chest.Enabled) or (E.plr and (E.plr:GetAttribute("CineLive") or 0) > 0) then near = false end -- a reward card or a staged cut owns the screen: the gloomling's chatter waits (Gemini p4i)
 					end
 					if near and not bu.bb.Enabled then bu.bb.Enabled = true end
 					if not near then bu.bb.Enabled = false end

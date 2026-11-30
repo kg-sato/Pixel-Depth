@@ -263,9 +263,12 @@ local function signOf(p) -- the rest of a fork signpost (post, foot, boards, tip
 		end
 		return out
 	end
-	if string.sub(p.Name, 1, 4) ~= "Sign" or not p.Parent then return out end
+	-- a fixture of several named pieces goes whole: a signpost (Sign*, 5 studs), a route lantern (RouteLantern*, 1.5), a shrine lantern (Lantern*, 1.2)
+	local pre, r = nil, 0
+	for _, g in { { "Sign", 5 }, { "RouteLantern", 1.5 }, { "Lantern", 1.2 } } do if string.sub(p.Name, 1, #g[1]) == g[1] then pre, r = g[1], g[2] break end end
+	if not pre or not p.Parent then return out end
 	for _, q in p.Parent:GetChildren() do
-		if q ~= p and q:IsA("BasePart") and string.sub(q.Name, 1, 4) == "Sign" and ((q.Position - p.Position) * Vector3.new(1, 0, 1)).Magnitude < 5 then table.insert(out, q) end
+		if q ~= p and q:IsA("BasePart") and string.sub(q.Name, 1, #pre) == pre and ((q.Position - p.Position) * Vector3.new(1, 0, 1)).Magnitude < r then table.insert(out, q) end
 	end
 	return out
 end
@@ -275,7 +278,8 @@ function M.caves(root)
 		ground = function() return false end,
 		clutter = function(p, t) return t == "Props" or (t == "Decor" and CAVE_CLUTTER_NAMES[p.Name]) or (t == "Landmark" and (p.Name == "GlowPebble" or p.Name == "DigLamp")) or false end,
 		removableRock = function(p, t) return ROCKF[t] == true end, -- Cave v2's boxes give way to the Clay hall's hand-built rock
-		yields = function(_, t, other) return (t == "Camp" and other == "Kit") or (t == "Wayfinding" and (other == "Landmark" or other == "Deposits" or other == "Kit")) end, -- the old camp's stones under the kit's new hearth; a signpost planted inside a landmark
+		yields = function(_, t, other) return (t == "Camp" and other == "Kit") or (t == "Wayfinding" and (other == "Landmark" or other == "Deposits" or other == "Kit" or other == "Nests"))
+			or (t == "Shrines" and other == "Vignettes") end, -- a lost lantern set down inside a peek rock (aud7) -- the old camp's stones under the kit's new hearth; a signpost planted inside a landmark
 		with = signOf,
 		lift = function(p, t) if t ~= "Deposits" then return nil end local m = p:FindFirstAncestorOfClass("Model") return m and m.Parent and m.Parent.Name == "Deposits" and m or nil end,
 	})

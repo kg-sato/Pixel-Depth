@@ -97,7 +97,7 @@ end
 
 -- hanging lanterns reach their roof (2026-11-29, terrain doctor "floating"): a Clay room lantern's chain whose top
 -- touches nothing is stretched straight up to the first solid above it, 40 studs at most
-function M.hang(caves, chainName, holders)
+function M.hang(caves, chainName, holders, free) -- free: a lantern with nothing above it loses its chain and floats as a spirit lantern
 	chainName = chainName or "GlassLanternChain" -- the Clay rooms' lanterns (a kit frame's chain hangs from its own lintel); the town passes "Chain" and the World Tree
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Include
@@ -115,6 +115,15 @@ function M.hang(caves, chainName, holders)
 				if math.abs(l.X) <= q.Size.X / 2 + 0.05 and math.abs(l.Y) <= q.Size.Y / 2 + 0.05 and math.abs(l.Z) <= q.Size.Z / 2 + 0.05 then held = true break end
 			end
 			local hit = not held and workspace:Raycast(top - Vector3.new(0, 0.05, 0), Vector3.new(0, 40, 0), rp)
+			if free and not held and not hit then -- nothing above for 40 studs: a chain into thin air read wrong; the lamp floats free instead
+				local bottom = p.Position - Vector3.new(0, p.Size.Y / 2, 0)
+				for _, q in p.Parent:GetChildren() do
+					if q:IsA("BasePart") and string.sub(q.Name, 1, 7) == "Lantern" and (q.Position - bottom).Magnitude < 3 then q:SetAttribute("SpiritLantern", true) end
+				end
+				p:Destroy()
+				n += 1
+				continue
+			end
 			if hit and hit.Distance > 0.2 and hit.Distance < 25 and string.sub(hit.Instance.Name, 1, 12) ~= "GlassLantern" and string.sub(hit.Instance.Name, 1, 7) ~= "Lantern" then -- (the roof is in the same Clay folder as the lantern)
 				local len = p.Size.Y + hit.Distance + 0.1
 				local bottom = p.Position.Y - p.Size.Y / 2
