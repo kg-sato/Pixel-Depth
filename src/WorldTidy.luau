@@ -43,7 +43,7 @@ function M.tidy(root, opt)
 		topOf[p] = t
 		return t
 	end
-	local function hk(x, y, z) return x .. ":" .. y .. ":" .. z end
+	local function hk(x, y, z) return (x + 50000) * 1e10 + (y + 50000) * 1e5 + (z + 50000) end -- a number, not a string built per cell lookup (exact below 2^53 for any cell within 400,000 studs)
 	local modelOf = {} -- each part's model, looked up once (asked for every candidate pair, it was the pass's main cost at startup)
 	local function model(p)
 		local m = modelOf[p]
