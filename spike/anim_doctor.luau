@@ -230,7 +230,9 @@ local function rigTarget(rg, b) return { id = rg.id .. "." .. b, o = rg.bones[b]
 local function posed(v) return v and (" in pose " .. v) or "" end
 local function judgeRig(rg)
 	for b, v in rg.gap do
-		if v[1] > 0.12 and v[1] < math.huge then add("detached", rigTarget(rg, b), string.format("%s: %s separates %.2f studs from %s%s at %.2f s", rg.name, b, v[1], v[3], posed(v[4]), v[2])) end
+		local n = b:lower()
+		local floats = n:find("halo") or n:find("orbit") or n:find("aura") -- ornaments that hover by design
+		if v[1] > 0.12 and v[1] < math.huge and not floats then add("detached", rigTarget(rg, b), string.format("%s: %s separates %.2f studs from %s%s at %.2f s", rg.name, b, v[1], v[3], posed(v[4]), v[2])) end
 	end
 	for b, v in rg.drift do
 		if v[1] > 0.15 then add("pivotdrift", rigTarget(rg, b), string.format("%s: %s's joint drifts %.2f studs off its socket on %s%s at %.2f s", rg.name, b, v[1], v[3], posed(v[4]), v[2])) end

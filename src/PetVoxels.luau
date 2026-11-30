@@ -15,6 +15,10 @@ local M = {}
 M.DATA = DATA
 local GLOW = { Gem = true } -- gems are their own small parts (VOXEL_KEEP=Gem) and glow like Cataclysm's emissive slits; Neon -- Neon bloomed whole manes and rings into white blobs in the game's lighting (capture pets_lineup2); the accent glows through its PointLight instead
 local FLIP = CFrame.Angles(0, math.pi, 0) -- the meshes look +Z; the game's pets look -Z
+-- rig data (joints, ring axes, anchors) to the pet frame the pieces' rests use: z turns, x stays. A full FLIP mirrored every
+-- joint left to right, so limbs turned about the opposite side's socket and tore away (anim doctor v2, 2026-11-29: Fafnir's
+-- wings in flap; with this map every joint sits inside both its bone and its parent)
+local function dataPos(v) return Vector3.new(v.X, v.Y, -v.Z) end
 local ROOT_Y = 0.92
 
 -- server: load every pet's meshes into ReplicatedStorage.PetMeshes (once, in the background)
@@ -494,7 +498,7 @@ end)()
 local function anchorAtt(d, rig, anchor) -- an Attachment riding the rig piece nearest one of the pet's anchors
 	local a = d.anchors and d.anchors[anchor]
 	if not a then return nil end
-	local P = (FLIP * CFrame.new(a[2])).Position
+	local P = dataPos(a[2])
 	local host, best = nil, math.huge
 	for _, g in rig.pieces do
 		if g.part == a[1] then
@@ -543,7 +547,7 @@ local function rigFx(m, name, d, rig)
 		local a = d.anchors and d.anchors[anchor]
 		local partName, pos = "Body", Vector3.new(0, 0.05, 0)
 		if a then partName, pos = a[1], a[2] end
-		local P = (FLIP * CFrame.new(pos)).Position
+		local P = dataPos(pos)
 		local host, best = nil, math.huge
 		for _, g in rig.pieces do
 			if g.part == partName then
@@ -638,11 +642,11 @@ rigBuild = function(name)
 	m.PrimaryPart = root
 	local rig = { kind = "plate", pieces = {}, piv = {}, par = {}, grp = {}, axis = {}, seed = math.random() * 10, w = 0, lastPos = nil, order = {}, glow = d.glow }
 	for part, info in d.parts do
-		rig.piv[part] = (FLIP * CFrame.new(info[2])).Position
+		rig.piv[part] = dataPos(info[2])
 		rig.par[part] = info[1]
 		rig.grp[part] = info[3]
 	end
-	for part, ax in d.axes or {} do rig.axis[part] = (FLIP * CFrame.new(ax)).Position.Unit end
+	for part, ax in d.axes or {} do rig.axis[part] = dataPos(ax).Unit end
 	local headNamed = false
 	for _, p in parts do
 		local c = p:Clone()
@@ -663,6 +667,28 @@ rigBuild = function(name)
 		table.insert(rig.pieces, { p = c, part = part, role = glow and "Glow" or (crystal and "Crystal" or "Tex"), rest = rest, size = c.Size })
 		c.CFrame = rest
 		c.Parent = m
+	end
+	-- every joint sits where its bone and its parent overlap: a joint left past a thin bone's edge (Kirin's ribbons) opened a
+	-- gap as the bone turned (anim doctor v2 detached). Clamp it into both rest boxes, a few passes each way.
+	local box = {}
+	for _, g in rig.pieces do if g.role == "Tex" and not box[g.part] then box[g.part] = g end end
+	for part, par in rig.par do
+		local a, b, pv = box[part], box[par], rig.piv[part]
+		if a and b and pv then
+			for _ = 1, 4 do
+				for _, g in { a, b } do
+					local l = g.rest:PointToObjectSpace(pv)
+					local h = g.size / 2
+					pv = g.rest:PointToWorldSpace(Vector3.new(math.clamp(l.X, -h.X, h.X), math.clamp(l.Y, -h.Y, h.Y), math.clamp(l.Z, -h.Z, h.Z)))
+				end
+			end
+			local inBoth = true -- only where the boxes really meet: a floating ornament (a halo over the head) keeps its own pivot
+			for _, g in { a, b } do
+				local l, h = g.rest:PointToObjectSpace(pv), g.size / 2 + Vector3.new(0.3, 0.3, 0.3) -- bones a hair apart (ribbon links) pivot between them
+				if math.abs(l.X) > h.X or math.abs(l.Y) > h.Y or math.abs(l.Z) > h.Z then inBoth = false end
+			end
+			if inBoth then rig.piv[part] = pv end
+		end
 	end
 	rigFx(m, name, d, rig)
 	rigAura(m, name, d, rig)
@@ -751,6 +777,10 @@ rigAnimate = function(m, rig, now, dt, moving)
 	local loco = rig.loco
 	local base = root * CFrame.new(0, -ROOT_Y * s, 0)
 	local idle = 1 - w
+	-- phases that advance by a walk-dependent rate (sin(t * (a + b * w)) leapt whenever w changed with t in the thousands: tail and
+	-- wing pops on every walk start and stop, anim doctor v2 rotpop)
+	rig.ph1 = (rig.ph1 or 0) + dt * (2.2 + 3 * w)
+	rig.ph2 = (rig.ph2 or 0) + dt * (3 + 9 * w)
 	local lk = root.LookVector
 	local yaw0 = math.atan2(-lk.X, -lk.Z)
 	local dyaw = rig.lastYaw and ((yaw0 - rig.lastYaw + math.pi) % TAU - math.pi) or 0
@@ -922,14 +952,14 @@ rigAnimate = function(m, rig, now, dt, moving)
 		elseif grp == "wing" then
 			local first = rig.piv[(prefix or part) .. "1"] or pv
 			local side = first.X >= 0 and 1 or -1
-			local beat = math.sin(t * (3 + 9 * w) - (k - 1) * 0.6) * (0.14 + 0.28 * w)
+			local beat = math.sin(rig.ph2 - (k - 1) * 0.6) * (0.14 + 0.28 * w)
 			local spread = (pose.wing or 0) * aw - math.abs(rig.yr) * 0.08 -- wings lift a little to balance in a turn
 			return CFrame.Angles(math.sin(t * 1.7 + side) * 0.05, 0, side * (beat * (k == 1 and 1 or 0.7) + spread * (k == 1 and 1 or 0.5)))
 		elseif grp == "tail" or grp == "spine" then
 			local amp = grp == "spine" and 0.05 or (0.12 + 0.03 * k)
 			local wave = loco == "serpent" and 1.8 or 1
 			local r = CFrame.Angles(math.sin(t * 1.6 - k * 0.5) * amp * 0.35 + (loco == "seal" and math.sin(gp - k * 0.7) * 0.12 * wl or 0) + run * 0.1,
-				math.sin(t * (2.2 + 3 * w) - k * 0.7 * wave) * amp * wave * (1 + 0.6 * idle) + math.sin(gp - k * 0.6) * 0.1 * w + ts.a * 0.18
+				math.sin(rig.ph1 - k * 0.7 * wave) * amp * wave * (1 + 0.6 * idle) + math.sin(gp - k * 0.6) * 0.1 * w + ts.a * 0.18
 				+ (grp == "tail" and math.max(0, math.sin(t * 0.55 + rig.seed)) ^ 6 * math.sin(t * 7 - k * 0.9) * 0.3 * idle or 0), 0)
 			if grp == "tail" and k == 1 and pose.tail then r = r * CFrame.new():Lerp(pose.tail, aw) end
 			return r
@@ -943,7 +973,7 @@ rigAnimate = function(m, rig, now, dt, moving)
 			if k == 1 and loco == "biped" and rig.hasWing then
 				local ph = (gp * 2 / TAU) % 1
 				local hold = ph < 0.7 and ph / 0.7 or 1 - (ph - 0.7) / 0.3
-				bob = CFrame.new(0, 0, (hold - 0.5) * 0.09 * L * s * w * (1 - 0.6 * run))
+				bob = CFrame.new(0, 0, (hold - 0.5) * 0.045 * L * s * w * (1 - 0.6 * run)) -- a softer pigeon pump: 0.09 slid the head 0.3 studs off its neck
 			end
 			local r = bob * CFrame.Angles(math.sin(t * 1.3 - 0.5) * 0.04 * idle + breathe * 0.03 * idle + gzs.p * share, gzs.y * share * (pose.head and 0.3 or 1) + nk, 0)
 			if pose.head then r = r * CFrame.new():Lerp(pose.head, aw * 0.4) end
@@ -955,7 +985,7 @@ rigAnimate = function(m, rig, now, dt, moving)
 			if (rig.nNeck or 0) == 0 and loco == "biped" and rig.hasWing then
 				local ph = (gp * 2 / TAU) % 1
 				local hold = ph < 0.7 and ph / 0.7 or 1 - (ph - 0.7) / 0.3
-				r = CFrame.new(0, 0, (hold - 0.5) * 0.09 * L * s * w * (1 - 0.6 * run)) * r
+				r = CFrame.new(0, 0, (hold - 0.5) * 0.045 * L * s * w * (1 - 0.6 * run)) * r
 			end
 			r = r * CFrame.Angles(-gpit * 0.7, -gyaw * 0.6, -groll * 0.7) -- the head stays steady while the body rocks under it
 			if pose.head then r = r * CFrame.new():Lerp(pose.head, aw) end
