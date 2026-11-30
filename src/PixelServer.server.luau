@@ -1872,27 +1872,36 @@ end
 if caveDeposits then -- Town and Mine Map Overhaul 2026-11-27: every deposit stands on rock, and nothing hangs in a zip line's path
 	local GS = require(game:GetService("ServerScriptService"):WaitForChild("GroundSnap"))
 	local lateT = os.clock()
+	local lap, laps = os.clock(), {} -- per-pass seconds for the [Startup] line
+	local function mark(name) table.insert(laps, string.format("%s %.2f", name, os.clock() - lap)) lap = os.clock() end
 	local moved, pruned = GS.snap(workspace.Caves)
 	local cleared = GS.clearZips(workspace.Caves, 11) -- tour 1127n 3:48: at 8 a purple crystal still filled the left edge of the ride
 	print(string.format("[GroundSnap] deposits moved %d, pruned %d; zip path props cleared %d", moved, pruned, cleared))
+	mark("snap+zips")
 	local okW, errW = pcall(GS.wayfinding, workspace.Caves, C) -- lanterns on the main route, fork signposts
 	if not okW then warn("[GroundSnap] wayfinding: " .. tostring(errW)) end
 	local okK, errK = pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("CaveKit")).dress(workspace.Caves, C) end) -- 2026-11-28: timber frames, talus, the Warden's ribs, the Camp 1 hearth
 	if not okK then warn("[CaveKit] " .. tostring(errK)) end
+	mark("wayfinding+kit")
 	local okB, nB = pcall(GS.cullBuried, workspace.Caves) -- last: every builder has placed its pieces
 	print("[GroundSnap] buried pieces cut " .. tostring(nB))
+	mark("cull")
 	pcall(function() -- the kit came after the first tidy and z-fix pass: seat, clear and un-flicker its pieces too (terrain doctor v2)
 		local SSS = game:GetService("ServerScriptService")
 		workspace.Caves:SetAttribute("Tidy2", game:GetService("HttpService"):JSONEncode(require(SSS:WaitForChild("WorldTidy")).caves(workspace.Caves)))
+		mark("tidy")
 		workspace.Caves:SetAttribute("ZFixedKit", require(SSS:WaitForChild("ZFix")).fix(workspace.Caves))
+		mark("zfix")
 		GS.settle(workspace.Caves) -- deposits the passes above left hanging drop back onto rock
 		workspace.Caves:SetAttribute("Hung", GS.hang(workspace.Caves)) -- lantern chains reach their roof
+		mark("settle+hang")
 		local tree = workspace:FindFirstChild("Hub") and workspace.Hub:FindFirstChild("WorldTree")
 		if tree then workspace.Hub:SetAttribute("Hung", GS.hang(tree, "Chain", { tree }, true)) end -- the World Tree's hanging lanterns reach the root above them
 		local hubM = workspace:FindFirstChild("Hub") -- the town's later builders laid new pieces on its ground after HubBuilder's own pass
 		if hubM then hubM:SetAttribute("Tidy2", game:GetService("HttpService"):JSONEncode(require(SSS:WaitForChild("WorldTidy")).hub(hubM))) hubM:SetAttribute("ZFixedLate", require(SSS:WaitForChild("ZFix")).fix(hubM)) end
 	end)
-	print(string.format("[Startup] late passes %.2f s, server up %.2f s", os.clock() - lateT, time()))
+	mark("tree+hub")
+	print(string.format("[Startup] late passes %.2f s (%s), server up %.2f s", os.clock() - lateT, table.concat(laps, ", "), time()))
 end
 for _, dep in caveDeposits and caveDeposits:GetChildren() or {} do
 	local core = dep.PrimaryPart
