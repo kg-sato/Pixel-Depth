@@ -2753,7 +2753,7 @@ RunService:BindToRenderStep("PixelCam", Enum.RenderPriority.Camera.Value + 1, fu
 		local dc = plr.PlayerGui:FindFirstChild("DailyChest") -- a boss chest is open: THE ROOTS STIR waits (tour 1129 5:41)
 		return dc ~= nil and dc.Enabled
 	end end
-	local promptsOn = not (modal or cave.mgBusy or forgeUI.cardUp or (card and card.Visible) or forgeUI.homeHolding or os.clock() < (forgeUI.promptsQuietUntil or 0)) -- audit 05: no world prompt over a modal or a loot card; none during the hearthstone hold or the first moments off the cart (Gemini full1119l)
+	local promptsOn = not (modal or not gui.Enabled or cave.mgBusy or forgeUI.cardUp or (card and card.Visible) or forgeUI.homeHolding or os.clock() < (forgeUI.promptsQuietUntil or 0)) -- audit 05: no world prompt over a modal or a loot card; none during the hearthstone hold or the first moments off the cart (Gemini full1119l)
 	caveHud.Visible = inCave and not modal -- the cave HUD and its tip ribbon step back behind a modal
 	layerPill.Visible, goldPill.Parent.Parent.Visible = not (modal or cave.mgBusy or forgeUI.cardUp) and os.clock() < layerShowUntil, not (modal or cave.mgBusy) -- so do the location pill and the left column (Gemini r2: they floated over the blur)
 	if PPS.Enabled ~= promptsOn then PPS.Enabled = promptsOn end

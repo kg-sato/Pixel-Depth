@@ -123,7 +123,7 @@ function M.start(E)
 		local front = g.CFrame.ZVector
 		local key = Instance.new("Attachment") -- a key light in front of the figure (inside its body the light left the basalt Warden black: p4r sheet)
 		key.Parent = m.PrimaryPart
-		key.WorldPosition = fig + front * 1.3 + Vector3.new(0, 0.7, 0)
+		key.WorldPosition = fig + front * 1.1 + Vector3.new(0, 1.1, 0) -- high, so it rakes the figure and not the cream cap (0.7 blew the cap to white: Gemini p6)
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Parent = Color3.fromRGB(255, 214, 140), 6, 0, key
 		local focus = Cine.focus(function() return m.PrimaryPart and m.PrimaryPart.Position or fig end, { far = 0.4 })
@@ -139,17 +139,17 @@ function M.start(E)
 			if b == 1 then
 				local u = Cine.inOut(t / 1.0)
 				local pos = Cine.bezier(start.Position, start.Position + Vector3.new(0, 4, 0), near + front * 3 + Vector3.new(0, 3, 0), near, u)
-				cam.CFrame = CFrame.new(pos) * start.Rotation:Lerp(CFrame.lookAt(near, fig).Rotation, u)
+				cam.CFrame = CFrame.new(pos) * start.Rotation:Lerp(CFrame.lookAt(near, fig + Vector3.new(0, 0.18, 0)).Rotation, u)
 				cam.FieldOfView = fov0 + (38 - fov0) * u -- tight: at 50 the next case's neon gem blew out the frame's corner (p4q sheet)
 			elseif b == 2 then
 				local u = Cine.smooth((t - 1.0) / 1.2)
 				local dir = CFrame.Angles(0, -0.3 + 0.42 * u, 0):VectorToWorldSpace(front)
-				cam.CFrame = CFrame.lookAt(fig + dir * (3 + (1.9 - 3) * u) + Vector3.new(0, 0.5 - 0.25 * u, 0), fig)
+				cam.CFrame = CFrame.lookAt(fig + dir * (3 + (1.9 - 3) * u) + Vector3.new(0, 0.5 - 0.25 * u, 0), fig + Vector3.new(0, 0.18, 0)) -- a little above its middle: the crystal spikes touched the top edge (Gemini p6)
 				cam.FieldOfView = 38
-				light.Brightness = 1.4 * math.sin(u * math.pi) + 0.4 -- 3 burned the case's top to white (Gemini p4m)
+				light.Brightness = 1.0 * math.sin(u * math.pi) + 0.35 -- 3 burned the case's top to white (Gemini p4m)
 			else
 				local u = Cine.smooth((t - 2.2) / 0.6)
-				cam.CFrame = CFrame.lookAt(close, fig):Lerp(start, u)
+				cam.CFrame = CFrame.lookAt(close, fig + Vector3.new(0, 0.18, 0)):Lerp(start, u)
 				cam.FieldOfView = 38 + (fov0 - 38) * u
 				light.Brightness = 0.5 * (1 - u)
 			end

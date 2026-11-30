@@ -50,7 +50,7 @@ function M.start(E)
 		if not stall then return end
 		local fwd = (h.Position - stall.Position) * Vector3.new(1, 0, 1)
 		fwd = fwd.Magnitude > 0.1 and fwd.Unit or Vector3.zAxis
-		local top = stall.Position + fwd * 2.5 + Vector3.new(0, stall.Size.Y / 2 + 0.6, 0) -- in front of the counter: from the stall's middle the column rose under its roof (p4v sheet)
+		local top = stall.Position + fwd * 4.5 + Vector3.new(0, stall.Size.Y / 2 + 0.6, 0) -- out in front of the counter: from the stall's middle (p4v) and 2.5 studs out (p4z) the column rose through its roof
 		local cols = {}
 		for key in moved or {} do
 			local L, idx = string.match(tostring(key), "^(%d+)%.(%d+)$")
