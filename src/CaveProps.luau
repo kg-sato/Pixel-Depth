@@ -346,11 +346,14 @@ function M.vignettes(caves, C)
 		local r = workspace:Raycast(p + Vector3.new(0, 4, 0), Vector3.new(0, -30, 0), rp)
 		return r and r.Position
 	end
+	local rpWall = RaycastParams.new() -- walls only: a chalk tally drawn on a boulder or a prop hung in the air once the tidy pass cleared it (aud4)
+	rpWall.FilterType = Enum.RaycastFilterType.Include
+	rpWall.FilterDescendantsInstances = { caves:FindFirstChild("Walls"), caves:FindFirstChild("Ramps") }
 	local function wallNear(p)
 		local best
 		for i = 0, 11 do
 			local a = i / 12 * math.pi * 2
-			local r = workspace:Raycast(p, Vector3.new(math.cos(a), 0, math.sin(a)) * 26, rp)
+			local r = workspace:Raycast(p, Vector3.new(math.cos(a), 0, math.sin(a)) * 26, rpWall)
 			if r and (not best or r.Distance < best.Distance) then best = r end
 		end
 		return best

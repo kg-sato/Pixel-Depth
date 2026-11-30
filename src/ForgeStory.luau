@@ -447,7 +447,13 @@ function M.play(opt)
 	-- v15 HEAT & BLOW (Master Directive): the scene holds just before the name card for the HEARTH HEAT gauge (Shared.HeatBeat)
 	local beat = opt.heat and not opt.fast and require(script.Parent:WaitForChild("HeatBeat")).new(gui, opt.heat, sfx)
 	local beatFired = false
-	if beat then beat.onPerfect = function() ctx.shake(0.8) ctx.kick(6) end end
+	if beat then beat.onPerfect = function() -- Director's Canvas pass 3 (2026-11-29): the perfect blow lands with a 0.18 s hitstop, a white impact frame and its own mark
+		ctx.shake(0.8)
+		ctx.kick(8)
+		ctx.hold(0.18)
+		ctx.perfFlashAt = os.clock() -- the scenes set flashAlpha every frame: this flash decays on its own (below)
+		pcall(function() require(script.Parent:WaitForChild("Cine", 1)).mark("perfectForge") end)
+	end end
 	skip.Activated:Connect(function() if beat then beat:stop() end doSkip() end)
 	local UIS = game:GetService("UserInputService")
 	local skipConn = UIS.InputBegan:Connect(function(i) if beat and beat.on then return end if i.KeyCode == Enum.KeyCode.Space or i.KeyCode == Enum.KeyCode.ButtonB then if t >= 0.5 then doSkip() end end end) -- Space strikes while the gauge is up
@@ -474,7 +480,8 @@ function M.play(opt)
 		local open = M.smooth(0, 0.35, t) * (1 - M.smooth(T_END - 0.35, T_END, t))
 		if skipped then open = math.min(open, M.smooth(scene.named, scene.named + 0.3, t)) end
 		fade.BackgroundTransparency = open
-		flash.BackgroundTransparency = 1 - math.clamp(ctx.flashAlpha, 0, 1)
+		local pf = ctx.perfFlashAt and math.max(0, 0.55 * (1 - (now - ctx.perfFlashAt) / 0.35)) or 0
+		flash.BackgroundTransparency = 1 - math.clamp(math.max(ctx.flashAlpha or 0, pf), 0, 1)
 		local ca = math.clamp((now - chapterAt) / 0.3, 0, 1)
 		local show = chapter > 0 and 1 or 0
 		tag.Size = UDim2.fromScale(0.13 * (0.7 + 0.3 * M.backOut(ca)) * show, 0.05 * (0.7 + 0.3 * M.backOut(ca)) * show)

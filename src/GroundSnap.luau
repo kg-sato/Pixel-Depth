@@ -83,6 +83,47 @@ function M.settle(caves)
 		end
 	end
 	dep:SetAttribute("Settled", n)
+	-- chalk tallies on a wall whose rock the tidy pass trimmed or cleared: pinned back onto the rock behind them (aud5: 5 a seed)
+	local vig = caves:FindFirstChild("Vignettes")
+	for _, c in vig and vig:GetChildren() or {} do
+		if c:IsA("BasePart") and c.Name == "Chalk" then
+			local back = -c.CFrame.LookVector
+			local hit = workspace:Raycast(c.Position - back * 0.2, back * 3, rock)
+			if hit then c.CFrame = c.CFrame + (hit.Position - back * 0.02 - c.Position):Dot(back) * back n += 1 end
+		end
+	end
+	return n
+end
+
+-- hanging lanterns reach their roof (2026-11-29, terrain doctor "floating"): a Clay room lantern's chain whose top
+-- touches nothing is stretched straight up to the first solid above it, 40 studs at most
+function M.hang(caves, chainName, holders)
+	chainName = chainName or "GlassLanternChain" -- the Clay rooms' lanterns (a kit frame's chain hangs from its own lintel); the town passes "Chain" and the World Tree
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = holders or solids(caves)
+	local n = 0
+	for _, p in caves:GetDescendants() do
+		if p:IsA("BasePart") and p.Name == chainName and math.abs(p.CFrame.UpVector.Y) > 0.99 then
+			local top = p.Position + Vector3.new(0, p.Size.Y / 2, 0)
+			local op = OverlapParams.new()
+			op.FilterType, op.FilterDescendantsInstances = Enum.RaycastFilterType.Include, rp.FilterDescendantsInstances
+			local held = false -- already in its roof: leave it (the point inside a solid's own box, not just its bounds)
+			for _, q in workspace:GetPartBoundsInRadius(top, 0.15, op) do
+				if q == p or string.sub(q.Name, 1, 12) == "GlassLantern" or string.sub(q.Name, 1, 7) == "Lantern" then continue end -- not the chain itself or its lantern (they live in the holder folder)
+				local l = q.CFrame:PointToObjectSpace(top)
+				if math.abs(l.X) <= q.Size.X / 2 + 0.05 and math.abs(l.Y) <= q.Size.Y / 2 + 0.05 and math.abs(l.Z) <= q.Size.Z / 2 + 0.05 then held = true break end
+			end
+			local hit = not held and workspace:Raycast(top - Vector3.new(0, 0.05, 0), Vector3.new(0, 40, 0), rp)
+			if hit and hit.Distance > 0.2 and hit.Distance < 25 and string.sub(hit.Instance.Name, 1, 12) ~= "GlassLantern" and string.sub(hit.Instance.Name, 1, 7) ~= "Lantern" then -- (the roof is in the same Clay folder as the lantern)
+				local len = p.Size.Y + hit.Distance + 0.1
+				local bottom = p.Position.Y - p.Size.Y / 2
+				p.Size = Vector3.new(p.Size.X, len, p.Size.Z)
+				p.CFrame = CFrame.new(p.Position.X, bottom + len / 2, p.Position.Z) * p.CFrame.Rotation
+				n += 1
+			end
+		end
+	end
 	return n
 end
 
@@ -142,6 +183,7 @@ function M.cullBuried(caves)
 	end
 	local n = 0
 	local cut = {} -- { model, CFrame, size } of each piece cut inside a model: what was fixed to it goes too (below)
+	local cutProps = {}
 	for _, f in caves:GetChildren() do
 		if DRESSING[(f.Name:gsub("^L2_", ""))] then
 			for _, p in f:GetDescendants() do
@@ -153,6 +195,7 @@ function M.cullBuried(caves)
 					end
 					if all then
 						if m and p.Name == "FramePost" then table.insert(cut, { m, p.CFrame, p.Size }) end -- only a frame's post: a cascade from every cut piece emptied the camp (cave8: 391 cut)
+						if m and m.Name == "Prop_rubble" then table.insert(cutProps, m) end -- a rubble pile with a piece buried: its gem was left hanging (aud4)
 						p:Destroy()
 						n += 1
 					end
@@ -167,10 +210,14 @@ function M.cullBuried(caves)
 			for _, q in c[1]:GetDescendants() do
 				if q:IsA("BasePart") and c[1].PrimaryPart ~= q then
 					local l = c[2]:PointToObjectSpace(q.Position)
-					if math.abs(l.X) <= c[3].X / 2 + 0.05 and math.abs(l.Y) <= c[3].Y / 2 + 0.05 and math.abs(l.Z) <= c[3].Z / 2 + 0.05 then q:Destroy() n += 1 end
+					local brace = q.Name == "FrameBrace" and math.abs(l.X) <= 2.6 and math.abs(l.Z) <= 1.5 -- the knee brace on that post's side of the lintel
+					if brace or (math.abs(l.X) <= c[3].X / 2 + 0.05 and math.abs(l.Y) <= c[3].Y / 2 + 0.05 and math.abs(l.Z) <= c[3].Z / 2 + 0.05) then q:Destroy() n += 1 end
 				end
 			end
 		end
+	end
+	for _, m in cutProps do -- the gem goes with the stone it sat on (the whole pile went too: 373 parts in cave16, far too many)
+		for _, q in m:GetChildren() do if q.Name == "Gem" and q:IsA("BasePart") then q:Destroy() n += 1 end end
 	end
 	caves:SetAttribute("BuriedCut", n)
 	return n
@@ -276,6 +323,7 @@ function M.wayfinding(caves, C)
 		local f = p and floor(p)
 		if f and (f - camp).Magnitude > 40 then
 			local base = f + Vector3.new(2.5, 0, 2.5)
+			base = floor(base) or base -- the floor under the post itself: 2.5 studs off the spot it can step down a ledge (aud4: posts stood in the air)
 			prop(folder, "SignPost", Vector3.new(0.5, 6.4, 0.5), CFrame.new(base + Vector3.new(0, 2.95, 0)) * CFrame.Angles(0, 0.35, 0), WOOD) -- sunk and turned a little: no face shared with the voxel floor or walls (z-fight scan)
 			prop(folder, "SignPostFoot", Vector3.new(1.3, 0.5, 1.3), CFrame.new(base + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0.8, 0), Color3.fromRGB(80, 72, 90), Enum.Material.Slate)
 			board(folder, base + Vector3.new(0, 5.6, 0), camp - base, "CAMP 1")

@@ -339,7 +339,8 @@ for _, p in parts do
 				local g = grp[p]
 				add("floatrock", gBig[g], string.format("a rock group of %d part%s (%.0f cubic studs) that nothing grounded holds", gN[g], gN[g] == 1 and "" or "s", gVol[g]))
 			end
-		elseif top(p) ~= "Deposits" and not AIRBORNE[p.Name] and not (p.Material == Enum.Material.Neon and math.max(p.Size.X, p.Size.Y, p.Size.Z) <= 1.5 and p:FindFirstChildWhichIsA("Light")) and p.Size.Magnitude > 0.6 then
+		elseif top(p) ~= "Deposits" and not AIRBORNE[p.Name] and not (p.Material == Enum.Material.Neon and math.max(p.Size.X, p.Size.Y, p.Size.Z) <= 1.5 and p:FindFirstChildWhichIsA("Light")) and p.Size.Magnitude > 0.6
+			and not (p.Parent and p.Parent:GetAttribute("Bob")) and not p:GetAttribute("StrungLight") then -- a bobbing marker over an NPC (the gold "!" of a quest) and string-light bulbs float by design
 			local m = p:FindFirstAncestorOfClass("Model")
 			if m and not rootOf[m] and inRoots(m) then
 				if not seenModel[m] then seenModel[m] = true add("floating", p, "its model " .. m.Name .. " has no chain of touching parts to grounded rock") end
@@ -401,7 +402,8 @@ for _, p in parts do
 			local f = shareOf(small, big)
 			local rs, rb = shell[small] or SEED_TOP[top(small)], shell[big] or SEED_TOP[top(big)]
 			local ts, tb = top(small), top(big)
-			local kin = #ts >= 4 and #tb >= 4 and (string.sub(ts, 1, 4) == string.sub(tb, 1, 4)) and (string.sub(ts, 1, #tb) == tb or string.sub(tb, 1, #ts) == ts or string.sub(ts, 1, 8) == string.sub(tb, 1, 8)) -- one system split into named groups (Sign, SignFrame, SignArm; RefineryBand, RefineryBase)
+			local kin = #ts >= 4 and #tb >= 4 and string.sub(ts, 1, 4) == string.sub(tb, 1, 4) -- one system split into named groups (Sign, SignFrame, SignArm, SignPost; RefineryBand, RefineryBase)
+			kin = kin or small.Name == "Flame" or big.Name == "Flame" -- fire is light, not stuff: a mallow held in the campfire's flames is the point
 			if f > 0.15 and ts ~= tb and not kin and not (SEED_TOP[ts] and SEED_TOP[tb]) and ((rs and rb) or (not rs and not rb)) then -- two systems' geometry doubled (the town's ground layers stack by design)
 				add("overlap", small, string.format("%.0f%% of it is inside %s", f * 100, big:GetFullName()))
 			elseif f >= 0.8 and f < 1 and not rs and rb then

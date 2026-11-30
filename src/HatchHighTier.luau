@@ -203,9 +203,9 @@ function M.fafnirSet(ctx, u) -- "Gold vault wakes" (an arch of stacked gold bars
 		local spread = k * 1.4
 		local off = Vector3.new(math.cos(i * 2.39) * spread, math.sin(i * 2.39) * spread * 0.6, 0)
 		f.CFrame = CFrame.new(muzzle:Lerp(egg, k) + off) * CFrame.Angles(i, k * 4, 0)
-		f.Transparency = (br > 0 and br < 1) and (0.1 + 0.8 * k) or 1
+		f.Transparency = (br > 0 and br < 1) and (0.35 + 0.6 * k) or 1 -- 0.1 at the muzzle and a light of 4 burned head and egg into one white blob (Gemini p3g)
 	end
-	st.f_light.Brightness = (br > 0 and br < 1) and 4 or 0
+	st.f_light.Brightness = (br > 0 and br < 1) and 1.6 or 0
 end
 function M.kirinSet(ctx, u) -- "Storm gathers" (three spinning cloud discs), "Thunder forks" (a thick forked bolt), "Petals ripple" (a jade-pink ring)
 	local st = ctx.state
@@ -213,6 +213,7 @@ function M.kirinSet(ctx, u) -- "Storm gathers" (three spinning cloud discs), "Th
 		st.k_disc, st.k_bolt, st.k_pet, st.k_m = {}, {}, {}, {}
 		for i = 1, 3 do st.k_disc[i] = ctx.part(ctx.world, Vector3.new(0.6, 6 + i * 3, 6 + i * 3), CFrame.new(), Color3.fromRGB(110, 150, 230), { Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Transparency = 0.62 }) end -- grey discs vanished on the dark roof (p3c sheet)
 		for i = 1, 9 do st.k_bolt[i] = ctx.part(ctx.world, Vector3.new(0.45, 1.6, 0.45), CFrame.new(), Color3.fromRGB(200, 235, 255), { Material = Enum.Material.Neon, Transparency = 1 }) end
+		st.k_light = ctx.light(st.k_bolt[5], Color3.fromRGB(170, 220, 255), 30, 0)
 		for i = 1, 18 do st.k_pet[i] = ctx.part(ctx.world, Vector3.new(0.5, 0.12, 0.35), CFrame.new(), i % 2 == 0 and Color3.fromRGB(120, 220, 170) or Color3.fromRGB(255, 170, 200), { Material = Enum.Material.Neon, Transparency = 1 }) end
 	end
 	local function mark(k, n) if not st.k_m[k] then st.k_m[k] = true Cine.mark(n) end end
@@ -224,13 +225,18 @@ function M.kirinSet(ctx, u) -- "Storm gathers" (three spinning cloud discs), "Th
 	local strike = math.clamp((u - 0.48) / 0.12, 0, 1)
 	if strike > 0 then mark("b", "kirinBolt") end
 	local x = 0
-	for i, b in st.k_bolt do -- a zig-zag down from the vortex, with two forks off it
+	local live = strike > 0 and strike < 1
+	local flick = live and (math.random() < 0.75) -- the discharge flickers: a static zig-zag read as a sticker (Gemini p3h)
+	local jit = live and (math.random() - 0.5) * 0.5 or 0
+	for i, b in st.k_bolt do -- a zig-zag down from the vortex, with two forks off it, re-jagged every frame
 		local y = 10.5 - i * 1.15
-		x = x + ((i % 2 == 0) and 0.55 or -0.45)
+		x = x + ((i % 2 == 0) and 0.55 or -0.45) + (live and (math.random() - 0.5) * 0.35 or 0)
 		local fork = (i == 4 or i == 7) and (i == 4 and 1.6 or -1.4) or 0
-		b.CFrame = CFrame.new(ctx.NEST + Vector3.new(x + fork, y, 2)) * CFrame.Angles(0, 0, (i % 2 == 0) and 0.4 or -0.35)
-		b.Transparency = (strike > 0 and strike < 1) and 0 or 1
+		b.CFrame = CFrame.new(ctx.NEST + Vector3.new(x + fork + jit, y, 2)) * CFrame.Angles(0, 0, ((i % 2 == 0) and 0.4 or -0.35) + (live and (math.random() - 0.5) * 0.3 or 0))
+		b.Size = Vector3.new(live and (0.3 + math.random() * 0.3) or 0.45, 1.6, 0.45)
+		b.Transparency = (live and flick) and 0 or 1
 	end
+	if st.k_light then st.k_light.Brightness = (live and flick) and 6 or 0 end
 	local wave = math.clamp((u - 0.86) / 0.14, 0, 1)
 	if wave > 0 then mark("c", "kirinPetals") end
 	for i, pt in st.k_pet do

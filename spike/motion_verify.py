@@ -120,11 +120,16 @@ class McpRecorder(threading.Thread):
                 if len(self.frames) > 400: self.frames = self.frames[-400:]
 
 
-def make_recorder():  # PrintWindow at 20 fps when it sees a real picture, else the MCP fallback
+def make_recorder():  # PrintWindow at 20 fps when it sees a real picture, else the MCP fallback (MV_MCP=1 forces MCP)
+    if os.environ.get("MV_MCP"):
+        print("MV_MCP=1: MCP capture, about 2.5 fps")
+        return McpRecorder()
     r = Recorder(); r.start(); time.sleep(0.6); r.on = False; r.join()
     if r.frames:
         a = r.frames[-1][1]
-        if a.mean() < 235 and a.std() > 6: return Recorder()
+        h, w = a.shape[:2]
+        mid = a[h // 4: h * 3 // 4, w // 4: w * 3 // 4]  # the middle of the 3D view: flat white (display asleep) or flat dark (Studio repainted nothing)
+        if mid.std() > 6: return Recorder()
     print("PrintWindow picture is blank (display asleep?): MCP capture fallback, about 2.5 fps")
     return McpRecorder()
 
@@ -187,6 +192,16 @@ def run(setup, triggers, secs):
     rec.on = False; rec.join()
     names = C("return table.concat(_G.MotionMarks or {}, '|')").split("|")
     print("marks:", names, "frames:", len(rec.frames), "fps %.1f" % ((len(rec.frames) - 1) / max(rec.frames[-1][0] - rec.frames[0][0], 1e-3)))
+    if "--grid" in sys.argv or scene == "escape":  # a scene that hides every other gui (the escape) hides the marker too: a timeline grid of 30 frames instead
+        fr = rec.frames
+        if fr:
+            idx = [round(i * (len(fr) - 1) / 29) for i in range(30)] if len(fr) >= 30 else list(range(len(fr)))
+            W = 320; hh = int(W * fr[0][1].shape[0] / fr[0][1].shape[1])
+            g = Image.new("RGB", (W * 6, (hh + 2) * ((len(idx) + 5) // 6)), (16, 12, 24)); dg = ImageDraw.Draw(g)
+            for n, i in enumerate(idx):
+                g.paste(Image.fromarray(fr[i][1]).resize((W, hh)), ((n % 6) * W, (n // 6) * (hh + 2)))
+                dg.text(((n % 6) * W + 6, (n // 6) * (hh + 2) + 4), f"{fr[i][0] - fr[0][0]:.1f}s", fill=(255, 255, 255))
+            g.save(OUT / f"{tag}_{scene}_grid.jpg", quality=85); print("grid:", OUT / f"{tag}_{scene}_grid.jpg")
     return sheet(rec.frames, names, OUT / f"{tag}_{scene}.jpg")
 
 
@@ -329,6 +344,28 @@ elif scene == "soul":  # pass 4: the soul tree's beam and ripple (the panel open
         C("game.Players.LocalPlayer:SetAttribute('DevOpen', 'soul') return 1"); time.sleep(1.2)
     run(setup, [(0.3, lambda: S("game.ReplicatedStorage.Remotes.Fx:FireClient(game.Players:GetPlayers()[1], 'soulBought', 'flare') return 1"))], 2.0)
     C("game.Players.LocalPlayer:SetAttribute('DevOpen', nil) return 1")
+elif scene == "escape":  # pass 1: the minecart escape's beats (the real ride up from Camp 1, about 50 s)
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
+        time.sleep(1.0)
+    run(setup, [(0.3, lambda: C('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1'))], 62.0)
+elif scene == "geode":  # pass 3: the geode cleave on the refinery bench (DevCleave alone: nothing is paid)
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') == "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1'); time.sleep(14)
+        print("setup", S("""local p=game.Players:GetPlayers()[1] local an for _,d in workspace.Hub:GetDescendants() do if d:IsA('ProximityPrompt') and d:GetAttribute('GeodeCrack') then an=d.Parent break end end
+if not an then return 'no bench' end local at=an.Position+Vector3.new(5,0,5) p.Character.HumanoidRootPart.CFrame=CFrame.lookAt(Vector3.new(at.X,an.Position.Y+3,at.Z),an.Position) return 'ok'"""))
+        time.sleep(1.5)
+    run(setup, [(0.3, lambda: C("game.Players.LocalPlayer:SetAttribute('DevCleave', 'perfect') return 1"))], 2.5)
+elif scene == "refine":  # pass 3: the refinery stir (the Fx alone: no job is touched)
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') == "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1'); time.sleep(14)
+        print("setup", S("""local p=game.Players:GetPlayers()[1] local m=workspace:FindFirstChild('CrucibleMelt', true) if not m then return 'no melt' end
+local at=m.Position+Vector3.new(6,0,6) p.Character.HumanoidRootPart.CFrame=CFrame.lookAt(Vector3.new(at.X,m.Position.Y+3,at.Z),m.Position) return 'ok'"""))
+        time.sleep(1.5)
+    run(setup, [(0.3, lambda: S("game.ReplicatedStorage.Remotes.Fx:FireClient(game.Players:GetPlayers()[1], 'refine', 'stir', 30) return 1"))], 2.0)
 elif scene == "modal":
     def setup(): pass
     run(setup, [(0.2, lambda: C("game.Players.LocalPlayer:SetAttribute('DevJourney', true) return 1")),

@@ -228,7 +228,7 @@ function M.tidy(root, opt)
 				-- than left hanging in the air; anything else stays for its builder to fix (the doctor names the line)
 				local vol, allClutter = 0, true
 				for _, q in cl do vol += q.Size.X * q.Size.Y * q.Size.Z if not opt.clutter(q, top(q)) then allClutter = false end end
-				if allClutter and vol < 3 then
+				if allClutter and vol < 4.5 then
 					for _, q in cl do gone[q] = true q:Destroy() removed += 1 end
 				else
 					left += 1
@@ -246,6 +246,23 @@ local CAVE_CLUTTER_NAMES = { Talus = true, Pebble = true, Pebbles = true, Rubble
 	Boulder = true, SedimentSlab = true, RimBasin = true, Curtain = true } -- floor dressing buried in a landmark (the World Root, the Titan's face, the drapery; cave5/8 scans)
 local function signOf(p) -- the rest of a fork signpost (post, foot, boards, tips): it goes whole when it lands inside a landmark
 	local out = {}
+	local pm = p:FindFirstAncestorOfClass("Model")
+	if pm and pm.Parent and pm.Parent.Name == "Props" then -- a small prop (a rubble pile with its gem) goes whole: a gem was left hanging (cave13 "loose from its model")
+		local bits = pm:GetDescendants()
+		if #bits <= 16 then for _, q in bits do if q:IsA("BasePart") and q ~= p then table.insert(out, q) end end end
+		return out
+	end
+	if p.Parent and p.Parent.Name == "Camp" then -- a camp piece that gave way: what stood on it goes too (the small crate on the big one)
+		local top = p.Position.Y + p.Size.Y / 2
+		for _, q in p.Parent:GetChildren() do
+			if q ~= p and q:IsA("BasePart") then
+				local qb = q.Position.Y - q.Size.Y / 2
+				local l = p.CFrame:PointToObjectSpace(q.Position)
+				if math.abs(qb - top) < 0.15 and math.abs(l.X) <= p.Size.X / 2 and math.abs(l.Z) <= p.Size.Z / 2 then table.insert(out, q) end
+			end
+		end
+		return out
+	end
 	if string.sub(p.Name, 1, 4) ~= "Sign" or not p.Parent then return out end
 	for _, q in p.Parent:GetChildren() do
 		if q ~= p and q:IsA("BasePart") and string.sub(q.Name, 1, 4) == "Sign" and ((q.Position - p.Position) * Vector3.new(1, 0, 1)).Magnitude < 5 then table.insert(out, q) end
@@ -256,9 +273,9 @@ function M.caves(root)
 	return M.tidy(root, {
 		rock = function(p, t) return ROCKF[t] or (t == "Clay" and CLAYROCK[p.Name]) end,
 		ground = function() return false end,
-		clutter = function(p, t) return t == "Props" or (t == "Decor" and CAVE_CLUTTER_NAMES[p.Name]) or (t == "Landmark" and p.Name == "GlowPebble") or false end,
+		clutter = function(p, t) return t == "Props" or (t == "Decor" and CAVE_CLUTTER_NAMES[p.Name]) or (t == "Landmark" and (p.Name == "GlowPebble" or p.Name == "DigLamp")) or false end,
 		removableRock = function(p, t) return ROCKF[t] == true end, -- Cave v2's boxes give way to the Clay hall's hand-built rock
-		yields = function(_, t, other) return (t == "Camp" and other == "Kit") or (t == "Wayfinding" and other == "Landmark") end, -- the old camp's stones under the kit's new hearth; a signpost planted inside a landmark
+		yields = function(_, t, other) return (t == "Camp" and other == "Kit") or (t == "Wayfinding" and (other == "Landmark" or other == "Deposits" or other == "Kit")) end, -- the old camp's stones under the kit's new hearth; a signpost planted inside a landmark
 		with = signOf,
 		lift = function(p, t) if t ~= "Deposits" then return nil end local m = p:FindFirstAncestorOfClass("Model") return m and m.Parent and m.Parent.Name == "Deposits" and m or nil end,
 	})

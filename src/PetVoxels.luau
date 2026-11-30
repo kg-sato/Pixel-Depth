@@ -672,6 +672,35 @@ rigBuild = function(name)
 	-- gap as the bone turned (anim doctor v2 detached). Clamp it into both rest boxes, a few passes each way.
 	local box = {}
 	for _, g in rig.pieces do if g.role == "Tex" and not box[g.part] then box[g.part] = g end end
+	do -- ribbon links whose meshes stand a hair apart at rest (Kirin: 0.2 studs, RibbonL2 / L3) step back onto their parent link
+		local function aabb(g)
+			local cf, s = g.rest, g.size / 2
+			local e = Vector3.new(math.abs(cf.XVector.X) * s.X + math.abs(cf.YVector.X) * s.Y + math.abs(cf.ZVector.X) * s.Z,
+				math.abs(cf.XVector.Y) * s.X + math.abs(cf.YVector.Y) * s.Y + math.abs(cf.ZVector.Y) * s.Z,
+				math.abs(cf.XVector.Z) * s.X + math.abs(cf.YVector.Z) * s.Y + math.abs(cf.ZVector.Z) * s.Z)
+			return cf.Position - e, cf.Position + e
+		end
+		local links = {}
+		for part in rig.par do if string.sub(part, 1, 6) == "Ribbon" then table.insert(links, part) end end
+		table.sort(links, function(x, y) return (tonumber(string.match(x, "%d+$")) or 0) < (tonumber(string.match(y, "%d+$")) or 0) end) -- parents first
+		for _, part in links do
+			local a, b = box[part], box[rig.par[part]]
+			if a and b then
+				local alo, ahi = aabb(a)
+				local blo, bhi = aabb(b)
+				local shift = Vector3.zero
+				for _, ax in { "X", "Y", "Z" } do
+					local gapUp, gapDown = alo[ax] - bhi[ax], blo[ax] - ahi[ax]
+					local v = (gapUp > 0 and gapUp < 0.5) and -(gapUp + 0.04) or ((gapDown > 0 and gapDown < 0.5) and (gapDown + 0.04) or 0)
+					shift += Vector3.new(ax == "X" and v or 0, ax == "Y" and v or 0, ax == "Z" and v or 0)
+				end
+				if shift.Magnitude > 0 then
+					for _, g in rig.pieces do if g.part == part then g.rest = g.rest + shift g.p.CFrame = g.rest end end
+					if rig.piv[part] then rig.piv[part] += shift end
+				end
+			end
+		end
+	end
 	for part, par in rig.par do
 		local a, b, pv = box[part], box[par], rig.piv[part]
 		if a and b and pv then
@@ -750,6 +779,9 @@ rigAnimate = function(m, rig, now, dt, moving)
 	end
 	if not rig.nextAct then rig.nextAct = now + 2 + math.random() * 4 end
 	pose = pose or {}
+	-- an act that poses the head damps the idle gaze; eased in and out over ~0.2 s: switched off in one frame at an act's end it
+	-- turned the head (and Goldbristle's halo) 28 degrees at once (anim doctor rotpop, 2026-11-29)
+	rig.headHold = (rig.headHold or 0) + ((pose.head and 1 or 0) - (rig.headHold or 0)) * math.min(1, (dt or 1 / 60) * 10)
 	local rp = pose.root or {}
 	-- v16b CREATURE MOTION (the owner 2026-11-25: "move XYZ not just 2 dimensional up and downs. They should feel alive and
 	-- replicate real movement of creatures. Plan idle, and all other state animations"; plan: vault Projects/Pixel-_/Briefs/
@@ -962,6 +994,7 @@ rigAnimate = function(m, rig, now, dt, moving)
 				math.sin(rig.ph1 - k * 0.7 * wave) * amp * wave * (1 + 0.6 * idle) + math.sin(gp - k * 0.6) * 0.1 * w + ts.a * 0.18
 				+ (grp == "tail" and math.max(0, math.sin(t * 0.55 + rig.seed)) ^ 6 * math.sin(t * 7 - k * 0.9) * 0.3 * idle or 0), 0)
 			if grp == "tail" and k == 1 and pose.tail then r = r * CFrame.new():Lerp(pose.tail, aw) end
+			if prefix and string.sub(prefix, 1, 6) == "Ribbon" then r = CFrame.new():Lerp(r, 0.55) end -- Kirin's short ribbon links swing softer: at full swing a 0.2-stud gap opened between links (anim doctor detached)
 			return r
 		elseif grp == "tentacle" then -- trail behind the motion, flare with each pulse, lag on turns
 			local ph = (#(prefix or "") * 1.7) + k * 0.8
@@ -975,12 +1008,12 @@ rigAnimate = function(m, rig, now, dt, moving)
 				local hold = ph < 0.7 and ph / 0.7 or 1 - (ph - 0.7) / 0.3
 				bob = CFrame.new(0, 0, (hold - 0.5) * 0.045 * L * s * w * (1 - 0.6 * run)) -- a softer pigeon pump: 0.09 slid the head 0.3 studs off its neck
 			end
-			local r = bob * CFrame.Angles(math.sin(t * 1.3 - 0.5) * 0.04 * idle + breathe * 0.03 * idle + gzs.p * share, gzs.y * share * (pose.head and 0.3 or 1) + nk, 0)
+			local r = bob * CFrame.Angles(math.sin(t * 1.3 - 0.5) * 0.04 * idle + breathe * 0.03 * idle + gzs.p * share, gzs.y * share * (1 - 0.7 * rig.headHold) + nk, 0)
 			if pose.head then r = r * CFrame.new():Lerp(pose.head, aw * 0.4) end
 			return r
 		elseif grp == "head" then
 			local twitch = (t % (2.7 + rig.seed % 1.3)) < 0.14 and 0.1 or 0
-			local share = ((rig.nNeck or 0) > 0 and 0.6 or 1) * (pose.head and 0.25 or 1)
+			local share = ((rig.nNeck or 0) > 0 and 0.6 or 1) * (1 - 0.75 * rig.headHold)
 			local r = CFrame.Angles(gzs.p * share + math.sin(t * 1.3) * 0.05 * idle - step * 0.04 * w, gzs.y * share, math.sin(t * 0.9) * 0.06 * idle + twitch * idle + gzs.y * 0.25 * idle)
 			if (rig.nNeck or 0) == 0 and loco == "biped" and rig.hasWing then
 				local ph = (gp * 2 / TAU) % 1
@@ -1151,6 +1184,9 @@ function M.animate(m, now, dt, moving)
 	end
 	if not rig.nextAct then rig.nextAct = now + 2 + math.random() * 4 end
 	pose = pose or {}
+	-- an act that poses the head damps the idle gaze; eased in and out over ~0.2 s: switched off in one frame at an act's end it
+	-- turned the head (and Goldbristle's halo) 28 degrees at once (anim doctor rotpop, 2026-11-29)
+	rig.headHold = (rig.headHold or 0) + ((pose.head and 1 or 0) - (rig.headHold or 0)) * math.min(1, (dt or 1 / 60) * 10)
 	local rp = pose.root or {}
 	local base = root * CFrame.new(0, -ROOT_Y * s, 0) -- the feet
 	-- standing, the weight shifts from foot to foot and the body sways a little (judge: idle pets read as frozen statues)
@@ -1178,7 +1214,7 @@ function M.animate(m, now, dt, moving)
 		k = tonumber(k) or 1
 		local stem = base1 or name
 		if stem == "Head" or name == "Head" then
-			local r = CFrame.Angles(math.sin(t * 1.3) * 0.1 * (1 - w) - step * 0.05 * w, math.sin(t * 0.7) * 0.35 * (1 - w) * (pose.head and 0.3 or 1), math.sin(t * 0.9) * 0.08 + twitch * (1 - w))
+			local r = CFrame.Angles(math.sin(t * 1.3) * 0.1 * (1 - w) - step * 0.05 * w, math.sin(t * 0.7) * 0.35 * (1 - w) * (1 - 0.7 * rig.headHold), math.sin(t * 0.9) * 0.08 + twitch * (1 - w))
 			if pose.head then r = r * CFrame.new():Lerp(pose.head, aw) end
 			if rig.hasNeck then r = CFrame.new():Lerp(r, 0.65) end -- the neck takes the rest
 			return r

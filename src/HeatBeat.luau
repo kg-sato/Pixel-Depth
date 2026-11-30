@@ -95,6 +95,14 @@ function M:start()
 		elseif kind == "perfect" then
 			local r = self.result
 			r.Text, r.TextColor3, r.Visible = "PERFECT FORGE!" .. ((tonumber(a) or 0) > 0 and ("   +" .. tostring(a) .. " COINS") or ""), Color3.fromRGB(255, 220, 110), true
+			do -- Director's Canvas pass 3 (2026-11-29): the words slam in (0.55 -> 1.18 -> 1 on a Back ease) instead of just appearing
+				local sc = r:FindFirstChild("Slam") or Instance.new("UIScale")
+				sc.Name, sc.Parent, sc.Scale = "Slam", r, 0.55
+				local TS = game:GetService("TweenService")
+				local up = TS:Create(sc, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.18 })
+				up.Completed:Once(function() TS:Create(sc, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play() end)
+				up:Play()
+			end
 			self.sfx("upgrade", 0.85)
 			self.sfx("clink", 1.0)
 			self.sfx("clink", 1.5)

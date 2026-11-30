@@ -129,6 +129,44 @@ function M.start(E)
 			if E.shake then pcall(E.shake, 0.25) end
 			local em = melt:FindFirstChild("MeltEmbers")
 			if em then em:Emit(40) end
+			-- Director's Canvas pass 3 (2026-11-29), mark refineStir: a gold shock ring rolls out over the rim, a white-hot bloom
+			-- lies on the melt for 0.4 s and a column of steam twists up out of the bowl (eight puffs on a spiral)
+			pcall(function() require(script.Parent:WaitForChild("Cine", 1)).mark("refineStir") end)
+			local f = Instance.new("Folder")
+			f.Name, f.Parent = "RefineStir", workspace:FindFirstChild("ClientFX") or workspace
+			local function bit(size, col, mat, shape)
+				local q = Instance.new("Part")
+				q.Size, q.Color, q.Material, q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = size, col, mat, true, false, false, false, false
+				if shape then q.Shape = shape end
+				q.Parent = f
+				return q
+			end
+			local at = melt.Position + Vector3.new(0, melt.Size.Y / 2 + 0.1, 0)
+			local ring = bit(Vector3.new(0.2, 2, 2), Color3.fromRGB(255, 214, 107), Enum.Material.Neon, Enum.PartType.Cylinder)
+			local puffs = {}
+			for k = 1, 8 do puffs[k] = bit(Vector3.one * 0.6, Color3.fromRGB(236, 232, 244), Enum.Material.SmoothPlastic) end
+			local bloom = bit(Vector3.new(0.1, math.min(melt.Size.X, melt.Size.Z), math.min(melt.Size.X, melt.Size.Z)), Color3.fromRGB(255, 240, 200), Enum.Material.Neon, Enum.PartType.Cylinder) -- the white-hot bloom on the melt (the melt's own colour is the job's clock)
+			local t0 = os.clock()
+			task.spawn(function()
+				while os.clock() - t0 < 1.2 do
+					local t = os.clock() - t0
+					local u = math.min(t / 0.5, 1)
+					ring.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
+					ring.Size = Vector3.new(0.3, 3 + 15 * (1 - (1 - u) ^ 3), 3 + 15 * (1 - (1 - u) ^ 3)) -- wide enough to read from the town camera (p3j sheet)
+					ring.Transparency = 0.1 + 0.9 * u
+					bloom.CFrame = CFrame.new(at - Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+					bloom.Transparency = 0.15 + 0.85 * math.min(1, t / 0.4)
+					for k, pf in puffs do
+						local v = math.clamp((t - k * 0.06) / 0.9, 0, 1)
+						local a = k * 0.8 + v * 5
+						pf.CFrame = CFrame.new(at + Vector3.new(math.cos(a) * (0.4 + v * 1.6), 0.4 + v * 6, math.sin(a) * (0.4 + v * 1.6))) * CFrame.Angles(v * 3, k, 0)
+						pf.Size = Vector3.one * (0.8 + v * 2.6)
+						pf.Transparency = v <= 0 and 1 or (0.3 + 0.7 * v)
+					end
+					task.wait()
+				end
+				f:Destroy()
+			end)
 		end
 	end)
 end

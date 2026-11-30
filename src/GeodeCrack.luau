@@ -15,6 +15,7 @@ function M.start(E)
 	if not K or not CrackR then return end
 	local GOLD, WHITE, PINK = Color3.fromRGB(255, 214, 107), Color3.new(1, 1, 1), Color3.fromRGB(255, 0, 127)
 	local live -- { t0, folder, ring, conn, sent }
+	local cleave -- the 3D split (below)
 	local function anvil()
 		local hub = workspace:FindFirstChild("Hub")
 		for _, n in { "GeodeRefinery", "Forge" } do -- the part that carries the crack prompt (the refinery's bench since 2026-11-27)
@@ -37,6 +38,63 @@ function M.start(E)
 		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 		p.Parent = parent
 		return p
+	end
+	-- Director's Canvas pass 3 (2026-11-29), marks geodeCleave, geodeCore: the geode splits in 3D. A 0.1 s hold on the cracked
+	-- stone (the hitstop), then the two slate halves swing apart on a Back ease along the seam, the amethyst heart inside rises
+	-- and turns, and twelve shards (gold on a PERFECT, fewer and dull on a bad crack) fly out and fall; 1.5 s, then it all fades.
+	local okC, Cine = pcall(function() return require(script.Parent:WaitForChild("Cine", 2)) end)
+	if not okC then Cine = nil end
+	cleave = function(top, tier)
+		top = top * CFrame.new(0, 0.55, 0) -- drawn at twice the geode's size, centred a little higher: at 1:1 it was a speck from the town camera (p3i sheet)
+		local S2 = 2
+		local f = Instance.new("Folder")
+		f.Name, f.Parent = "GeodeCleave", workspace
+		local SLATE, AMETHYST = Color3.fromRGB(92, 84, 112), Color3.fromRGB(200, 140, 255)
+		local halves = { bit(f, Vector3.new(0.55, 1, 1.1) * S2, top * CFrame.new(-0.275 * S2, 0, 0), SLATE, Enum.Material.Slate), bit(f, Vector3.new(0.55, 1, 1.1) * S2, top * CFrame.new(0.275 * S2, 0, 0), SLATE, Enum.Material.Slate) }
+		for i, h in halves do bit(f, Vector3.new(0.06, 0.85 * S2, 0.95 * S2), h.CFrame * CFrame.new(i == 1 and 0.26 * S2 or -0.26 * S2, 0, 0), AMETHYST:Lerp(Color3.new(1, 1, 1), 0.3), Enum.Material.Neon) end -- the crystal lining on each cut face
+		local heart = {}
+		for k = 1, 5 do heart[k] = bit(f, Vector3.new(0.18, 0.5 + (k % 3) * 0.15, 0.18) * S2, top, tier == "perfect" and GOLD or AMETHYST, Enum.Material.Neon, 1) end
+		local n = tier == "bad" and 5 or 12
+		local shards = {}
+		for k = 1, n do shards[k] = { p = bit(f, Vector3.one * (0.14 + (k % 3) * 0.05) * S2, top, tier == "perfect" and (k % 3 == 0 and WHITE or GOLD) or (tier == "bad" and SLATE or AMETHYST), tier == "bad" and Enum.Material.Slate or Enum.Material.Neon), a = k * 2.39, v = 3 + (k % 4) } end
+		if Cine then Cine.mark("geodeCleave") end
+		task.wait(0.1)
+		local t0 = os.clock()
+		local marked = false
+		while os.clock() - t0 < 1.5 do
+			local t = os.clock() - t0
+			local open = Cine and Cine.backOut(math.min(t / 0.35, 1), 1.6) or math.min(t / 0.35, 1)
+			halves[1].CFrame = top * CFrame.new((-0.275 - 0.5 * open) * S2, 0, 0) * CFrame.Angles(0, 0, 0.9 * open)
+			halves[2].CFrame = top * CFrame.new((0.275 + 0.5 * open) * S2, 0, 0) * CFrame.Angles(0, 0, -0.9 * open)
+			local fade = math.clamp((t - 1.1) / 0.4, 0, 1)
+			for _, h in halves do h.Transparency = fade end
+			for _, d in f:GetChildren() do if d.Name == "Part" and d.Material == Enum.Material.Neon and d.Size.X < 0.1 then d.Transparency = fade end end
+			if t > 0.25 and not marked then marked = true if Cine then Cine.mark("geodeCore") end end
+			local rise = math.clamp((t - 0.15) / 0.5, 0, 1)
+			for k, h in ipairs(heart) do
+				local a = k * (math.pi * 2 / 5) + t * 2
+				h.CFrame = top * CFrame.new(math.cos(a) * 0.12 * S2, (0.2 + rise * 0.9) * S2, math.sin(a) * 0.12 * S2) * CFrame.Angles(math.cos(a) * 0.4, t * 3, math.sin(a) * 0.4)
+				h.Transparency = rise <= 0 and 1 or fade
+			end
+			for _, s in shards do
+				local ts = math.max(0, t - 0.08)
+				local out = Vector3.new(math.cos(s.a), 0, math.sin(s.a)) * s.v * 0.55 * ts * S2
+				s.p.CFrame = top * CFrame.new(out + Vector3.new(0, (s.v * ts - 6 * ts * ts) * S2, 0)) * CFrame.Angles(ts * 9, s.a, ts * 6)
+				s.p.Transparency = fade
+			end
+			task.wait()
+		end
+		f:Destroy()
+	end
+	if RunService:IsStudio() then -- test hook (spike/motion_verify.py geode): DevCleave = "perfect" / "good" / "bad" splits a geode on the bench
+		local plr = game:GetService("Players").LocalPlayer
+		plr:GetAttributeChangedSignal("DevCleave"):Connect(function()
+			local tier = plr:GetAttribute("DevCleave")
+			if not tier then return end
+			plr:SetAttribute("DevCleave", nil)
+			local an = anvil()
+			if an then task.spawn(cleave, an.CFrame * CFrame.new(0, an.Size.Y / 2 + 0.55, 0), tier) end
+		end)
 	end
 	local function press()
 		if not live or live.sent then return end
@@ -88,7 +146,7 @@ function M.start(E)
 			ws.Parent = word
 			word.Parent = bb
 			bb.Parent = holder
-			live = { t0 = a, folder = folder, sent = false, at = top.Position }
+			live = { t0 = a, folder = folder, sent = false, at = top.Position, top = top }
 			live.conn = RunService.RenderStepped:Connect(function()
 				local u = (workspace:GetServerTimeNow() - a - K.open) / K.shrink
 				local r = 1 - math.clamp(u, 0, 1)
@@ -107,8 +165,10 @@ function M.start(E)
 			E.sfx("click", 0.8)
 		elseif what == "done" then
 			local at = live and live.at
+			local topCF = live and live.top
 			clear()
 			local tier, gems, gold = a, tonumber(b) or 0, tonumber(c) or 0
+			if topCF then task.spawn(cleave, topCF, tier) end
 			if at and E.burst then
 				local col = tier == "perfect" and GOLD or Color3.fromRGB(200, 140, 255)
 				E.burst(at, Vector3.yAxis, col, tier == "perfect" and 40 or (tier == "good" and 22 or 8))

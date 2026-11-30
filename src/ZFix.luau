@@ -68,15 +68,22 @@ local function pass(root, PUSH)
 						-- cave voxel blocks never move: Cave v2's greedy blocks only touch, never overlap, and pushing them made new
 						-- overlaps with their neighbours pass after pass (11-20 pairs west of the Clay hall, 2026-11-20). The prop moves instead.
 						local fv, gv = isVoxel(f.p), isVoxel(g.p)
-						if fv and gv then m = nil elseif fv then m = g elseif gv then m = f end
+						local shrink = fv and gv -- two voxel blocks: the smaller one's face steps IN (a push made new overlaps; a shrink cannot)
+						if fv and not gv then m = g elseif gv and not fv then m = f end
+						if shrink then -- only a face the other face covers whole: a partly covered one opened see-through cracks (aud5: 21 gaps)
+							local o = m == f and g or f
+							local covered = m.b0 >= o.b0 - EPS and m.b1 <= o.b1 + EPS and m.d0 >= o.d0 - EPS and m.d1 <= o.d1 + EPS
+							if not covered or ({ m.p.Size.X, m.p.Size.Y, m.p.Size.Z })[m.li] < 0.6 then m = nil end
+						end
 						local tag = m and (m.a .. ":" .. m.s)
 						if m then pushed[m.p] = pushed[m.p] or {} end
 						if m and not pushed[m.p][tag] then
 							pushed[m.p][tag] = true
 							local p = m.p
 							local sz = { p.Size.X, p.Size.Y, p.Size.Z }
-							sz[m.li] += PUSH
-							local shift = Vector3.new(m.a == 1 and 1 or 0, m.a == 2 and 1 or 0, m.a == 3 and 1 or 0) * (m.s * PUSH / 2)
+							local d = shrink and -PUSH or PUSH
+							sz[m.li] += d
+							local shift = Vector3.new(m.a == 1 and 1 or 0, m.a == 2 and 1 or 0, m.a == 3 and 1 or 0) * (m.s * d / 2)
 							p.Size = Vector3.new(sz[1], sz[2], sz[3])
 							p.CFrame = p.CFrame + shift
 							n += 1
@@ -160,6 +167,7 @@ local function passAny(root, PUSH)
 					if f.p ~= g.p and (f.p.Color ~= g.p.Color or f.p.Material ~= g.p.Material or not FLAT2[f.p.Material]) and sep2(f.P, g.P) > EPS then
 						local m = f.vol <= g.vol and f or g
 						local fv, gv = isVoxel(f.p), isVoxel(g.p)
+						local shrink = false -- two voxel blocks at a turn: left alone (the axis pass shrinks covered ones)
 						if fv and gv then m = nil elseif fv then m = g elseif gv then m = f end
 						local tag = m and (m.li .. ":" .. tostring(m.n))
 						if m then pushed[m.p] = pushed[m.p] or {} end
@@ -167,9 +175,10 @@ local function passAny(root, PUSH)
 							pushed[m.p][tag] = true
 							local p = m.p
 							local sz = { p.Size.X, p.Size.Y, p.Size.Z }
-							sz[m.li] += PUSH
+							local d = shrink and -PUSH or PUSH
+							sz[m.li] += d
 							p.Size = Vector3.new(sz[1], sz[2], sz[3])
-							p.CFrame = p.CFrame + m.n * (PUSH / 2)
+							p.CFrame = p.CFrame + m.n * (d / 2)
 							n += 1
 						end
 					end

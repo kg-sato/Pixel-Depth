@@ -226,10 +226,11 @@ local function stringLights(g, a, b, sag, n)
 		local u = i / n
 		local p = a:Lerp(b, u) - Vector3.new(0, math.sin(u * math.pi) * sag, 0)
 		local bulb = vox(g, "Bulb", Vector3.new(0.8, 0.8, 0.8), CFrame.new(p), i % 3 == 0 and Color3.fromRGB(255, 157, 176) or LAMP, { CanCollide = false, Material = Enum.Material.Neon })
+		bulb:SetAttribute("StrungLight", true) -- hung across the canopy by design (the terrain doctor's floating rule skips it)
 		if i % 4 == 2 then glow(bulb, LAMP, 14, 0.5) end
 		if i < n then
 			local q = a:Lerp(b, (i + 1) / n) - Vector3.new(0, math.sin((i + 1) / n * math.pi) * sag, 0)
-			vox(g, "Wire", Vector3.new(0.15, 0.15, (q - p).Magnitude), CFrame.lookAt((p + q) / 2, q), PAL.wood[1], { CanCollide = false })
+			vox(g, "Wire", Vector3.new(0.15, 0.15, (q - p).Magnitude), CFrame.lookAt((p + q) / 2, q), PAL.wood[1], { CanCollide = false }):SetAttribute("StrungLight", true)
 		end
 	end
 end
@@ -1077,7 +1078,7 @@ function Hub.build(parent, origin)
 			for _, dx in { -1.6, 1.6 } do vox(g, "SignChain", Vector3.new(0.15, 1.2, 0.15), CFrame.new(sp + Vector3.new(dx, 1.35, 0)), PAL.stone[1], { CanCollide = false }) end
 		end
 		prompt(anvil, "Upgrade", "Forge", "forge")
-		raccoon("Bolt", at(1.8, 1.4, 4.6)) -- the smith only forges (town overhaul 2026-11-27: his second "Sell ore" prompt beside the anvil is gone; ore sells at the market)
+		raccoon("Bolt", at(1.8, 1.4, 6.4)) -- 6.4 (was 4.6): his head stood in the anvil hammer and the FORGE sign's frame (terrain doctor overlap, hub13) -- the smith only forges (town overhaul 2026-11-27: his second "Sell ore" prompt beside the anvil is gone; ore sells at the market)
 	end
 
 	-- 5. Trophy hall (north-east; ref art/hub/pdv4_trophy_s61.jpg): a wide stone hall, stepped plum shingle roof, three horned
@@ -1830,8 +1831,9 @@ function Hub.build(parent, origin)
 		local q = m:FindFirstChild("Quest")
 		if q then q:Destroy() end
 		local hand = cf * CFrame.new(0.9, 2.2, 1.2)
-		vox(m, "Stick", Vector3.new(0.18, 0.18, 3), hand * CFrame.Angles(0.35, 0, 0) * CFrame.new(0, 0, 1.2), PAL.wood[3], { CanCollide = false })
-		local mm = vox(m, "Marshmallow", Vector3.new(0.6, 0.6, 0.6), hand * CFrame.Angles(0.35, 0, 0) * CFrame.new(0, 0, 2.8), PAL.cream[3], { CanCollide = false })
+		local reach = v[1] == "Juniper" and 0.9 or 0
+		vox(m, "Stick", Vector3.new(0.18, 0.18, 3 + reach), hand * CFrame.Angles(-0.12, 0, 0) * CFrame.new(0, 0, 1.2 + reach / 2), PAL.wood[3], { CanCollide = false }) -- -0.12 (was 0.35): the stick dipped the mallow into the base log (terrain doctor overlap); now it hangs over the flames
+		local mm = vox(m, "Marshmallow", Vector3.new(0.6, 0.6, 0.6), hand * CFrame.Angles(-0.12, 0, 0) * CFrame.new(0, 0, 2.8 + reach), PAL.cream[3], { CanCollide = false }) -- Juniper's stick reaches further: at 2.8 the mallow sat in the log (doctor overlap), past it lies the fire
 		local puff = Instance.new("ParticleEmitter") -- a toasty puff now and then
 		puff.Rate, puff.Lifetime, puff.Speed, puff.EmissionDirection = 1.2, NumberRange.new(1, 1.6), NumberRange.new(1, 2), N.Top
 		puff.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1.1) })

@@ -634,6 +634,8 @@ function M.play(opt)
 		local sg = Instance.new("SurfaceGui")
 		sg.Face, sg.SizingMode, sg.PixelsPerStud, sg.LightInfluence, sg.Brightness = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 60, 0, 1.05 -- 1.6 bloomed the yellow LEAN! into a white blob (Gemini audit 2026-11-18)
 		sg.Parent = board
+		K.boards = K.boards or {}
+		table.insert(K.boards, { board, sg })
 		local holder = Instance.new("Frame")
 		holder.Size, holder.Position, holder.AnchorPoint, holder.BackgroundTransparency = UDim2.fromScale(0.9, 0.8), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5), 1
 		holder.Parent = sg
@@ -1006,6 +1008,15 @@ function M.play(opt)
 	local last = os.clock()
 	snd.rumble:Play()
 	shakeAmp = 0.3
+	-- Director's Canvas pass 1 (2026-11-29), marks escapeGo, escapeCavern, escapeExit, escapeBurst, escapeLand:
+	--   "ESCAPE!" -> "The cavern opens" (on the trestle the view widens +10 degrees and dips 6 to the crystals below, easing back
+	--   over 1.2 s) -> "Daylight" (the exit) -> "Burst out" (the cart leaps from the shaft) -> "Touchdown" (a 0.08 s hitstop on
+	--   the landing frame, a field-of-view punch and a dust ring round the shaft's rim).
+	local okCine, Cine = pcall(function() return require(script.Parent:WaitForChild("Cine", 2)) end)
+	if not okCine then Cine = nil end
+	local marked = {}
+	local function mark(n) if Cine and not marked[n] then marked[n] = true Cine.mark(n) end end
+	local cavT, holdT, punch = nil, 0, 0
 	RunService:BindToRenderStep("MinecartEscape", Enum.RenderPriority.Camera.Value + 20, function()
 		local now = os.clock()
 		local dt = math.min(now - last, 0.1)
@@ -1045,6 +1056,7 @@ function M.play(opt)
 			elseif t >= 0 and lastCount > 0 then
 				lastCount = 0
 				big.Text = "ESCAPE!"
+				mark("escapeGo")
 				hud.pop(big)
 				sfx("upgrade", 1.1)
 				play("whoosh", 1)
@@ -1299,6 +1311,7 @@ function M.play(opt)
 			hud.warn(t > 0 and (not K.replica or (K.job == "lookout" and (warnDir == "up" or warnDir == "down"))) and not (K.host and K.crew.lookout and (warnDir == "up" or warnDir == "down")) and warnDir or nil, now) -- each rider is warned only of what its own job answers
 			snd.rumble.Volume = 0.15 + near * 0.6
 			local inCav = dist > CAV0 and dist < CAV1
+			if inCav and not cavT then cavT = t mark("escapeCavern") end
 			if atmo then atmo.Density = inCav and 0.05 or math.min(atmoDensity or 0.14, 0.14) end
 			-- recycle tunnel pieces that fell behind
 			for _, pc in tunnel.pieces do
@@ -1334,12 +1347,18 @@ function M.play(opt)
 			cam.CameraType = Enum.CameraType.Scriptable
 			local eye = (base * CFrame.new(laneX() * 0.9 + K.sx, 3.8 + jumpY * 0.85 - duckY, 0.6 + K.sz)).Position
 			local look = (pathCF(dist + 12) * CFrame.new(laneX() * 0.4, 3.9 + jumpY * 0.5 - duckY * 0.8, 0)).Position -- looks into the bend before it arrives
-			cam.CFrame = CFrame.lookAt(eye, look, base.UpVector) * CFrame.Angles(0, 0, roll + bank) * CFrame.Angles((math.random() - 0.5) * sh * 0.06, (math.random() - 0.5) * sh * 0.06, 0)
-			cam.FieldOfView = C.FP_FOV + (calm and 0 or math.min(#boostUntil, 3) * 3 + math.clamp(speed / 48, 0, 1) * 5) -- widens with speed and with each boost
+			local reveal = (cavT and not calm) and math.sin(math.clamp((t - cavT) / 1.2, 0, 1) * math.pi) or 0 -- the cavern opens: wide and looking down, then back
+			cam.CFrame = CFrame.lookAt(eye, look, base.UpVector) * CFrame.Angles(0, 0, roll + bank) * CFrame.Angles(-math.rad(6) * reveal, 0, 0) * CFrame.Angles((math.random() - 0.5) * sh * 0.06, (math.random() - 0.5) * sh * 0.06, 0)
+			cam.FieldOfView = C.FP_FOV + 10 * reveal + (calm and 0 or math.min(#boostUntil, 3) * 3 + math.clamp(speed / 48, 0, 1) * 5) -- widens with speed and with each boost
+			for i = #(K.boards or {}), 1, -1 do -- a warning board the cart passes at arm's length hides its word: a giant clipped "P!" filled half the view (Gemini p1h)
+				local bd = K.boards[i]
+				if not bd[1].Parent then table.remove(K.boards, i) else bd[2].Enabled = (bd[1].Position - cam.CFrame.Position).Magnitude > 7 end
+			end
 			air.step(cam.CFrame, speed, calm)
 			speedLines(now, calm and 0 or math.clamp((speed - 30) / 18, 0, 1)) -- streaks at the screen edges as the cart picks up speed
 			if dist >= E.dist then -- out of the tunnel: tell the server, wait for it to move us to town, then burst out of the shaft
 				phase = "wait"
+				mark("escapeExit")
 				if K.steamStep then K.steamStep(now) end -- the run is over: the crew's bars and buttons leave the screen
 				if K.crewStep then K.crewStep(now) end
 				resultAt, runTime = t, t
@@ -1382,6 +1401,8 @@ function M.play(opt)
 				end
 			end
 		elseif phase == "town" then
+			mark("escapeBurst")
+			if holdT > 0 then holdT -= dt resultAt += dt end -- the touchdown hitstop: the arc holds still for its 0.08 s
 			local u = t - resultAt
 			flash.BackgroundTransparency = smooth(0.2, 0.6, u) -- the flash holds a beat so the burst, not the empty stop, is the first thing seen (Gemini full1119i)
 			local cart0 = opt.cart:GetPivot()
@@ -1403,13 +1424,29 @@ function M.play(opt)
 			end
 			if u > 0.9 and not landed then
 				landed = true
+				mark("escapeLand")
+				if not calm then
+					holdT, punch = 0.08, 1
+					local ring = part(world, Vector3.new(0.3, 4, 4), CFrame.new(cart0.Position - Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(236, 214, 180), { Shape = Enum.PartType.Cylinder, Transparency = 0.2 })
+					task.spawn(function() -- a dust ring rolls out over the shaft's rim
+						local r0 = os.clock()
+						while os.clock() - r0 < 0.6 and ring.Parent do
+							local k = (os.clock() - r0) / 0.6
+							ring.Size = Vector3.new(0.3, 4 + 18 * (1 - (1 - k) ^ 3), 4 + 18 * (1 - (1 - k) ^ 3))
+							ring.Transparency = 0.2 + 0.8 * k
+							task.wait()
+						end
+						ring:Destroy()
+					end)
+				end
 				shakeAmp = calm and 0 or 0.4
 				sfx("breakRock", 0.8)
 				sfx("coin", 1.1)
 			end
 			local eye = (cart0 * CFrame.new(0, 9, 13)).Position
 			cam.CameraType = Enum.CameraType.Scriptable
-			cam.FieldOfView = 70
+			punch = math.max(0, punch - dt * 4)
+			cam.FieldOfView = 70 - 8 * punch -- the touchdown punch
 			shakeAmp = math.max(0, shakeAmp - dt * 1.2)
 			cam.CFrame = CFrame.lookAt(eye, cf.Position + Vector3.new(0, 1.5, 0)) * CFrame.Angles((math.random() - 0.5) * shakeAmp * 0.06, (math.random() - 0.5) * shakeAmp * 0.06, 0)
 			if u > 0.85 and not card then
