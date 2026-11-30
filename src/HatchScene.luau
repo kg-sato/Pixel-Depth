@@ -826,6 +826,8 @@ function M.play(opt)
 	local started = os.clock()
 	while not done and os.clock() - started < 25 do task.wait() end -- never hang the player in the scene
 	RunService:UnbindFromRenderStep("HatchScene")
+	for _, c in gui:GetChildren() do if c ~= veil and c:IsA("GuiObject") then c.Visible = false end end -- the name card stood over the restored town and HUD while the veil lifted (finale strips fy5, fx)
+	capGui.Enabled = false
 	for kk, v in saved do Lighting[kk] = v end
 	if atmo and atmoSaved then for kk, v in atmoSaved do atmo[kk] = v end end
 	for _, e in off do e.Enabled = true end

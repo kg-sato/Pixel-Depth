@@ -435,9 +435,9 @@ function M.apply(SIG)
 			local st = ctx.state
 			if not st.voidStarted then st.voidStarted = true start(ctx) st.rings = st.rings or {} end
 			if st.prism then st.prism.destroy() st.prism = nil end
-			if st.core then st.core.Size = Vector3.one * 3 st.core.Transparency = 0.2 end
+			if st.core then st.core.Size = Vector3.one * 3 st.core.Transparency = 0.45 end -- (0.2 and a 9-stud flare whited out two frames: finale strip fz)
 			for _, m in st.rings or {} do for _, b in m do b.p.Size = Vector3.new(0.1, 0.1, 0.36) end end -- small again: the base reveal folds them into the arch
-			if st.coreL then st.coreL.Brightness, st.coreL.Range = 6, 22 end
+			if st.coreL then st.coreL.Brightness, st.coreL.Range = 3.5, 22 end
 			burst(ctx)
 		end
 		local reveal = void.reveal
@@ -445,10 +445,10 @@ function M.apply(SIG)
 			reveal(ctx, s, dt)
 			local st = ctx.state
 			if st.core then -- the detonation: the core flares and fades
-				local k = math.clamp(s / 0.5, 0, 1)
-				st.core.Size = Vector3.one * (3 + k * 6)
-				st.core.Transparency = 0.2 + k * 0.8
-				if st.coreL then st.coreL.Brightness = math.max(0, 6 - s * 8) end
+				local k = math.clamp(s / 0.4, 0, 1)
+				st.core.Size = Vector3.one * (3 + k * 4)
+				st.core.Transparency = 0.45 + k * 0.55
+				if st.coreL then st.coreL.Brightness = math.max(0, 3.5 - s * 8) end
 			end
 		end
 	end
