@@ -268,9 +268,15 @@ function M.play(opt)
 	local pg = plr:WaitForChild("PlayerGui")
 	local gui = Instance.new("ScreenGui")
 	gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder, gui.ZIndexBehavior = "HatchSceneGui", true, false, 31, Enum.ZIndexBehavior.Sibling
-	local hidden = {}
+	local hidden, guards = {}, {}
 	for _, g in pg:GetChildren() do
-		if g:IsA("ScreenGui") and g.Enabled then g.Enabled = false table.insert(hidden, g) end
+		if g:IsA("ScreenGui") then
+			if g.Enabled then g.Enabled = false table.insert(hidden, g) end
+			-- a cut that ends during the hatch (a trophy inspect) turned the HUD back on over it (finale strip fz5): it stays off till the hatch ends
+			table.insert(guards, g:GetPropertyChangedSignal("Enabled"):Connect(function()
+				if g.Enabled then g.Enabled = false if not table.find(hidden, g) then table.insert(hidden, g) end end
+			end))
+		end
 	end
 	gui.Parent = pg
 	local function frame(props)
@@ -824,6 +830,7 @@ function M.play(opt)
 	if atmo and atmoSaved then for kk, v in atmoSaved do atmo[kk] = v end end
 	for _, e in off do e.Enabled = true end
 	for _, d in hiddenVm do if d.Parent then d.LocalTransparencyModifier = 0 end end
+	for _, c in guards do c:Disconnect() end
 	for _, g in hidden do if g.Parent then g.Enabled = true end end
 	for kk, v in camSaved do pcall(function() cam[kk] = v end) end
 	world:Destroy()

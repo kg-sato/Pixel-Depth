@@ -15,7 +15,7 @@ local M = {}
 
 local DIST = 0.7 -- (1.1 still let a crate the player leaned on cover the wheel) studs from the eye to the panel's middle: close, so no post, wall or rock can stand in front of a menu (it was 4 and a lantern post covered the bag)
 local YAW, PITCH, FILL = 2.2, 1.4, 0.88 -- tour 1127n: 2.2 (was 3.2) so the right side keeps its size -- audit 2026-11-26 (3D panel rule): 3.2 degrees (was 7) keeps the far edge at 85% or more of the near edge's size, so right-side text stops shrinking; degrees turned away, degrees leaned back, share of the view it fills (the user, 2026-11-12: 15 and 4 leaned too far; face the player 5 to 10 degrees more)
-local SKIP = { ARSettings = true } -- menus that are already in the world
+local SKIP = { ARSettings = true, CineVeil = true } -- menus that are already in the world; CineVeil: a boss cut's empty full-screen modal (on the panel its plates drew a dark screen-sized slab over the cut, finale 2026-11-30)
 local READABLE = { Codex = true, Forge = true } -- menus whose small labels keep a floor size on the panel
 
 function M.start(E)
