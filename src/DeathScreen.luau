@@ -291,7 +291,7 @@ function M.start(E)
 		E.sfx("land", 0.6)
 		local my = show({ shatter = true, title = why == "fell" and "LOST TO THE GLOOM" or "THE LAKE TOOK YOU", big = lost > 0 and ("-" .. E.commas(lost) .. " ORE") or "NOTHING LOST",
 			note = "Waking by the campfire...", secs = 2.2, dark = 0, edges = 0, y = 0.84, scale = 0.62 }) -- a caption under the 3D sequence, not a card over it
-		task.delay(0.4, function() if playing then E.gui.Enabled = false end end) -- the HUD showed through the dark
+		E.gui.Enabled = false -- at once (was 0.4 s: the HUD sat on the start of the 3D cut, anim doctor hudleak); the card is on the top layer
 		task.delay(0.35, function()
 			E.sfx("error", 0.7)
 			if lost > 0 then -- the lost ore counts down to nothing

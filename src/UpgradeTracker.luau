@@ -282,7 +282,7 @@ function M.start(E)
 		return true
 	end
 
-	game:GetService("RunService").Heartbeat:Connect(function()
+	game:GetService("RunService").Heartbeat:Connect(function(dt)
 		local scrim = gui:FindFirstChild("Scrim")
 		local busy = (E.isBusy and E.isBusy()) or (scrim and scrim.Visible and scrim.BackgroundTransparency < 0.9) -- a minigame or a modal is up
 		-- the pill shows for 8 s after its numbers change, then steps away (top games keep the HUD small: vault
@@ -328,7 +328,15 @@ function M.start(E)
 				local full = b.w * k
 				local w = math.clamp(free, 160, full) -- 160: a 34-character step never breaks into three lines
 				local h = b.o:GetAttribute("BandH") or b.h -- the step card asks for 78 when its line wraps (directive v13)
-				b.o.Size = UDim2.fromOffset(w, h * k * (w < full * 0.62 and 1.3 or 1)) -- squeezed: a line taller, the text wraps
+				local th = h * k * (w < full * 0.62 and 1.3 or 1) -- squeezed: a line taller, the text wraps
+				local e = b.cw and 1 - math.exp(-dt * 16) or 1 -- eased, not snapped: a right-docked card's left edge (its icon) jumped 47 px when a new step changed its width (anim doctor, death)
+				b.cw = (b.cw or w) + (w - (b.cw or w)) * e
+				b.ch = (b.ch or th) + (th - (b.ch or th)) * e
+				if math.abs(b.cw - w) < 0.5 then b.cw = w end
+				if math.abs(b.ch - th) < 0.5 then b.ch = th end
+				b.o.Size = UDim2.fromOffset(b.cw, b.ch)
+			else
+				b.cw, b.ch = nil, nil -- hidden: the next show takes its size at once
 			end
 		end
 	end)

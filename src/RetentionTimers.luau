@@ -105,7 +105,10 @@ function M.start(E)
 	local acc = 1
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
-		if acc < 0.25 then return end
+		if acc < 0.25 then
+			if (E.vmHook and E.vmHook.modalOpen) or (E.isBusy and E.isBusy()) then holder.Visible = false end -- a cut's veil or a modal hides the pill the same frame (it lagged 0.25 s into the boss reveal: anim doctor hudleak)
+			return
+		end
 		acc = 0
 		local boss = gui:FindFirstChild("BossBar", true)
 		local chest = E.plr.PlayerGui:FindFirstChild("DailyChest")
