@@ -44,6 +44,12 @@ function M.tidy(root, opt)
 		return t
 	end
 	local function hk(x, y, z) return x .. ":" .. y .. ":" .. z end
+	local modelOf = {} -- each part's model, looked up once (asked for every candidate pair, it was the pass's main cost at startup)
+	local function model(p)
+		local m = modelOf[p]
+		if m == nil then m = p:FindFirstAncestorOfClass("Model") or false modelOf[p] = m end
+		return m or nil
+	end
 	local function index(p)
 		local lo, hi = worldBox(p.CFrame, p.Size)
 		box[p] = { lo, hi }
@@ -86,7 +92,7 @@ function M.tidy(root, opt)
 			near(b[1], b[2], function(q)
 				if q == p or gone[q] or gone[p] or done[q] < done[p] or math.min(q.Size.X, q.Size.Y, q.Size.Z) < 0.15 then return false end
 				if top(p) == top(q) then return false end -- one system's own stacked pieces
-				local mp, mq = p:FindFirstAncestorOfClass("Model"), q:FindFirstAncestorOfClass("Model")
+				local mp, mq = model(p), model(q)
 				if mp and mp == mq and mp ~= root and #mp:GetChildren() < 200 then return false end
 				local va, vb = p.Size.X * p.Size.Y * p.Size.Z, q.Size.X * q.Size.Y * q.Size.Z
 				local small, big = (va <= vb) and p or q, (va <= vb) and q or p
