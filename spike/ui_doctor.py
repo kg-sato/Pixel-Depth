@@ -169,7 +169,8 @@ def tour_both(tag, only=None):
         print(f"#### {suf}: viewport {vp[0]:.0f} x {vp[1]:.0f}")
         out[suf] = tour(tag + suf, only)
         if "true" in N.lua('return tostring(game.Players.LocalPlayer:GetAttribute("InCave"))', "Client"):
-            N.lua('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1', "Client"); time.sleep(18)
+            N.lua('game.Players:GetPlayers()[1]:SetAttribute("InCave", false) return 1', "Server")  # straight to town: from the caves "up" is the 50 s minecart escape, which ran on into the next tests
+            N.lua('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1', "Client"); time.sleep(6)
     print("TOUR BOTH", tag, "| H total desktop", sum(out["d"].values()), "phone", sum(out["p"].values()))
     return out
 

@@ -171,7 +171,10 @@ function M.start(E)
 			if left ~= lastLeft then
 				lastLeft = left
 				ribbonText.Text = ("THE WORLD TREE ROOTS ARE STIRRING  -  RETURN TO CAMP  %d:%02d"):format(left // 60, left % 60)
-				E.pop(ribbon, 1.08, 0.3)
+				local TS = game:GetService("TweenService") -- a soft swell each second (E.pop snapped the 680 px ribbon 8% in one frame: anim doctor jitter)
+				local rs = ribbon:FindFirstChildOfClass("UIScale") or Instance.new("UIScale", ribbon)
+				TS:Create(rs, TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.035 }):Play()
+				task.delay(0.09, function() TS:Create(rs, TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Scale = 1 }):Play() end)
 			end
 			local k = 1 - math.clamp(left / E.C.EVENTS.rootsWarn, 0, 1)
 			if not creeping then creeping = true if Cine then Cine.mark("rootsCreep") end end
@@ -207,7 +210,7 @@ function M.start(E)
 		end
 		local hud = E.gui:FindFirstChild("CaveHud")
 		local loot = hud and hud:FindFirstChild("ResultDim")
-		ribbon.Visible = left ~= nil and left > 0 and not (E.isBusy and E.isBusy()) and not (loot and loot.Visible) -- not under a minigame or its loot card
+		ribbon.Visible = left ~= nil and left > 0 and not (E.isBusy and E.isBusy()) and not (loot and loot.Visible) and not (Cine and Cine.active()) -- not under a minigame, its loot card or a cut (it sat on the boss cuts: anim doctor hudleak)
 	end)
 end
 

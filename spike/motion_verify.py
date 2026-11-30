@@ -25,6 +25,10 @@ VP = (0.0055, 0.2184, 0.9945, 0.924)  # Studio's viewport inside its maximised w
 
 def C(code): return (N.lua(code, "Client").splitlines() or ["?"])[-1]
 def S(code): return (N.lua(code, "Server").splitlines() or ["?"])[-1]
+def to_town():  # straight up to town: from the caves Surface "up" is the 50 s minecart escape, which ran over the next scenes (finale 2026-11-30)
+    if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') == "true":
+        S('game.Players:GetPlayers()[1]:SetAttribute("InCave", false) return 1')
+        C('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1'); time.sleep(5)
 
 
 MARKER = """
@@ -313,8 +317,8 @@ elif scene == "roots":  # pass 4: Roots Stirring (an 8 s warning: tendrils and f
         if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":
             C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
         print("setup", S("""local p=game.Players:GetPlayers()[1] local h=p.Character.HumanoidRootPart local best,bd=nil,0
-for _,d in workspace.Caves.Deposits:GetChildren() do local pp=d.PrimaryPart if pp then local m=(pp.Position-h.Position).Magnitude if m>60 and m<110 and (not best or m<bd) then best,bd=pp,m end end end
-if not best then return 'no spot' end h.Anchored=true h.AssemblyLinearVelocity=Vector3.zero h.CFrame=CFrame.new(best.Position+Vector3.new(3,3,3), best.Position) task.wait(0.5) h.Anchored=false return 'ok '..math.floor(bd)..' camp '..tostring(game.ReplicatedStorage.Shared.Config and require(game.ReplicatedStorage.Shared.Config).campAt(h.Position))"""))  # away from camp: the sweep skips players already there
+for _,d in workspace.Caves.Deposits:GetChildren() do local pp=d.PrimaryPart if pp then local m=(pp.Position-h.Position).Magnitude if m>60 and m<110 and not require(game.ReplicatedStorage.Shared.Config).campAt(pp.Position) and (not best or m<bd) then best,bd=pp,m end end end
+if not best then return 'no spot' end h.Anchored=true h.AssemblyLinearVelocity=Vector3.zero h.CFrame=CFrame.new(best.Position+Vector3.new(0,4,0)) task.wait(0.5) h.Anchored=false return 'ok '..math.floor(bd)..' camp '..tostring(game.ReplicatedStorage.Shared.Config and require(game.ReplicatedStorage.Shared.Config).campAt(h.Position))"""))  # away from camp: the sweep skips players already there
         time.sleep(1.5)
     run(setup, [(0.3, lambda: S("workspace:SetAttribute('DevRoots', 8) return 1"))], 12.0)  # CaveEvents' own Studio hook: the warning, then the real sweep
 elif scene == "chest":  # pass 4: the daily chest (display only: the Fx alone, nothing is granted)
@@ -323,16 +327,14 @@ elif scene == "chest":  # pass 4: the daily chest (display only: the Fx alone, n
     C("game.Players.LocalPlayer:SetAttribute('DevChestClose', true) return 1")
 elif scene == "sell":  # pass 4: the sell geyser (the Fx alone, nothing is paid); the player stands by the town's sell stall
     def setup():
-        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') == "true":
-            C('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1'); time.sleep(14)
+        to_town()
         print("setup", S("""local p=game.Players:GetPlayers()[1] local st for _,d in workspace.Hub:GetDescendants() do if d:IsA('BasePart') and d:GetAttribute('Station')=='sell' then st=d break end end
 if not st then return 'no stall' end local at=st.Position+Vector3.new(7,0,7) p.Character.HumanoidRootPart.CFrame=CFrame.lookAt(Vector3.new(at.X,st.Position.Y+3,at.Z),Vector3.new(st.Position.X,st.Position.Y+3,st.Position.Z)) return 'ok'"""))
         time.sleep(1.5)
     run(setup, [(0.3, lambda: S("game.ReplicatedStorage.Remotes.Fx:FireClient(game.Players:GetPlayers()[1], 'sold', 1200, {}, {['1.1']=3}) return 1"))], 3.0)
 elif scene == "trophy":  # pass 4: the trophy inspect cut (DevTrophyCut plays it for a case, earned or not)
     def setup():
-        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') == "true":
-            C('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1'); time.sleep(14)
+        to_town()
         print("setup", S("""local p=game.Players:GetPlayers()[1] local h=workspace.Hub:FindFirstChild('TrophyHouse') if not h then return 'no house' end
 local c=h:GetPivot() local at=c.Position+c.LookVector*-30 p.Character.HumanoidRootPart.CFrame=CFrame.lookAt(Vector3.new(at.X,c.Y+4,at.Z),Vector3.new(c.X,c.Y+4,c.Z)) return 'ok'"""))
         time.sleep(1.5)
@@ -352,16 +354,14 @@ elif scene == "escape":  # pass 1: the minecart escape's beats (the real ride up
     run(setup, [(0.3, lambda: C('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1'))], 62.0)
 elif scene == "geode":  # pass 3: the geode cleave on the refinery bench (DevCleave alone: nothing is paid)
     def setup():
-        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') == "true":
-            C('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1'); time.sleep(14)
+        to_town()
         print("setup", S("""local p=game.Players:GetPlayers()[1] local an for _,d in workspace.Hub:GetDescendants() do if d:IsA('ProximityPrompt') and d:GetAttribute('GeodeCrack') then an=d.Parent break end end
 if not an then return 'no bench' end local at=an.Position+Vector3.new(5,0,5) p.Character.HumanoidRootPart.CFrame=CFrame.lookAt(Vector3.new(at.X,an.Position.Y+3,at.Z),an.Position) return 'ok'"""))
         time.sleep(1.5)
     run(setup, [(0.3, lambda: C("game.Players.LocalPlayer:SetAttribute('DevCleave', 'perfect') return 1"))], 2.5)
 elif scene == "refine":  # pass 3: the refinery stir (the Fx alone: no job is touched)
     def setup():
-        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') == "true":
-            C('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1'); time.sleep(14)
+        to_town()
         print("setup", S("""local p=game.Players:GetPlayers()[1] local m=workspace:FindFirstChild('CrucibleMelt', true) if not m then return 'no melt' end
 local at=m.Position+Vector3.new(6,0,6) p.Character.HumanoidRootPart.CFrame=CFrame.lookAt(Vector3.new(at.X,m.Position.Y+3,at.Z),m.Position) return 'ok'"""))
         time.sleep(1.5)

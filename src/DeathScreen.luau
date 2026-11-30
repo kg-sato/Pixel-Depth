@@ -214,6 +214,8 @@ function M.start(E)
 		if calm or not Cine or not h then tumbleAt = os.clock() return end
 		local set = Instance.new("Folder")
 		set.Name, set.Parent = "DeathCut", workspace:FindFirstChild("ClientFX") or workspace
+		local hidVm = {} -- the first-person pick and torch ride the camera: hidden for the cut (they floated in the campfire dolly and snapped back at its end: anim doctor)
+		for _, d in cam:GetDescendants() do if d:IsA("BasePart") then d.LocalTransparencyModifier = 1 table.insert(hidVm, d) end end -- (all of them: a cut cut short by the next keeps none hidden for good)
 		local function part(sz, col, mat, tr)
 			local q = Instance.new("Part")
 			q.Size, q.Color, q.Material, q.Transparency = sz, col, mat or Enum.Material.SmoothPlastic, tr or 0
@@ -276,6 +278,7 @@ function M.start(E)
 				if focus then focus.stop() end
 				cam.FieldOfView = fov0
 				set:Destroy()
+				task.spawn(function() RS.RenderStepped:Wait() RS.RenderStepped:Wait() for _, d in hidVm do if d.Parent then d.LocalTransparencyModifier = 0 end end end) -- two drawn frames on, once the view is back at the eye
 			end
 		end)
 	end
