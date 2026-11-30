@@ -71,6 +71,8 @@ function M.start(E)
 
 	local held = {} -- frame -> the parent it came from
 	local count, openedAt, swing, swingV, lean = 0, 0, 0, 0, Vector2.zero
+	local veiled, veilOP = {}, OverlapParams.new() -- parts faded while they stand between the eye and an open panel: their own LocalTransparencyModifier to restore
+	veilOP.FilterType = Enum.RaycastFilterType.Exclude
 	local wasAny = false
 	local last -- the panel's CFrame last frame, for the lag behind the view
 
@@ -163,6 +165,8 @@ function M.start(E)
 		end
 		if not any then
 			layersOn(false)
+			for q, v in veiled do if q.Parent then q.LocalTransparencyModifier = v end end
+			table.clear(veiled)
 			if wasAny then
 				if hook.blur then hook.blur.Enabled = true end
 				tools(false)
@@ -198,6 +202,17 @@ function M.start(E)
 		-- only the turn trails; the place follows the eye at once (the owner, 2026-11-15: a walking player left the menu behind and had to stop to use it)
 		last = last and last:Lerp(want.Rotation, math.min(1, dt * 14)) or want.Rotation
 		part.CFrame = CFrame.new(want.Position) * last
+		-- world parts between the eye and the panel step aside (p4y: a camp counter's plank covered the soul tree's card)
+		veilOP.FilterDescendantsInstances = { cam, plr.Character }
+		local seen = {}
+		for _, q in workspace:GetPartBoundsInBox(cam.CFrame * CFrame.new(0, 0, -DIST / 2), Vector3.new(part.Size.X + 0.3, part.Size.Y + 0.3, DIST), veilOP) do
+			if q.Transparency < 1 then
+				if veiled[q] == nil then veiled[q] = q.LocalTransparencyModifier end
+				q.LocalTransparencyModifier = math.max(veiled[q], 0.85)
+				seen[q] = true
+			end
+		end
+		for q, v in veiled do if not seen[q] then if q.Parent then q.LocalTransparencyModifier = v end veiled[q] = nil end end
 		local top, area = nil, 0 -- the open menu: the biggest frame on the panel
 		for f in held do
 			if f.Parent == sg and f.Visible then

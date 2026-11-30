@@ -344,7 +344,7 @@ function M.start(E)
 				veiled(false)
 				if ring then ring:Destroy() end
 				if wave then wave:Destroy() end
-				task.spawn(function() local R = game:GetService("RunService") R.RenderStepped:Wait() R.RenderStepped:Wait() for p, v in hidden do if p.Parent then p.LocalTransparencyModifier = v end end end) -- two drawn frames on, once the view and the pick are back together (anim doctor: shown sooner they sat in the shot)
+				task.spawn(function() local R = game:GetService("RunService") R.RenderStepped:Wait() R.RenderStepped:Wait() for p in hidden do if p.Parent then p.LocalTransparencyModifier = 0 end end end) -- (0, not the value saved: a cut begun inside another saved 1 and hid the pick for good) two drawn frames on, once the view and the pick are back together (anim doctor: shown sooner they sat in the shot)
 				plr:SetAttribute("BossWakeCut", string.format("done %.2f s", t))
 			end
 		end)
@@ -487,7 +487,7 @@ function M.start(E)
 				cam.FieldOfView = fov0
 				veiled(false)
 				if ring then ring:Destroy() end
-				task.spawn(function() local R = game:GetService("RunService") R.RenderStepped:Wait() R.RenderStepped:Wait() for p, v in hidden do if p.Parent then p.LocalTransparencyModifier = v end end end) -- two drawn frames on, once the view and the pick are back together (anim doctor: shown sooner they sat in the shot)
+				task.spawn(function() local R = game:GetService("RunService") R.RenderStepped:Wait() R.RenderStepped:Wait() for p in hidden do if p.Parent then p.LocalTransparencyModifier = 0 end end end) -- (0, not the value saved: a cut begun inside another saved 1 and hid the pick for good) two drawn frames on, once the view and the pick are back together (anim doctor: shown sooner they sat in the shot)
 			end
 		end)
 	end

@@ -1871,6 +1871,7 @@ if caveDeposits then -- directive v13 FTUE (ftue01): four sparkling Rootflint ve
 end
 if caveDeposits then -- Town and Mine Map Overhaul 2026-11-27: every deposit stands on rock, and nothing hangs in a zip line's path
 	local GS = require(game:GetService("ServerScriptService"):WaitForChild("GroundSnap"))
+	local lateT = os.clock()
 	local moved, pruned = GS.snap(workspace.Caves)
 	local cleared = GS.clearZips(workspace.Caves, 11) -- tour 1127n 3:48: at 8 a purple crystal still filled the left edge of the ride
 	print(string.format("[GroundSnap] deposits moved %d, pruned %d; zip path props cleared %d", moved, pruned, cleared))
@@ -1891,6 +1892,7 @@ if caveDeposits then -- Town and Mine Map Overhaul 2026-11-27: every deposit sta
 		local hubM = workspace:FindFirstChild("Hub") -- the town's later builders laid new pieces on its ground after HubBuilder's own pass
 		if hubM then hubM:SetAttribute("Tidy2", game:GetService("HttpService"):JSONEncode(require(SSS:WaitForChild("WorldTidy")).hub(hubM))) hubM:SetAttribute("ZFixedLate", require(SSS:WaitForChild("ZFix")).fix(hubM)) end
 	end)
+	print(string.format("[Startup] late passes %.2f s, server up %.2f s", os.clock() - lateT, time()))
 end
 for _, dep in caveDeposits and caveDeposits:GetChildren() or {} do
 	local core = dep.PrimaryPart

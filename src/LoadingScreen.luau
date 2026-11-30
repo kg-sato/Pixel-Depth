@@ -379,7 +379,7 @@ function M.start(E)
 		end
 		-- the word: its spread, the slam and the shake after it
 		frames += 1
-		if ready and frames > 4 then clock += math.min(dt, now > 8 and 0.2 or 1 / 30) end -- never a jump after one slow frame; 1/30 not 1/15: at 1/15 a slow join landed the letters together (load_test 'one by one: NO', 2026-11-23); after 8 s the 0.2 step finishes a crawling logo
+		if ready and frames > 4 then clock += math.min(dt, now > 8 and 0.07 or 1 / 30) end -- (0.07 after 8 s, under the 0.08 between two letters: at 0.2 two landed in one frame after a frozen join) -- never a jump after one slow frame; 1/30 not 1/15: at 1/15 a slow join landed the letters together (load_test 'one by one: NO', 2026-11-23); after 8 s the 0.2 step finishes a crawling logo
 		local real = now
 		now = clock -- from here to the end of the letters, time is the logo's own clock
 		if clock > 0 and not sparked then
@@ -498,7 +498,7 @@ function M.start(E)
 			end
 		end
 		now = real
-		local loaded = (game:IsLoaded() and E.plr.Character ~= nil and clock > slamAt + 1.7) or (now > 12 and game:IsLoaded()) or now > 30 -- the logo always finishes its landing and its bounces; directive v14: after 12 s the world alone is enough (Codex: never drop the cover on an unloaded world), 30 s at most
+		local loaded = (game:IsLoaded() and E.plr.Character ~= nil and clock > slamAt + 1.7) or (now > 12 and game:IsLoaded() and clock > slamAt + 0.6) or now > 30 -- the logo always finishes its landing and its bounces (2026-11-30: a 17 s server build in Studio drew so few frames the 12 s exit came before the slam, load_test); directive v14: after 12 s the world alone is enough (Codex: never drop the cover on an unloaded world), 30 s at most
 		local goal = math.min(now / cfg.min, loaded and 1 or 0.9 + 0.08 * (1 - math.exp(-math.max(0, now - cfg.min) / 5))) -- still creeping while it waits, below the 0.985 finish (Gemini full1122e: "frozen at 90% for 12 s")
 		shown += (goal - shown) * math.min(1, dt * 8)
 		fill.Size = UDim2.fromScale(shown, 1)
