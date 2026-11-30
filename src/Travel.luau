@@ -52,7 +52,7 @@ function M.init(ctx)
 	local zipN = 0
 	local zips = {} -- [prompt] = { rope, rev, goal, secs }
 	local GROUND = { Floor = true, Walls = true, Ramps = true, L2_Floor = true, L2_Walls = true, L2_Ramps = true }
-	local function clear(f, h) -- a post's footing moved (4.8 studs at most) off a landmark or prop it would stand inside: the World Root's flare (terrain doctor overlap)
+	local function clear(f, h) -- a post's footing moved (7.2 studs at most) off a landmark or prop it would stand inside: the World Root's flare (terrain doctor overlap)
 		if not f then return f end
 		local caves = workspace:FindFirstChild("Caves")
 		local op = OverlapParams.new()
@@ -66,7 +66,7 @@ function M.init(ctx)
 					for y = 0.5, h, 1 do -- the post's own column against the part's real box (a turned root's bounds cover far more)
 						for _, o in { Vector3.new(0.45, 0, 0.45), Vector3.new(-0.45, 0, 0.45), Vector3.new(0.45, 0, -0.45), Vector3.new(-0.45, 0, -0.45) } do
 							local l = q.CFrame:PointToObjectSpace(at + o + Vector3.new(0, y, 0))
-							if math.abs(l.X) < hs.X and math.abs(l.Y) < hs.Y and math.abs(l.Z) < hs.Z then return true end
+							if math.abs(l.X) < hs.X and math.abs(l.Y) < hs.Y and math.abs(l.Z) < hs.Z and not (q:IsA("WedgePart") and (l.Y + hs.Y) / (2 * hs.Y) > (l.Z + hs.Z) / (2 * hs.Z)) then return true end -- a wedge is solid only under its slope (the World Root's flares)
 						end
 					end
 				end
@@ -74,7 +74,7 @@ function M.init(ctx)
 			return false
 		end
 		if not blocked(f) then return f end
-		for _, r in { 1.2, 2.4, 3.6, 4.8 } do
+		for _, r in { 1.2, 2.4, 3.6, 4.8, 6, 7.2 } do
 			for k = 0, 7 do
 				local g = ground(f + Vector3.new(math.cos(k * math.pi / 4) * r, 0, math.sin(k * math.pi / 4) * r))
 				if g and math.abs(g.Y - f.Y) < 3 and not blocked(g) then return g end

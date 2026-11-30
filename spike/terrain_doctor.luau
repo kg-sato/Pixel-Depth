@@ -188,6 +188,7 @@ end
 local function insidePart(q, pt, pad)
 	local l = q.CFrame:PointToObjectSpace(pt)
 	local s = q.Size / 2 + Vector3.new(pad or 0, pad or 0, pad or 0)
+	if q:IsA("WedgePart") and (l.Y + s.Y) * q.Size.Z > (l.Z + s.Z) * q.Size.Y + 1e-3 then return false end -- above the slope (tall face at +Z): a post on a root flare stood clear, not 17% inside
 	return math.abs(l.X) <= s.X and math.abs(l.Y) <= s.Y and math.abs(l.Z) <= s.Z
 end
 local function inRock(pt, pad, phys) -- inside VISIBLE rock; phys = true counts invisible collision rock too (walking checks)

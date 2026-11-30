@@ -77,7 +77,9 @@ function M.start(E)
 					segs[i] = seg
 					at += step
 				end
-				table.insert(tendrils, { segs = segs, born = os.clock() })
+				local tip = rootPart(Vector3.one * 0.38, Color3.fromRGB(255, 150, 80)) -- an ember at the growing tip: the brown roots alone read as faint wisps in the dark (Gemini p4l)
+				tip.Material = Enum.Material.Neon
+				table.insert(tendrils, { segs = segs, born = os.clock(), tip = tip })
 				if Cine then Cine.mark("rootsTendril") end
 				return
 			end
@@ -130,7 +132,7 @@ function M.start(E)
 		if Cine and not calm then -- the surge: a wall of root spikes rushes at the lens, then the wipe (header)
 			Cine.mark("rootsSurge")
 			local spikes = {}
-			for i = 1, 14 do spikes[i] = rootPart(Vector3.new(0.7, 0.7, 3.2 + (i % 4) * 0.8), i % 2 == 0 and ROOT2 or ROOT) end
+			for i = 1, 22 do spikes[i] = rootPart(Vector3.new(1.0, 1.0, 3.6 + (i % 4) * 0.9), i % 2 == 0 and ROOT2 or ROOT) end -- 22 thick spikes (14 thin ones were missed between frames, Gemini p4l)
 			local t0 = os.clock()
 			E.shake(0.4)
 			sfx("breakRock", 0.6)
@@ -138,11 +140,12 @@ function M.start(E)
 				local u = (os.clock() - t0) / 0.55
 				local cf = workspace.CurrentCamera.CFrame
 				for i, s in spikes do
-					local x, y = ((i - 1) % 7 - 3) * 1.6, (i <= 7 and -1.2 or 1.0) + math.sin(i * 2.1) * 0.5
+					local x, y = ((i - 1) % 7 - 3) * 1.5, ((i - 1) // 7 - 1.2) * 1.3 + math.sin(i * 2.1) * 0.4
 					local z = -18 + 12 * (u ^ 1.6) - (i % 3) * 0.6 -- stops short of the lens: the wipe takes over
 					s.CFrame = cf * CFrame.new(x * (1 - u * 0.4), y * (1 - u * 0.4), z) * CFrame.Angles(math.sin(i) * 0.3, math.cos(i) * 0.3, 0)
 					s.Transparency = 0
 				end
+				wipe.Visible, wipe.BackgroundTransparency = true, 1 - 0.55 * u -- the dark closes in as they come
 				task.wait()
 			end
 			for _, s in spikes do s:Destroy() end
@@ -186,12 +189,20 @@ function M.start(E)
 			local td = tendrils[i]
 			if creeping then
 				local n = (os.clock() - td.born) / 0.12
-				for j, s in td.segs do s.Transparency = j <= n and 0 or 1 end
+				local wr = os.clock() * 3 + td.born -- the grown roots writhe a little as they creep
+				for j, s in td.segs do
+					s.Transparency = j <= n and 0 or 1
+					s.LocalTransparencyModifier = 0
+				end
+				local k = math.clamp(math.floor(n), 1, #td.segs)
+				td.tip.CFrame = td.segs[k].CFrame * CFrame.new(0, 0, -0.65) * CFrame.Angles(wr, wr * 0.7, 0)
+				td.tip.Transparency = n >= 1 and 0.1 + 0.3 * (0.5 + 0.5 * math.sin(wr * 2)) or 1
 			else
 				td.gone = td.gone or os.clock()
 				local n = #td.segs - (os.clock() - td.gone) / 0.06
 				for j, s in td.segs do s.Transparency = j <= n and 0 or 1 end
-				if n <= 0 then for _, s in td.segs do s:Destroy() end table.remove(tendrils, i) end
+				td.tip.Transparency = 1
+				if n <= 0 then for _, s in td.segs do s:Destroy() end td.tip:Destroy() table.remove(tendrils, i) end
 			end
 		end
 		local hud = E.gui:FindFirstChild("CaveHud")

@@ -301,9 +301,11 @@ function M.start(E)
 			end
 		end)
 		task.delay(2.25, function()
-			E.gui.Enabled = true
 			playing = false
 			hide(my, 0.5)
+		end)
+		task.delay(2.6, function() -- the HUD after the game camera has settled at camp: at 2.25 its world markers swept across the screen (anim doctor pop)
+			if not playing then E.gui.Enabled = true end
 		end)
 	end
 	E.vmHook.deathPlaying = function() return playing end

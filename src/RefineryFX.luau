@@ -132,6 +132,8 @@ function M.start(E)
 			-- Director's Canvas pass 3 (2026-11-29), mark refineStir: a gold shock ring rolls out over the rim, a white-hot bloom
 			-- lies on the melt for 0.4 s and a column of steam twists up out of the bowl (eight puffs on a spiral)
 			pcall(function() require(script.Parent:WaitForChild("Cine", 1)).mark("refineStir") end)
+			local cam = workspace.CurrentCamera
+			local fov0 = cam.CameraType == Enum.CameraType.Scriptable and cam.FieldOfView -- the town camera: a punch in on the bowl (Gemini p4: the stir was lost from overhead)
 			local f = Instance.new("Folder")
 			f.Name, f.Parent = "RefineStir", workspace:FindFirstChild("ClientFX") or workspace
 			local function bit(size, col, mat, shape)
@@ -142,7 +144,8 @@ function M.start(E)
 				return q
 			end
 			local at = melt.Position + Vector3.new(0, melt.Size.Y / 2 + 0.1, 0)
-			local ring = bit(Vector3.new(0.2, 2, 2), Color3.fromRGB(255, 214, 107), Enum.Material.Neon, Enum.PartType.Cylinder)
+			local ring = {} -- a real ring of gold links (a filled neon cylinder read as a flat disc through the shed roof: Gemini p4)
+			for k = 1, 20 do ring[k] = bit(Vector3.new(0.3, 0.3, 1), Color3.fromRGB(255, 214, 107), Enum.Material.Neon) end
 			local puffs = {}
 			for k = 1, 8 do puffs[k] = bit(Vector3.one * 0.6, Color3.fromRGB(236, 232, 244), Enum.Material.SmoothPlastic) end
 			local bloom = bit(Vector3.new(0.1, math.min(melt.Size.X, melt.Size.Z), math.min(melt.Size.X, melt.Size.Z)), Color3.fromRGB(255, 240, 200), Enum.Material.Neon, Enum.PartType.Cylinder) -- the white-hot bloom on the melt (the melt's own colour is the job's clock)
@@ -151,9 +154,13 @@ function M.start(E)
 				while os.clock() - t0 < 1.2 do
 					local t = os.clock() - t0
 					local u = math.min(t / 0.5, 1)
-					ring.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
-					ring.Size = Vector3.new(0.3, 3 + 15 * (1 - (1 - u) ^ 3), 3 + 15 * (1 - (1 - u) ^ 3)) -- wide enough to read from the town camera (p3j sheet)
-					ring.Transparency = 0.1 + 0.9 * u
+					if fov0 then cam.FieldOfView = fov0 - 9 * math.min(t / 0.1, 1) * (1 - math.clamp((t - 0.1) / 0.8, 0, 1)) ^ 2 end
+					local r = 1.5 + 6 * (1 - (1 - u) ^ 3) -- rolls out over the rim and stops short of the shed's posts
+					for k, q in ring do
+						q.Size = Vector3.new(0.3 + 0.2 * (1 - u), 0.3 + 0.2 * (1 - u), 2 * math.pi * r / 20 * 1.08)
+						q.CFrame = CFrame.new(at) * CFrame.Angles(0, k / 20 * 2 * math.pi + u * 0.6, 0) * CFrame.new(r, 0.15 + 0.5 * math.sin(u * math.pi), 0)
+						q.Transparency = 0.05 + 0.95 * u
+					end
 					bloom.CFrame = CFrame.new(at - Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 					bloom.Transparency = 0.15 + 0.85 * math.min(1, t / 0.4)
 					for k, pf in puffs do
@@ -166,6 +173,7 @@ function M.start(E)
 					task.wait()
 				end
 				f:Destroy()
+				if fov0 then cam.FieldOfView = fov0 end
 			end)
 		end
 	end)

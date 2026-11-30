@@ -512,6 +512,9 @@ local rconn = RunService.RenderStepped:Connect(function()
 			table.insert(tg.s, Vector3.new(c.X, c.Y, 0))
 			table.insert(tg.z, o.AbsoluteSize.Magnitude)
 			table.insert(tg.t, now)
+			tg.g = tg.g or o:FindFirstAncestorWhichIsA("ScreenGui") or false
+			tg.vis = tg.vis or {}
+			table.insert(tg.vis, o.Visible and (not tg.g or tg.g.Enabled)) -- 2026-11-30: a hidden HUD's markers swing with a cut camera; nobody sees that jump
 		end
 	end
 end)
@@ -522,9 +525,13 @@ while os.clock() - start < WINDOW do
 		for _, tg in partTargets do
 		local o = tg.o
 		if o.Parent then
-			table.insert(tg.s, o.Position)
-			table.insert(tg.q, o.CFrame.Rotation)
+			if tg.incam == nil then tg.incam = o:IsDescendantOf(cam) end
+			-- a camera-locked viewmodel moves with every cut; judge it where the viewer sees it, in camera space
+			table.insert(tg.s, tg.incam and cam.CFrame:PointToObjectSpace(o.Position) or o.Position)
+			table.insert(tg.q, tg.incam and cam.CFrame.Rotation:ToObjectSpace(o.CFrame.Rotation) or o.CFrame.Rotation)
 			table.insert(tg.t, now)
+			tg.vis = tg.vis or {}
+			table.insert(tg.vis, o.Transparency < 0.95 and o.LocalTransparencyModifier < 0.95) -- (a viewmodel hidden for a cut rides the camera unseen)
 			table.insert(tg.r, rframes) -- how many frames were drawn so far: tells a part moved on RenderStepped from one on Heartbeat
 		end
 	end
@@ -573,8 +580,9 @@ local function judge(tg, s, ui, channel, tt)
 	local tag = channel and (" (" .. channel .. ")") or ""
 	-- pop
 	local POP = ui and 24 or 1
+	local vis = (tg.vis and #tg.vis == n and not channel) and tg.vis or nil
 	for i = 3, n - 1 do
-		if d[i] > math.max(POP, 6 * med, 4 * math.max(d[i - 1], d[i + 1])) and d[i - 1] > EPS and d[i + 1] > EPS then
+		if d[i] > math.max(POP, 6 * med, 4 * math.max(d[i - 1], d[i + 1])) and d[i - 1] > EPS and d[i + 1] > EPS and (not vis or (vis[i] and vis[i - 1])) then
 			add("pop", tg, string.format("a %.1f %s jump at %.2f s, its usual step %.2f%s", d[i], unit, tt[i], med, tag), curve, tt[i])
 			break
 		end
@@ -658,9 +666,10 @@ for _, tg in targets do
 		end
 			local q = tg.q
 			if onDrawn >= 3 and offDrawn <= onDrawn * 0.05 and tg.r[#s] - tg.r[1] < #s * 0.9 then
-				local s2, t2, q2 = { s[1] }, { tt[1] }, { q[1] }
-				for i = 2, #s do if tg.r[i] > tg.r[i - 1] then table.insert(s2, s[i]) table.insert(t2, tt[i]) table.insert(q2, q[i]) end end
+				local s2, t2, q2, v2 = { s[1] }, { tt[1] }, { q[1] }, tg.vis and { tg.vis[1] }
+				for i = 2, #s do if tg.r[i] > tg.r[i - 1] then table.insert(s2, s[i]) table.insert(t2, tt[i]) table.insert(q2, q[i]) if v2 then table.insert(v2, tg.vis[i]) end end end
 				s, tt, q = s2, t2, q2
+				if v2 then tg.vis = v2 end -- the visibility track follows the resample (dropped, a viewmodel hidden for a cut was judged)
 			end
 			rotpopOf(tg, q, tt)
 		end

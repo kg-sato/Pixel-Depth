@@ -27,7 +27,7 @@ function M.start(E)
 	-- the figures, about one stud tall, built round `o` (the middle of the case, facing out)
 	local FIG = {}
 	function FIG.gate1(m, o) -- the Root Warden: basalt with turquoise crystal spikes
-		local body = bit(m, Vector3.new(0.7, 0.8, 0.6), o * CFrame.new(0, -0.15, 0), Color3.fromRGB(46, 40, 60), Enum.Material.Slate)
+		local body = bit(m, Vector3.new(0.7, 0.8, 0.6), o * CFrame.new(0, -0.15, 0), Color3.fromRGB(84, 74, 108), Enum.Material.Slate) -- (46, 40, 60) read as a black cube in its case
 		bit(m, Vector3.new(0.5, 0.16, 0.1), o * CFrame.new(0, 0.05, -0.33), Color3.fromRGB(28, 24, 38))
 		for _, x in { -0.15, 0.15 } do bit(m, Vector3.new(0.1, 0.1, 0.06), o * CFrame.new(x, 0.05, -0.37), Color3.fromRGB(64, 224, 208), Enum.Material.Neon) end
 		for _, s in { { -0.25, 0.42, 0.5, 14 }, { 0.05, 0.5, 0.66, -6 }, { 0.28, 0.4, 0.44, -18 } } do
@@ -67,10 +67,11 @@ function M.start(E)
 		end
 		return out, house
 	end
+	local devShow = {} -- Studio only: DevTrophyCut shows its figure as earned (an unearned case holds a dark rock: the test cut framed a black cube)
 	local function fill()
 		folder:ClearAllChildren()
 		table.clear(spin)
-		local have = {}
+		local have = table.clone(devShow)
 		for key in string.gmatch(plr:GetAttribute("Trophies") or "", "[^,]+") do have[key] = true end
 		local glass, house = cases()
 		for _, t in C.TROPHIES do
@@ -82,7 +83,7 @@ function M.start(E)
 				if have[t[1]] and FIG[t[1]] then
 					m.PrimaryPart = FIG[t[1]](m, o)
 					m:SetAttribute("Earned", true)
-					table.insert(spin, { m, g.CFrame, #spin * 1.7 })
+					table.insert(spin, { m, g.CFrame, #spin * 1.7, #spin * 1.7 })
 				else
 					m.PrimaryPart = bit(m, Vector3.new(0.5, 0.5, 0.5), o * CFrame.new(0, -0.35, 0) * CFrame.Angles(0.3, 0.7, 0.2), Color3.fromRGB(44, 36, 62), Enum.Material.Slate)
 				end
@@ -120,8 +121,11 @@ function M.start(E)
 		local start, fov0, t0, beat = cam.CFrame, cam.FieldOfView, os.clock(), 0
 		local fig = m.PrimaryPart.Position
 		local front = g.CFrame.ZVector
+		local key = Instance.new("Attachment") -- a key light in front of the figure (inside its body the light left the basalt Warden black: p4r sheet)
+		key.Parent = m.PrimaryPart
+		key.WorldPosition = fig + front * 1.3 + Vector3.new(0, 0.7, 0)
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness, light.Parent = Color3.fromRGB(255, 214, 140), 8, 0, m.PrimaryPart
+		light.Color, light.Range, light.Brightness, light.Parent = Color3.fromRGB(255, 214, 140), 6, 0, key
 		local focus = Cine.focus(function() return m.PrimaryPart and m.PrimaryPart.Position or fig end, { far = 0.4 })
 		local guiOn = E.gui.Enabled
 		E.gui.Enabled = false
@@ -129,28 +133,30 @@ function M.start(E)
 		RunService:BindToRenderStep("TrophyCut", Enum.RenderPriority.Camera.Value + 60, function()
 			local t = os.clock() - t0
 			local b = (t < 1.0 and 1) or (t < 2.2 and 2) or 3
-			if b ~= beat then beat = b Cine.mark(({ "trophyFly", "trophyGlow", "trophyBack" })[b]) end
-			local near = fig + front * 4 + Vector3.new(0, 0.6, 0)
+			if b ~= beat then beat = b Cine.mark(({ "trophyFly", "trophyGlow", "trophyBack" })[b]) if b == 2 then boost[m] = "face" end end
+			local near = fig + CFrame.Angles(0, -0.3, 0):VectorToWorldSpace(front) * 3 + Vector3.new(0, 0.5, 0)
+			local close = fig + CFrame.Angles(0, 0.12, 0):VectorToWorldSpace(front) * 1.9 + Vector3.new(0, 0.25, 0) -- close and turning: wider, the next case's neon gem blew out the corner
 			if b == 1 then
 				local u = Cine.inOut(t / 1.0)
 				local pos = Cine.bezier(start.Position, start.Position + Vector3.new(0, 4, 0), near + front * 3 + Vector3.new(0, 3, 0), near, u)
 				cam.CFrame = CFrame.new(pos) * start.Rotation:Lerp(CFrame.lookAt(near, fig).Rotation, u)
-				cam.FieldOfView = fov0 + (50 - fov0) * u
+				cam.FieldOfView = fov0 + (38 - fov0) * u -- tight: at 50 the next case's neon gem blew out the frame's corner (p4q sheet)
 			elseif b == 2 then
 				local u = Cine.smooth((t - 1.0) / 1.2)
-				cam.CFrame = CFrame.lookAt(near:Lerp(fig + front * 2.6 + Vector3.new(0, 0.3, 0), u), fig)
-				cam.FieldOfView = 50
-				light.Brightness = 2.5 * math.sin(u * math.pi) + 0.5
+				local dir = CFrame.Angles(0, -0.3 + 0.42 * u, 0):VectorToWorldSpace(front)
+				cam.CFrame = CFrame.lookAt(fig + dir * (3 + (1.9 - 3) * u) + Vector3.new(0, 0.5 - 0.25 * u, 0), fig)
+				cam.FieldOfView = 38
+				light.Brightness = 1.4 * math.sin(u * math.pi) + 0.4 -- 3 burned the case's top to white (Gemini p4m)
 			else
 				local u = Cine.smooth((t - 2.2) / 0.6)
-				cam.CFrame = CFrame.lookAt(fig + front * 2.6 + Vector3.new(0, 0.3, 0), fig):Lerp(start, u)
-				cam.FieldOfView = 50 + (fov0 - 50) * u
+				cam.CFrame = CFrame.lookAt(close, fig):Lerp(start, u)
+				cam.FieldOfView = 38 + (fov0 - 38) * u
 				light.Brightness = 0.5 * (1 - u)
 			end
 			if t >= 2.8 then
 				RunService:UnbindFromRenderStep("TrophyCut")
 				focus.stop()
-				light:Destroy()
+				key:Destroy()
 				boost[m] = nil
 				cam.FieldOfView = fov0
 				E.gui.Enabled = guiOn
@@ -171,7 +177,7 @@ function M.start(E)
 	if RunService:IsStudio() then
 		plr:GetAttributeChangedSignal("DevTrophyCut"):Connect(function()
 			local k = plr:GetAttribute("DevTrophyCut")
-			if k then plr:SetAttribute("DevTrophyCut", nil) inspect(k) end
+			if k then plr:SetAttribute("DevTrophyCut", nil) devShow[k] = true fill() inspect(k) end
 		end)
 	end
 	task.spawn(function() -- the town may still be building when this starts
@@ -182,11 +188,21 @@ function M.start(E)
 		end
 		fillAndCut()
 	end)
-	RunService.Heartbeat:Connect(function() -- earned figures turn slowly and bob a little (fast while their inspect cut shows)
+	local lastHB = os.clock()
+	RunService.Heartbeat:Connect(function() -- earned figures turn slowly and bob a little (fast while their inspect cut shows, then face the lens)
 		local now = os.clock()
+		local dt = math.min(now - lastHB, 0.1)
+		lastHB = now
 		for _, s in spin do
 			if s[1].PrimaryPart then
-				s[1]:PivotTo(s[2] * CFrame.new(0, math.sin(now * 1.4 + s[3]) * 0.05, 0) * CFrame.Angles(0, now * (boost[s[1]] and 2.5 or 0.5) + s[3], 0) * CFrame.new(0, -0.15, 0))
+				local b = boost[s[1]]
+				if b == "face" then -- ease to the nearest turn where it faces out of its case (pi: built facing the case's front)
+					local d = (math.pi - s[4] + math.pi) % (2 * math.pi) - math.pi
+					s[4] += d * (1 - math.exp(-dt * 5))
+				else
+					s[4] += dt * (b and 2.5 or 0.5) -- an angle kept, not time x rate: switching speed snapped the figure round (p4s sheet)
+				end
+				s[1]:PivotTo(s[2] * CFrame.new(0, math.sin(now * 1.4 + s[3]) * 0.05, 0) * CFrame.Angles(0, s[4], 0) * CFrame.new(0, -0.15, 0))
 			end
 		end
 	end)

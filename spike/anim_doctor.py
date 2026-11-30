@@ -4,7 +4,7 @@ WHICH source line names it. Studio Play running; NIGHT_SERIAL=1. Commands:
     python spike/anim_doctor.py selftest [-v]
         starts the fixture motions (spike/anim_doctor_fixtures.luau: each fault beside correct motion that looks like it), watches
         only them and scores every finding against the labels. Exit 0 only at 100% precision and recall on every rule.
-    python spike/anim_doctor.py scan <tag> [--window s] [--vs <old>] [--fx <event>]
+    python spike/anim_doctor.py scan <tag> [--window s] [--vs <old>] [--fx <event>] [--dev Attr=luaValue]
         watches the live game (default 3 s): every part that moves, every widget on the screen guis, every rig. Writes
         captures/doctor/<tag>_scan.md (counts, health, "What to modify first") and <tag>_findings.json (each with its speed curve).
         Run it while the thing to judge is happening (a pet following, a ride); --fx openForge has the server fire that client
@@ -51,15 +51,18 @@ def src_of(f):
     return (C.lines_for((f["name"], f.get("parent")), 1) or [f"no \"{f['name']}\" literal in src (a helper builds it)"])[0]
 
 
-def run(window=3, roots="nil", fx=None):
+def run(window=3, roots="nil", fx=None, dev=None):
     N.lua(f"_G.ANIM_ROOTS = {roots} _G.ANIM_WINDOW = {window} return 1", "Client")
+    if dev:  # --dev Name=value: the server sets that player attribute 1.2 s in (a Studio test hook plays its cut: DevDeath=true, DevBossFx="p2")
+        k, v = dev.split("=", 1)
+        N.lua(f"task.delay(1.2, function() game.Players:GetPlayers()[1]:SetAttribute('{k}', {v}) end) return 1", "Server")
     if fx:  # the server fires the client's own Fx event 1.2 s in: the real opening, judged while it plays
         N.lua(f"task.delay(1.2, function() game.ReplicatedStorage.Remotes.Fx:FireClient(game.Players:GetPlayers()[1], '{fx}') end) return 1", "Server")
     return C.run_scan(SCAN, "Client", "ANDResult", 40)  # each finding carries its curve
 
 
-def scan(tag, vs=None, window=3, fx=None):
-    d = run(window, fx=fx)
+def scan(tag, vs=None, window=3, fx=None, dev=None):
+    d = run(window, fx=fx, dev=dev)
     C.report("Animation doctor", tag, d, SEV, KNOB, src_of, "moving things", vs)
     return d
 
@@ -152,7 +155,7 @@ if __name__ == "__main__":
     if not a: raise SystemExit(__doc__)
     opt = lambda k: a[a.index(k) + 1] if k in a else None
     if a[0] == "selftest": selftest()
-    elif a[0] == "scan": scan(a[1], opt("--vs"), float(opt("--window") or 3), opt("--fx"))
+    elif a[0] == "scan": scan(a[1], opt("--vs"), float(opt("--window") or 3), opt("--fx"), opt("--dev"))
     elif a[0] == "gate":
         d = scan(a[1], opt("--vs"), float(opt("--window") or 3))
         sys.exit(0 if C.gate(d, SEV, a[1], opt("--vs")) else 1)

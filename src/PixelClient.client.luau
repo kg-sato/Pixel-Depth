@@ -2879,14 +2879,17 @@ RunService:BindToRenderStep("PixelCam", Enum.RenderPriority.Camera.Value + 1, fu
 		tween(scaler(stepCard), 0.35, { Scale = small and 0.74 or 1 })
 	end
 	if msg ~= stepShown or stepCard:GetAttribute("Cave") ~= inCave then -- a trip down or up re-docks the card too
+		local wasUp = stepCard.Visible and stepShown ~= "" and stepCard:GetAttribute("Cave") == inCave -- already on screen: glide, a snap up read as a pop (anim doctor, 2026-11-30)
 		stepCard:SetAttribute("Cave", inCave)
 		stepShown, stepExpired, stepSince = msg, false, now
 		stepText.Text = msg
 		stepCard:SetAttribute("BandH", #msg > 21 and 78 or 62) -- two lines get room to breathe (Shared.UpgradeTracker sizes the card)
 		stepCard.Visible = msg ~= ""
 		local sy = inCave and forgeUI.stepYCave or forgeUI.stepY or 202 -- in the caves below the radar's brass ring
-		stepCard.Position = S(1262, sy - 40)
-		tween(stepCard, 0.5, { Position = S(1262, sy) }, Enum.EasingStyle.Bounce)
+		if wasUp then tween(stepCard, 0.3, { Position = S(1262, sy) }) else
+			stepCard.Position = S(1262, sy - 40)
+			tween(stepCard, 0.5, { Position = S(1262, sy) }, Enum.EasingStyle.Bounce)
+		end
 		stepDoneAt = (state.step >= 6 and not forgeUI.questHint and not (forgeUI.caveUrgent and forgeUI.caveUrgent())) and now + 6 or nil -- an urgent cave warning never times out (Codex)
 	end
 	if stepDoneAt and now > stepDoneAt then

@@ -344,7 +344,7 @@ function M.start(E)
 				veiled(false)
 				if ring then ring:Destroy() end
 				if wave then wave:Destroy() end
-				for p, v in hidden do if p.Parent then p.LocalTransparencyModifier = v end end
+				task.spawn(function() local R = game:GetService("RunService") R.RenderStepped:Wait() R.RenderStepped:Wait() for p, v in hidden do if p.Parent then p.LocalTransparencyModifier = v end end end) -- two drawn frames on, once the view and the pick are back together (anim doctor: shown sooner they sat in the shot)
 				plr:SetAttribute("BossWakeCut", string.format("done %.2f s", t))
 			end
 		end)
@@ -354,7 +354,7 @@ function M.start(E)
 	-- a camera bound after the camera step, rig acts, Cine.mark per beat):
 	--   phase  ENRAGED / OVERDRIVE (1.1 / 1.2 s; marks bossPhase2, bossPhase3): "It seethes" (low, close) -> "ENRAGED" (a Bezier push
 	--          to the chest, the roar, a red or white-hot ring at the feet, shake; OVERDRIVE adds a 6 degree Dutch roll) -> "Charge"
-	--          (the stomp or arm flex, the view settles home). Acts rear, roar, stomp / armflex.
+	--          (a shake as the roar plays on, the view settles home). Acts rear, roar.
 	--   shatter the finisher (1.5 s; mark bossShatter): "Hold it" (a 0.12 s hitstop on a still frame) -> "Orbit" (a 140 degree sweep
 	--          round the boss, FOV 62 -> 48) -> "Shatter" (glowing core shards burst, a white flash). Acts shake, roar.
 	--   reveal the reward (2.2 s from the win; marks bossReveal, bossChest): "Roots tear" (a crane from the player to the Deep Gate
@@ -426,7 +426,7 @@ function M.start(E)
 					shot = CFrame.lookAt(pos, chest:Lerp(face, u)) * Cine.shake(t, 1.6 * (1 - u * 0.5), 9) * CFrame.Angles(0, 0, phase == 3 and math.rad(6) * u or 0)
 					fov = 70 - 14 * u
 				else -- Charge
-					once("stomp", function() act(phase == 3 and "armflex" or "stomp") shake(0.5) end)
+					once("stomp", function() shake(0.5) end) -- the roar plays on (2.1 s): a stomp act cut it off mid-pose and the jaw snapped 36 degrees (anim doctor rotpop)
 					local u = Cine.smooth((t - 0.75) / (dur - 0.75))
 					local hold = CFrame.lookAt(p3, face) * CFrame.Angles(0, 0, phase == 3 and math.rad(6) * (1 - u) or 0)
 					shot, fov = hold:Lerp(live0, u), 56 + (fov0 - 56) * u
@@ -487,7 +487,7 @@ function M.start(E)
 				cam.FieldOfView = fov0
 				veiled(false)
 				if ring then ring:Destroy() end
-				for p, v in hidden do if p.Parent then p.LocalTransparencyModifier = v end end
+				task.spawn(function() local R = game:GetService("RunService") R.RenderStepped:Wait() R.RenderStepped:Wait() for p, v in hidden do if p.Parent then p.LocalTransparencyModifier = v end end end) -- two drawn frames on, once the view and the pick are back together (anim doctor: shown sooner they sat in the shot)
 			end
 		end)
 	end
