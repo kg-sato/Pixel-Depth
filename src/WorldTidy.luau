@@ -92,16 +92,17 @@ function M.tidy(root, opt)
 				local small, big = (va <= vb) and p or q, (va <= vb) and q or p
 				if rock[small] and rock[big] then
 					if opt.ground(top(small)) and opt.ground(top(big)) then return false end
-					if opt.removableRock and opt.removableRock(small, top(small)) then
+					local smallGives = opt.removableRock and opt.removableRock(small, top(small))
+					if smallGives or (opt.removableRock and opt.removableRock(big, top(big))) then -- either rock may be the generator's: the smaller one is trimmed
 						local f = shareOf(small, big)
-						if f >= 0.85 then gone[small] = true
+						if f >= 0.85 then if smallGives then gone[small] = true end
 						elseif f > 0.15 and small.CFrame.Rotation:FuzzyEq(CFrame.identity, 1e-3) and big.CFrame.Rotation:FuzzyEq(CFrame.identity, 1e-3) then
 							-- trim the generator's box back to the other rock's face along the shallowest axis (no hole: the other rock fills it)
 							local a, b2 = box[small], box[big]
 							local ov = { X = math.min(a[2].X, b2[2].X) - math.max(a[1].X, b2[1].X), Y = math.min(a[2].Y, b2[2].Y) - math.max(a[1].Y, b2[1].Y), Z = math.min(a[2].Z, b2[2].Z) - math.max(a[1].Z, b2[1].Z) }
 							local ax = (ov.X <= ov.Y and ov.X <= ov.Z) and "X" or (ov.Y <= ov.Z and "Y" or "Z")
 							local sz = { X = small.Size.X, Y = small.Size.Y, Z = small.Size.Z }
-							if sz[ax] - ov[ax] < 0.3 then gone[small] = true else
+							if sz[ax] - ov[ax] < 0.3 then if smallGives then gone[small] = true end else
 								local dir = small.Position[ax] < big.Position[ax] and -1 or 1
 								sz[ax] -= ov[ax]
 								small.Size = Vector3.new(sz.X, sz.Y, sz.Z)
@@ -124,7 +125,7 @@ function M.tidy(root, opt)
 								local bottom = m:GetBoundingBox().Position.Y - msz.Y / 2
 								local up = box[pair[2]][2].Y - bottom
 								if up > 0 and up <= 2.5 and shareOf(small, big) > 0.15 then
-									lifted[m] = true
+									lifted[m] = { up + 0.02, pair[2] } -- undone below if this support is cleared later in the pass
 									m:PivotTo(m:GetPivot() + Vector3.new(0, up + 0.02, 0))
 									for _, d in m:GetDescendants() do if d:IsA("BasePart") and box[d] then index(d) end end
 								end
@@ -132,10 +133,19 @@ function M.tidy(root, opt)
 							end
 						end
 					end
-					if victim and shareOf(small, big) > 0.15 then gone[victim] = true end
+					if victim and shareOf(small, big) > 0.15 then
+						gone[victim] = true
+						if opt.with then for _, q2 in opt.with(victim) do gone[q2] = true end end -- its own pieces go with it (a mushroom's stem, cap and top)
+					end
 				end
 				return false
 			end)
+		end
+	end
+	for m, l in lifted do -- a deposit lifted onto a stone that this same pass then cleared: back down where it stood (cave8: 4 camp deposits hung 0.22 up)
+		if type(l) == "table" and gone[l[2]] and m.Parent then
+			m:PivotTo(m:GetPivot() - Vector3.new(0, l[1], 0))
+			for _, d in m:GetDescendants() do if d:IsA("BasePart") and box[d] then index(d) end end
 		end
 	end
 	for p in gone do p:Destroy() removed += 1 end
@@ -214,7 +224,15 @@ function M.tidy(root, opt)
 				seated += 1
 				spread()
 			else
-				left += 1
+				-- out of reach: a cluster of small clutter (pebbles, chips: under 3 cubic studs, every piece clutter) is cut rather
+				-- than left hanging in the air; anything else stays for its builder to fix (the doctor names the line)
+				local vol, allClutter = 0, true
+				for _, q in cl do vol += q.Size.X * q.Size.Y * q.Size.Z if not opt.clutter(q, top(q)) then allClutter = false end end
+				if allClutter and vol < 3 then
+					for _, q in cl do gone[q] = true q:Destroy() removed += 1 end
+				else
+					left += 1
+				end
 			end
 		end
 	end
@@ -224,25 +242,45 @@ end
 -- the caves: rock is the shell folders and the Clay hall's own rock; nothing is a "ground"; clutter is dressing chips
 local CLAYROCK = { CaveRock = true, Floor = true, GalleryWall = true, GalleryFloor = true }
 local ROCKF = { Walls = true, Floor = true, Ramps = true }
-local CAVE_CLUTTER_NAMES = { Talus = true, Pebble = true, Pebbles = true, Rubble = true, Chip = true, Stalagmite = true, Stalactite = true, RimLip = true }
+local CAVE_CLUTTER_NAMES = { Talus = true, Pebble = true, Pebbles = true, Rubble = true, Chip = true, Stalagmite = true, Stalactite = true, RimLip = true,
+	Boulder = true, SedimentSlab = true, RimBasin = true, Curtain = true } -- floor dressing buried in a landmark (the World Root, the Titan's face, the drapery; cave5/8 scans)
+local function signOf(p) -- the rest of a fork signpost (post, foot, boards, tips): it goes whole when it lands inside a landmark
+	local out = {}
+	if string.sub(p.Name, 1, 4) ~= "Sign" or not p.Parent then return out end
+	for _, q in p.Parent:GetChildren() do
+		if q ~= p and q:IsA("BasePart") and string.sub(q.Name, 1, 4) == "Sign" and ((q.Position - p.Position) * Vector3.new(1, 0, 1)).Magnitude < 5 then table.insert(out, q) end
+	end
+	return out
+end
 function M.caves(root)
 	return M.tidy(root, {
 		rock = function(p, t) return ROCKF[t] or (t == "Clay" and CLAYROCK[p.Name]) end,
 		ground = function() return false end,
-		clutter = function(p, t) return t == "Props" or (t == "Decor" and CAVE_CLUTTER_NAMES[p.Name]) or false end,
+		clutter = function(p, t) return t == "Props" or (t == "Decor" and CAVE_CLUTTER_NAMES[p.Name]) or (t == "Landmark" and p.Name == "GlowPebble") or false end,
 		removableRock = function(p, t) return ROCKF[t] == true end, -- Cave v2's boxes give way to the Clay hall's hand-built rock
-		yields = function(_, t, other) return t == "Camp" and other == "Kit" end, -- the old camp's stones under the kit's new hearth
+		yields = function(_, t, other) return (t == "Camp" and other == "Kit") or (t == "Wayfinding" and other == "Landmark") end, -- the old camp's stones under the kit's new hearth; a signpost planted inside a landmark
+		with = signOf,
 		lift = function(p, t) if t ~= "Deposits" then return nil end local m = p:FindFirstAncestorOfClass("Model") return m and m.Parent and m.Parent.Name == "Deposits" and m or nil end,
 	})
 end
 -- the town: its ground, terraces, cliff and hollow mountain hold everything; clutter is ground dressing
 local HUB_GROUND = { Ground = true, HollowWall = true, RearCliff = true, Terraces = true }
-local HUB_CLUTTER = { Tuft = true, EdgeTuft = true, Bloom = true, Petal = true, MossFlower = true, Pebble = true, Pebbles = true, Moss = true }
+local HUB_CLUTTER = { Tuft = true, EdgeTuft = true, Bloom = true, Petal = true, MossFlower = true, Pebble = true, Pebbles = true, Moss = true,
+	Bank = true, BankBed = true, BankJoint = true, MushStem = true, MushCap = true, MushCapTop = true } -- stream banks and prop mushrooms buried in the World Tree's roots or a bush (hub6 scan)
+local function mushOf(p) -- the other pieces of a prop mushroom (stem, cap, top share one x, z in one folder)
+	local out = {}
+	if string.sub(p.Name, 1, 4) ~= "Mush" or not p.Parent then return out end
+	for _, q in p.Parent:GetChildren() do
+		if q ~= p and q:IsA("BasePart") and string.sub(q.Name, 1, 4) == "Mush" and ((q.Position - p.Position) * Vector3.new(1, 0, 1)).Magnitude < 0.3 then table.insert(out, q) end
+	end
+	return out
+end
 function M.hub(root)
 	return M.tidy(root, {
 		rock = function(_, t) return HUB_GROUND[t] == true end,
 		ground = function(t) return HUB_GROUND[t] == true end,
 		clutter = function(p) return HUB_CLUTTER[p.Name] == true end,
+		with = mushOf,
 	})
 end
 

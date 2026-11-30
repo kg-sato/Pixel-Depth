@@ -1884,6 +1884,7 @@ if caveDeposits then -- Town and Mine Map Overhaul 2026-11-27: every deposit sta
 		local SSS = game:GetService("ServerScriptService")
 		workspace.Caves:SetAttribute("Tidy2", game:GetService("HttpService"):JSONEncode(require(SSS:WaitForChild("WorldTidy")).caves(workspace.Caves)))
 		workspace.Caves:SetAttribute("ZFixedKit", require(SSS:WaitForChild("ZFix")).fix(workspace.Caves))
+		GS.settle(workspace.Caves) -- deposits the passes above left hanging drop back onto rock
 		local hubM = workspace:FindFirstChild("Hub") -- the town's later builders laid new pieces on its ground after HubBuilder's own pass
 		if hubM then hubM:SetAttribute("Tidy2", game:GetService("HttpService"):JSONEncode(require(SSS:WaitForChild("WorldTidy")).hub(hubM))) hubM:SetAttribute("ZFixedLate", require(SSS:WaitForChild("ZFix")).fix(hubM)) end
 	end)

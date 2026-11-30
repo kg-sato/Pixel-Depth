@@ -3,6 +3,11 @@
 --   * Roots Stirring: while workspace.RootsStirAt is ahead, a ribbon at the bottom centre carries the warning with a
 --     countdown (the top centre holds the step card and prompt bubbles), the ground rumbles and the view trembles harder as the time comes. Fx "rootsSweep": the roots
 --     carried us to Camp 1: a root-brown wipe and one line.
+--   Director's Canvas pass 4 (2026-11-29), marks rootsCreep, rootsSurge, rootsHome:
+--     "Roots creep": with each rumble a root tendril grows out of a nearby wall (a ray from the camera finds it), eight
+--     segments climbing the rock, up to six at once; the caves' lanterns near you flicker harder as the time runs out.
+--     "Roots surge" (0.55 s): on the sweep a wall of root spikes rushes at the lens from the dark, a shake, then the wipe.
+--     "Carried home": the wipe fades on the camp. The tendrils pull back into the rock when the warning ends.
 --   * Spore storm: while workspace.SporeStorm is ahead and we are in the caves, the air turns turquoise and hazy, glowing
 --     spores drift past, and every deposit glints twice as bright. One line when it starts and one when it ends.
 local M = {}
@@ -36,6 +41,66 @@ function M.start(E)
 	local ribbonText = E.text(ribbon, "", UDim2.fromScale(0.84, 0.56), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5), Color3.fromRGB(255, 214, 140), 700) -- inside the round ends: the countdown touched the rim (Gemini round 1)
 	local cc = new("ColorCorrectionEffect", Lighting, { Name = "SporeTint", TintColor = Color3.new(1, 1, 1) })
 	local storm, glints, nextRumble, lastLeft = false, {}, 0, nil
+	local Cine
+	do local ok, m = pcall(function() return require(script.Parent:WaitForChild("Cine", 3)) end) if ok then Cine = m end end
+	local ROOT, ROOT2 = Color3.fromRGB(150, 104, 70), Color3.fromRGB(196, 140, 86) -- lighter than the rock: dark roots read as faint wisps in the caves (p4g sheet)
+	local tendrils, lamps, creeping = {}, nil, false
+	local tf = Instance.new("Folder")
+	tf.Name, tf.Parent = "RootTendrils", workspace:FindFirstChild("ClientFX") or workspace
+	local function rootPart(size, col)
+		local q = Instance.new("Part")
+		q.Size, q.Color, q.Material, q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = size, col, Enum.Material.SmoothPlastic, true, false, false, false, false
+		q.Transparency, q.Parent = 1, tf
+		return q
+	end
+	local function growTendril() -- a ray from the camera to a wall within 18 studs; the tendril climbs the rock from there
+		local cam = workspace.CurrentCamera
+		local caves = workspace:FindFirstChild("Caves")
+		if not caves or #tendrils >= 6 then return end
+		local rp = RaycastParams.new()
+		rp.FilterType, rp.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { caves }
+		local look = cam.CFrame.LookVector * Vector3.new(1, 0, 1)
+		look = look.Magnitude > 0.1 and look.Unit or Vector3.zAxis
+		for _ = 1, 6 do
+			local a = (math.random() - 0.5) * math.rad(150)
+			local dir = CFrame.Angles(0, a, 0):VectorToWorldSpace(look)
+			local hit = workspace:Raycast(cam.CFrame.Position, dir * 24 + Vector3.new(0, -1.5, 0), rp)
+			if hit and math.abs(hit.Normal.Y) < 0.6 and hit.Distance > 7 then -- not on the wall at your shoulder: it filled the lens (p4n sheet)
+				local side = hit.Normal:Cross(Vector3.yAxis)
+				side = side.Magnitude > 0.1 and side.Unit or Vector3.xAxis
+				local segs, at = {}, hit.Position - Vector3.new(0, 1.2, 0)
+				for i = 1, 8 do
+					local step = (Vector3.yAxis * 0.8 + side * math.sin(i * 1.3 + a) * 0.6).Unit * 1.1
+					local w = 0.72 - i * 0.05
+					local seg = rootPart(Vector3.new(w, w, 1.25), i % 3 == 0 and ROOT2 or ROOT)
+					seg.CFrame = CFrame.lookAt(at + step / 2 + hit.Normal * 0.15, at + step + hit.Normal * 0.15)
+					segs[i] = seg
+					at += step
+				end
+				table.insert(tendrils, { segs = segs, born = os.clock() })
+				if Cine then Cine.mark("rootsTendril") end
+				return
+			end
+		end
+	end
+	local function lampFlicker(k) -- the caves' lanterns within 40 studs flicker harder as k (0..1) rises; nil restores them
+		if k == nil then
+			for l, b in lamps or {} do if l.Parent then l.Brightness = b end end
+			lamps = nil
+			return
+		end
+		if not lamps then
+			lamps = {}
+			local pos = workspace.CurrentCamera.CFrame.Position
+			for _, d in (workspace:FindFirstChild("Caves") and workspace.Caves:GetDescendants() or {}) do
+				if d:IsA("PointLight") and d.Name ~= "Glint" and d.Parent:IsA("BasePart") and (d.Parent.Position - pos).Magnitude < 40 then lamps[d] = d.Brightness end
+			end
+		end
+		local t = os.clock()
+		for l, b in lamps do
+			if l.Parent then l.Brightness = b * (1 - k * 0.6 * math.clamp(math.noise(t * 9, b * 7) + 0.5, 0, 1)) end
+		end
+	end
 	local function setStorm(on, inCave)
 		if on == storm then return end
 		storm = on
@@ -62,7 +127,28 @@ function M.start(E)
 
 	E.R.Fx.OnClientEvent:Connect(function(kind)
 		if kind ~= "rootsSweep" then return end
+		if Cine and not calm then -- the surge: a wall of root spikes rushes at the lens, then the wipe (header)
+			Cine.mark("rootsSurge")
+			local spikes = {}
+			for i = 1, 14 do spikes[i] = rootPart(Vector3.new(0.7, 0.7, 3.2 + (i % 4) * 0.8), i % 2 == 0 and ROOT2 or ROOT) end
+			local t0 = os.clock()
+			E.shake(0.4)
+			sfx("breakRock", 0.6)
+			while os.clock() - t0 < 0.55 do
+				local u = (os.clock() - t0) / 0.55
+				local cf = workspace.CurrentCamera.CFrame
+				for i, s in spikes do
+					local x, y = ((i - 1) % 7 - 3) * 1.6, (i <= 7 and -1.2 or 1.0) + math.sin(i * 2.1) * 0.5
+					local z = -18 + 12 * (u ^ 1.6) - (i % 3) * 0.6 -- stops short of the lens: the wipe takes over
+					s.CFrame = cf * CFrame.new(x * (1 - u * 0.4), y * (1 - u * 0.4), z) * CFrame.Angles(math.sin(i) * 0.3, math.cos(i) * 0.3, 0)
+					s.Transparency = 0
+				end
+				task.wait()
+			end
+			for _, s in spikes do s:Destroy() end
+		end
 		wipe.Visible, wipe.BackgroundTransparency = true, 0
+		task.delay(0.6, function() if Cine then Cine.mark("rootsHome") end end)
 		sfx("land", 0.5)
 		E.shake(0.5)
 		tween(wipe, 1.2, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -84,14 +170,29 @@ function M.start(E)
 				ribbonText.Text = ("THE WORLD TREE ROOTS ARE STIRRING  -  RETURN TO CAMP  %d:%02d"):format(left // 60, left % 60)
 				E.pop(ribbon, 1.08, 0.3)
 			end
+			local k = 1 - math.clamp(left / E.C.EVENTS.rootsWarn, 0, 1)
+			if not creeping then creeping = true if Cine then Cine.mark("rootsCreep") end end
 			if os.clock() >= nextRumble then -- a rumble and a tremble, closer together and harder as the time comes
-				local k = 1 - math.clamp(left / E.C.EVENTS.rootsWarn, 0, 1)
 				nextRumble = os.clock() + 4 - 3 * k
 				sfx("land", 0.45 + 0.1 * k)
-				if not calm then E.shake(0.08 + 0.3 * k) end
+				if not calm then E.shake(0.08 + 0.3 * k) growTendril() end
 			end
+			if not calm then lampFlicker(k) end
 		else
 			lastLeft = nil
+			if creeping then creeping = false lampFlicker(nil) end
+		end
+		for i = #tendrils, 1, -1 do -- grow (0.12 s a segment) while it stirs; pull back into the rock after
+			local td = tendrils[i]
+			if creeping then
+				local n = (os.clock() - td.born) / 0.12
+				for j, s in td.segs do s.Transparency = j <= n and 0 or 1 end
+			else
+				td.gone = td.gone or os.clock()
+				local n = #td.segs - (os.clock() - td.gone) / 0.06
+				for j, s in td.segs do s.Transparency = j <= n and 0 or 1 end
+				if n <= 0 then for _, s in td.segs do s:Destroy() end table.remove(tendrils, i) end
+			end
 		end
 		local hud = E.gui:FindFirstChild("CaveHud")
 		local loot = hud and hud:FindFirstChild("ResultDim")

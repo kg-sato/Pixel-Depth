@@ -29,11 +29,23 @@ function M.start(E)
 	new("UIAspectRatioConstraint", glow, { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height })
 	-- the chest: with the cut-glass kit a real 3D chest in a ViewportFrame whose lid swings open on its hinge; otherwise the painted picture
 	local chest, lidOpen = nil, false
-	local setLid
+	local setLid, vcam, vcam0, pedRim
+	local Cine
+	do local ok, m = pcall(function() return require(script.Parent:WaitForChild("Cine", 3)) end) if ok then Cine = m end end
+	local function mark(n) if Cine then Cine.mark(n) end end
 	if GLASS then
 		chest = new("ViewportFrame", layer, { BackgroundTransparency = 1, Size = S(280, 280), Position = S(640, 290), AnchorPoint = Vector2.new(0.5, 0.5), Ambient = Color3.fromRGB(150, 130, 190), LightColor = Color3.fromRGB(255, 240, 215), LightDirection = Vector3.new(-0.5, -1, -0.6) })
 		local cam = new("Camera", chest, { FieldOfView = 34, CFrame = CFrame.lookAt(Vector3.new(5.2, 4.6, 8.4), Vector3.new(0, 1.5, 0)) })
 		chest.CurrentCamera = cam
+		vcam, vcam0 = cam, cam.CFrame
+		-- Director's Canvas pass 4 (2026-11-29): the chest stands on a lit stone pedestal (two steps and a gold rim that flares as
+		-- the lid flies), and the view turns slowly round it like a turntable while the card shows
+		local function disc(size, y, color, mat, tr)
+			return new("Part", chest, { Shape = Enum.PartType.Cylinder, Size = size, CFrame = CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = color, Material = mat or Enum.Material.SmoothPlastic, Transparency = tr or 0, Anchored = true })
+		end
+		disc(Vector3.new(0.6, 8.6, 8.6), -0.95, Color3.fromRGB(58, 46, 80))
+		disc(Vector3.new(0.7, 7, 7), -0.35, Color3.fromRGB(86, 70, 116))
+		pedRim = disc(Vector3.new(0.16, 7.5, 7.5), -0.3, Color3.fromRGB(255, 214, 107), Enum.Material.Neon, 0.55) -- inside the top step: only its edge shows (a full neon disc on top read as a yellow plate, p4b sheet)
 		local WOOD, WOOD_D, BRASS, BRASS_D = Color3.fromRGB(156, 100, 60), Color3.fromRGB(104, 64, 40), Color3.fromRGB(240, 196, 96), Color3.fromRGB(176, 124, 40)
 		local function box(size, cf, color, mat)
 			return new("Part", chest, { Size = size, CFrame = cf, Color = color, Material = mat or Enum.Material.SmoothPlastic, Anchored = true, TopSurface = Enum.SurfaceType.Smooth, BottomSurface = Enum.SurfaceType.Smooth })
@@ -69,6 +81,8 @@ function M.start(E)
 		setLid = function(open)
 			lidOpen = open
 			glowIn.Transparency = open and 0 or 1
+			pedRim.Transparency = open and 0.05 or 0.55
+			if open then tween(pedRim, 0.8, { Transparency = 0.35 }) end
 			if open then tween(angle, 0.22, { Value = math.rad(112) }, Enum.EasingStyle.Back) else angle.Value = 0 end
 		end
 	else
@@ -162,6 +176,16 @@ function M.start(E)
 		barFill.Size = UDim2.fromScale(0, 1)
 		streakT.Text = streak >= 7 and "7 DAY STREAK! JACKPOT" or (streak .. " DAY STREAK  -  DAY 7 JACKPOT")
 		tween(scrim, 0.25, { BackgroundTransparency = 0.12 }) -- directive v14: the town and HUD competed with the reward through 0.25
+		mark("chestDrop")
+		task.delay(0.55, mark, "chestWobble")
+		if vcam then -- the turntable: +-11 degrees round the pedestal while the card is up
+			local t0 = os.clock()
+			local turn
+			turn = RunService.RenderStepped:Connect(function()
+				if not layer.Enabled then turn:Disconnect() vcam.CFrame = vcam0 return end
+				vcam.CFrame = CFrame.Angles(0, math.sin((os.clock() - t0) * 0.9) * math.rad(11), 0) * vcam0
+			end)
+		end
 		-- drop in
 		chest.Position = S(640, 120)
 		scaler(chest).Scale = 0.8
@@ -193,6 +217,7 @@ function M.start(E)
 		end)
 		-- burst open: a flash, rays and glow, the lid flips (open art), coins and gems fly to the pills
 		task.delay(1.6, function()
+			mark("chestSlam")
 			setLid(true)
 			sfx("upgrade", 1)
 			sfx("sparkle", 1.2)
@@ -279,6 +304,12 @@ function M.start(E)
 		if layer.Enabled and E.vmHook then E.vmHook.promptsQuietUntil = math.max(E.vmHook.promptsQuietUntil or 0, os.clock() + 0.25) end
 	end)
 	scrim.Activated:Connect(hide)
+	if RunService:IsStudio() then -- test hook (spike/motion_verify.py chest): DevChestClose = true presses COLLECT
+		local plr = game:GetService("Players").LocalPlayer
+		plr:GetAttributeChangedSignal("DevChestClose"):Connect(function()
+			if plr:GetAttribute("DevChestClose") then plr:SetAttribute("DevChestClose", nil) hide() end
+		end)
+	end
 
 	return { show = show, fly = fly }
 end

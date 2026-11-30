@@ -317,6 +317,7 @@ function Cave.build(parent, origin, seed)
 			sg2.TextLabel.Text, sg2.TextLabel.TextColor3 = "CLAY CAVES: THE WAY DOWN", Color3.fromRGB(111, 88, 176)
 			sg2.Parent = soon
 			lantern("Gate", "AlcoveLamp", back * CFrame.new(0, 8.5, 5), PAL.warm:Lerp(PAL.cream, 0.5), 20, 0.9)
+			gp("AlcoveLampChain", Vector3.new(0.14, 1.8, 0.14), back * CFrame.new(0, 10.15, 5), Color3.fromRGB(43, 42, 45), { CanCollide = false, CastShadow = false }) -- hung from the roof: it floated in the air (terrain doctor)
 			-- the way down to the Clay Caves hall (ServerScriptService.ClayCaves binds the prompt; the second cart ride is phase 10)
 			local stairs = gp("ClayStairs", Vector3.new(6, 3, 1), back * CFrame.new(0, 1.5, 4.2), Color3.fromRGB(14, 8, 22), { Transparency = 1, CanCollide = false, CanQuery = false })
 			local down = Instance.new("ProximityPrompt")

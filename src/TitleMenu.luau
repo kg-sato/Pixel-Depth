@@ -53,7 +53,7 @@ function M.start(E)
 	while pg:FindFirstChild("PixelLoading") and os.clock() - t0 < 40 do
 		local lg = pg.PixelLoading
 		local all = lg:FindFirstChildWhichIsA("CanvasGroup", true)
-		if all and all.GroupTransparency > 0.05 then break end -- it has started its fade out
+		if (all and all.GroupTransparency > 0.05) or plr:GetAttribute("LoadingDone") then break end -- it has started its fade out, or it holds at 100% for this camera (LoadingScreen's hand-off)
 		task.wait(0.1)
 	end
 	local char = plr.Character or plr.CharacterAdded:Wait()

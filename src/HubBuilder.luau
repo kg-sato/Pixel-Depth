@@ -461,7 +461,7 @@ function Hub.build(parent, origin)
 				end
 			end
 			if hash(i, 7, c.Z) > 0.72 then
-				vox(water, "LilyPad", Vector3.new(1.4, 0.12, 1.4), cf * CFrame.new((hash(i, 8, 1) - 0.5) * width * 0.5, 0.13, 0), PAL.moss[3], { CanCollide = false })
+				vox(water, "LilyPad", Vector3.new(1.4, 0.12, 1.4), cf * CFrame.new((hash(i, 8, 1) - 0.5) * width * 0.5, 0.22, 0), PAL.moss[3], { CanCollide = false }) -- 0.22: at 0.13 its faces lay in the shallows' glass planes (hub6 zfight)
 				if hash(i, 9, 1) > 0.5 then vox(water, "LilyFlower", Vector3.new(0.5, 0.4, 0.5), cf * CFrame.new((hash(i, 8, 1) - 0.5) * width * 0.5, 0.35, 0), PAL.pink[3], { CanCollide = false }) end
 			end
 			prev = c
@@ -720,6 +720,9 @@ function Hub.build(parent, origin)
 		end
 		for _, z in { z0, z1 } do vox(g, "FenceRail", Vector3.new(x1 - x0, 0.3, 0.25), CFrame.new(W((x0 + x1) / 2, 1.7, z)), picket) end
 		vox(g, "FenceRail", Vector3.new(0.25, 0.3, z1 - z0), CFrame.new(W(x0, 1.7, (z0 + z1) / 2)), picket)
+		for _, span in { { z0, 49 }, { 53, z1 } } do -- the gate side's rails, either side of the gap: its pickets stood loose (hub6 scan)
+			if span[2] - span[1] > 0.5 then vox(g, "FenceRail", Vector3.new(0.25, 0.3, span[2] - span[1]), CFrame.new(W(x1, 1.7, (span[1] + span[2]) / 2)), picket) end
+		end
 	end
 
 	-- a stone well on the square's west corner, and a signpost at the north-east corner pointing up the stairs
@@ -797,8 +800,10 @@ function Hub.build(parent, origin)
 	for _, o in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
 		for t = -6, 6, 2 do
 			local x, z = o[1] ~= 0 and o[1] * 7 or t, o[2] ~= 0 and o[2] * 7 or t
-			skin(vox(shaft, "Rim", Vector3.new(2, 1.6, 2), CFrame.new(W(x, 0.8, z)), PAL.stone[2]), "stonebrick", 2)
-			if (t + 6) % 4 == 0 then vox(shaft, "RimCap", Vector3.new(2.2, 0.5, 2.2), CFrame.new(W(x, 1.85, z)), PAL.stone[3]) end
+			local underDock = o[2] == 1 and math.abs(t) <= 2 -- the MineDock's deck (y 1.1, x +-2.5) runs out over these: they stop under it (terrain doctor overlap)
+			local rh = underDock and 1.1 or 1.6
+			skin(vox(shaft, "Rim", Vector3.new(2, rh, 2), CFrame.new(W(x, rh / 2, z)), PAL.stone[2]), "stonebrick", 2)
+			if (t + 6) % 4 == 0 and not underDock then vox(shaft, "RimCap", Vector3.new(2.2, 0.5, 2.2), CFrame.new(W(x, 1.85, z)), PAL.stone[3]) end
 		end
 	end
 	for _, o in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do -- the pit walls as four textured slabs, darker the deeper they go
@@ -830,6 +835,8 @@ function Hub.build(parent, origin)
 		tvox(shaft, "Brace", Vector3.new(1.2, 1.2, 12.5), CFrame.new(W(s * 7.5, 12, 0)) * CFrame.Angles(0.5, 0, 0), "beam", 4)
 	end
 	tvox(shaft, "CrossBeam", Vector3.new(18, 2.2, 2.2), CFrame.new(W(0, 19.5, 0)), "beam", 4)
+	for _, s in { -1, 1 } do tvox(shaft, "CapBeam", Vector3.new(2.2, 1.6, 15.6), CFrame.new(W(s * 7.5, 19.4, 0)), "beam", 4) end -- the legs' tops lean out to z +-7.2: a cap beam on each A-frame carries the crossbeam (it hung in the air, hub6 floating)
+	tvox(shaft, "RopeArm", Vector3.new(1, 0.8, 2.6), CFrame.new(W(0, 19.5, 1.5)), "beam", 4) -- the rope hangs from an arm off the crossbeam: it ended in the air 1.5 studs in front of it (hub9 floating)
 	vox(shaft, "Rope", Vector3.new(0.25, 14, 0.25), CFrame.new(W(0, 13, 2.6)), PAL.cream[1], { CanCollide = false })
 	for k, o in { { 0.7, 0.2, 1.1 }, { -0.6, -0.4, 0.9 }, { 0.1, -0.9, 0.8 } } do
 		vox(shaft, "HangingShard", Vector3.new(0.7, o[3] * 1.6, 0.7), CFrame.new(W(o[1], 5.4 + o[2], 2.6)) * CFrame.Angles(0.3 * k, 0.5, 0.2), k == 2 and Color3.fromRGB(170, 150, 240) or CYAN, { CanCollide = false, Material = Enum.Material.Neon })
@@ -838,6 +845,8 @@ function Hub.build(parent, origin)
 	glow(hang, CYAN, 18, 1.2)
 	hang:SetAttribute("Bob", 0.3)
 	sign(shaft, "MINE", CFrame.new(W(0, 17.2, 6.9)), 5, 1.8, GOLD)
+	tvox(shaft, "SignBeam", Vector3.new(14.6, 0.6, 0.6), CFrame.new(W(0, 18.8, 6.0)), "beam", 4) -- a beam across the south A-frame carries the MINE board on two chains (it hung in the air, hub11 floating)
+	for _, x in { -1.8, 1.8 } do vox(shaft, "SignChain", Vector3.new(0.15, 0.7, 0.15), CFrame.new(W(x, 18.3, 6.0)), Color3.fromRGB(60, 54, 62), { CanCollide = false }) end
 	-- the minecart dock (feedback batch phase 4, storyboard https://claude.ai/artifact/RbfNa2PVyTuRTwyVzdbWTs): a plank deck over the
 	-- south rim, rails that run to the lip of the shaft and dip over it, buffers, and the parked cart whose prompt starts the ride
 	local dock = group("MineDock")

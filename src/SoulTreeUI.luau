@@ -64,6 +64,7 @@ function M.start(E)
 
 	-- the sky: about 58% of the panel under the ribbon
 	local sky = new("Frame", win, { Name = "Sky", Size = UDim2.fromScale(0.93, 0.52), Position = UDim2.fromScale(0.5, 0.375), AnchorPoint = MID, BackgroundColor3 = Color3.fromRGB(8, 5, 20), BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 3 })
+	local SKY0 = sky.BackgroundColor3
 	new("UICorner", sky, { CornerRadius = UDim.new(0.05, 0) })
 	new("UIStroke", sky, { Color = Color3.fromRGB(120, 96, 180), Thickness = 1.5, Transparency = 0.35 })
 	new("UIGradient", sky, { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(150, 130, 230), Color3.fromRGB(70, 50, 120)) })
@@ -309,7 +310,10 @@ function M.start(E)
 		end)
 	end
 	close.Activated:Connect(function() if win.Visible then E.closePanel(win) end end)
-	plr:GetAttributeChangedSignal("DevOpen"):Connect(function() if plr:GetAttribute("DevOpen") == "soul" and game:GetService("RunService"):IsStudio() then open() end end) -- Studio test hook (spike/p1_shots.py)
+	plr:GetAttributeChangedSignal("DevOpen"):Connect(function() -- Studio test hook (spike/p1_shots.py): "soul" opens it, anything else closes it
+		if not game:GetService("RunService"):IsStudio() then return end
+		if plr:GetAttribute("DevOpen") == "soul" then open() elseif win.Visible then E.closePanel(win) end
+	end)
 	plr:GetAttributeChangedSignal("DevSoulPick"):Connect(function() -- Studio test hook: pick a node in the open panel (spike/soul_test.py)
 		local id = plr:GetAttribute("DevSoulPick")
 		if id and figs[id] and game:GetService("RunService"):IsStudio() then pick = id M.refresh() end
@@ -329,6 +333,32 @@ function M.start(E)
 				local rank = soul.nodes[a] or 0
 				local s = fig and fig.ranks[math.max(1, rank)]
 				if s then pcall(E.pop, s.holder) end
+				-- Director's Canvas pass 4 (2026-11-29), marks soulBeam, soulRipple: a comet of light runs from the core shard along
+				-- the sky to the new star (0.4 s, quint out), then two rings ripple out from it and the whole sky breathes once
+				local to = fig and fig.look.rank[math.max(1, rank)]
+				if not (to and win.Visible) then return end
+				local okC, Cine = pcall(function() return require(script.Parent:WaitForChild("Cine", 2)) end)
+				if okC and Cine then Cine.mark("soulBeam") end
+				local comet = new("Frame", sky, { Size = UDim2.fromScale(0.035, 0.035), SizeConstraint = Enum.SizeConstraint.RelativeYY, Position = UDim2.fromScale(CORE[1], CORE[2]), AnchorPoint = MID, BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 12 })
+				new("UICorner", comet, { CornerRadius = UDim.new(0.5, 0) })
+				new("UIStroke", comet, { Color = fig.look.tint, Thickness = 3, Transparency = 0.2 })
+				E.tween(comet, 0.4, { Position = UDim2.fromScale(to[1], to[2]) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+				task.delay(0.4, function()
+					comet:Destroy()
+					if okC and Cine then Cine.mark("soulRipple") end
+					for k = 1, 2 do
+						task.delay((k - 1) * 0.12, function()
+							local ring = new("Frame", sky, { Size = UDim2.fromScale(0.05, 0.05), SizeConstraint = Enum.SizeConstraint.RelativeYY, Position = UDim2.fromScale(to[1], to[2]), AnchorPoint = MID, BackgroundTransparency = 1, ZIndex = 11 })
+							new("UICorner", ring, { CornerRadius = UDim.new(0.5, 0) })
+							local st = new("UIStroke", ring, { Color = k == 1 and WHITE or fig.look.tint, Thickness = 3 })
+							E.tween(ring, 0.55, { Size = UDim2.fromScale(0.42, 0.42) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+							E.tween(st, 0.55, { Transparency = 1, Thickness = 1 })
+							task.delay(0.6, function() ring:Destroy() end)
+						end)
+					end
+					sky.BackgroundColor3 = SKY0:Lerp(fig.look.tint, 0.25)
+					E.tween(sky, 0.6, { BackgroundColor3 = SKY0 }) -- always back to the built colour: two quick buys drifted it (code review)
+				end)
 			end)
 			if E.vmHook.emote then E.vmHook.emote("cheer") end
 		elseif kind == "soulNo" then

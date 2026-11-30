@@ -169,6 +169,76 @@ local function astroRing(ctx, R, n)
 	return h
 end
 
+-- Director's Canvas pass 3 (2026-11-29): Fafnir's and Kirin's own set pieces, played inside their omen steps (marks per beat).
+function M.fafnirSet(ctx, u) -- "Gold vault wakes" (an arch of stacked gold bars), "Wings unfurl" (two bone fans), "Furnace breath" (a fire cone)
+	local st = ctx.state
+	local GOLD, BONE, FIRE = Color3.fromRGB(255, 200, 80), Color3.fromRGB(232, 214, 176), Color3.fromRGB(255, 120, 40) -- ivory bone: dark bone vanished into the brown hoard (p3b sheet)
+	if not st.f_arch then
+		st.f_arch, st.f_wings, st.f_breath, st.f_m = {}, {}, {}, {}
+		for i = 1, 11 do st.f_arch[i] = ctx.part(ctx.world, Vector3.new(1.6, 0.7, 0.9), CFrame.new(), GOLD, { Material = Enum.Material.Metal, Reflectance = 0.3 }) end
+		for i = 1, 14 do st.f_wings[i] = ctx.part(ctx.world, Vector3.new(0.4, 4.5, 0.3), CFrame.new(), BONE) end
+		for i = 1, 24 do st.f_breath[i] = ctx.part(ctx.world, Vector3.one * 0.5, CFrame.new(), i % 3 == 0 and GOLD or FIRE, { Material = Enum.Material.Neon, Transparency = 1 }) end
+		st.f_light = ctx.light(st.f_breath[1], FIRE, 14, 0)
+	end
+	local function mark(k, n) if not st.f_m[k] then st.f_m[k] = true Cine.mark(n) end end
+	mark("a", "fafnirVault")
+	local rise = 1 - (1 - math.clamp(u / 0.3, 0, 1)) ^ 3
+	for i, b in st.f_arch do -- the vault's arch, bar by bar, behind the skull
+		local a = (i - 6) / 5 * math.rad(80)
+		b.CFrame = CFrame.new(ctx.NEST + Vector3.new(math.sin(a) * 7, -4 + rise * 4 + math.cos(a) * 6.5, 10)) * CFrame.Angles(0, 0, -a)
+	end
+	if u >= 0.31 then mark("b", "fafnirWings") end
+	local open = math.clamp((u - 0.31) / 0.3, 0, 1)
+	for i, w in st.f_wings do
+		local side = i <= 7 and -1 or 1
+		local k = (i - 1) % 7
+		local a = side * (0.25 + k * 0.17) * (0.2 + 0.8 * (1 - (1 - open) ^ 3))
+		w.CFrame = CFrame.new(ctx.NEST + Vector3.new(side * 2.4, 6.0, 7.6)) * CFrame.Angles(0, 0, a) * CFrame.new(0, 2.25, 0)
+	end
+	local br = math.clamp((u - 0.7) / 0.2, 0, 1)
+	if br > 0 then mark("c", "fafnirBreath") end
+	local muzzle, egg = ctx.NEST + Vector3.new(0, 3.4, 7.9), ctx.NEST + Vector3.new(0, 1.2, 0)
+	for i, f in st.f_breath do
+		local k = ((i / 24) + br * 1.6) % 1
+		local spread = k * 1.4
+		local off = Vector3.new(math.cos(i * 2.39) * spread, math.sin(i * 2.39) * spread * 0.6, 0)
+		f.CFrame = CFrame.new(muzzle:Lerp(egg, k) + off) * CFrame.Angles(i, k * 4, 0)
+		f.Transparency = (br > 0 and br < 1) and (0.1 + 0.8 * k) or 1
+	end
+	st.f_light.Brightness = (br > 0 and br < 1) and 4 or 0
+end
+function M.kirinSet(ctx, u) -- "Storm gathers" (three spinning cloud discs), "Thunder forks" (a thick forked bolt), "Petals ripple" (a jade-pink ring)
+	local st = ctx.state
+	if not st.k_disc then
+		st.k_disc, st.k_bolt, st.k_pet, st.k_m = {}, {}, {}, {}
+		for i = 1, 3 do st.k_disc[i] = ctx.part(ctx.world, Vector3.new(0.6, 6 + i * 3, 6 + i * 3), CFrame.new(), Color3.fromRGB(110, 150, 230), { Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Transparency = 0.62 }) end -- grey discs vanished on the dark roof (p3c sheet)
+		for i = 1, 9 do st.k_bolt[i] = ctx.part(ctx.world, Vector3.new(0.45, 1.6, 0.45), CFrame.new(), Color3.fromRGB(200, 235, 255), { Material = Enum.Material.Neon, Transparency = 1 }) end
+		for i = 1, 18 do st.k_pet[i] = ctx.part(ctx.world, Vector3.new(0.5, 0.12, 0.35), CFrame.new(), i % 2 == 0 and Color3.fromRGB(120, 220, 170) or Color3.fromRGB(255, 170, 200), { Material = Enum.Material.Neon, Transparency = 1 }) end
+	end
+	local function mark(k, n) if not st.k_m[k] then st.k_m[k] = true Cine.mark(n) end end
+	mark("a", "kirinVortex")
+	for i, d in st.k_disc do
+		d.CFrame = CFrame.new(ctx.NEST + Vector3.new(0, 7 + i * 1.2, 2)) * CFrame.Angles(0, u * (4 + i * 2) * (i % 2 == 0 and -1 or 1), math.pi / 2)
+		d.Transparency = 0.62 + 0.38 * math.clamp((u - 0.85) / 0.15, 0, 1)
+	end
+	local strike = math.clamp((u - 0.48) / 0.12, 0, 1)
+	if strike > 0 then mark("b", "kirinBolt") end
+	local x = 0
+	for i, b in st.k_bolt do -- a zig-zag down from the vortex, with two forks off it
+		local y = 10.5 - i * 1.15
+		x = x + ((i % 2 == 0) and 0.55 or -0.45)
+		local fork = (i == 4 or i == 7) and (i == 4 and 1.6 or -1.4) or 0
+		b.CFrame = CFrame.new(ctx.NEST + Vector3.new(x + fork, y, 2)) * CFrame.Angles(0, 0, (i % 2 == 0) and 0.4 or -0.35)
+		b.Transparency = (strike > 0 and strike < 1) and 0 or 1
+	end
+	local wave = math.clamp((u - 0.86) / 0.14, 0, 1)
+	if wave > 0 then mark("c", "kirinPetals") end
+	for i, pt in st.k_pet do
+		local a = i * (math.pi * 2 / 18)
+		pt.CFrame = CFrame.new(ctx.NEST + Vector3.new(math.cos(a) * (1.5 + wave * 8), 0.4 + math.sin(wave * math.pi) * 1.2, math.sin(a) * (1.5 + wave * 8))) * CFrame.Angles(0, -a, wave * 3)
+		pt.Transparency = (wave > 0 and wave < 1) and wave * 0.8 or 1
+	end
+end
 function M.apply(SIG)
 	local hoard, storm, coil, void = SIG.hoard, SIG.storm, SIG.coil, SIG.void
 	if hoard then -- FAFNIR: the hoard piles (wide, low), the wyrm wakes (tight on the skull's eyes), roar and fracture (low hero)
@@ -176,6 +246,7 @@ function M.apply(SIG)
 		hoard.omen, hoard.fastOmen = 4.8, 1.6
 		hoard.step = function(ctx, u, dt)
 			local p, l, f = step(ctx, u, dt)
+			M.fafnirSet(ctx, u)
 			if u < 0.31 then return ctx.NEST + Vector3.new(-5, 1.0, -10), ctx.NEST + Vector3.new(0, 2.5, 2), 60 end
 			local on, v = cut(u, 0.31, 0.69)
 			if on then return ctx.NEST + Vector3.new(0.6, 5.6 + v * 0.6, -3.5), ctx.NEST + Vector3.new(0, 7.2, 7.5), 42 end
@@ -189,6 +260,7 @@ function M.apply(SIG)
 		storm.omen, storm.fastOmen = 4.8, 1.6
 		storm.step = function(ctx, u, dt)
 			local p, l, f = step(ctx, u, dt)
+			M.kirinSet(ctx, u)
 			if u < 0.33 then local v = u / 0.33 return ctx.NEST + Vector3.new(1, 0.6, -8), ctx.NEST + Vector3.new(0, 3 + v * 9, 2), 62 end
 			local on = cut(u, 0.33, 0.71)
 			if on then return ctx.NEST + Vector3.new(-8, 2.4, 0.5), ctx.NEST + Vector3.new(0, 2.2, 0), 48 end
@@ -419,6 +491,72 @@ function SET.Zharbird(ctx, u) -- two fans of ember feathers open behind the egg 
 		local ang = math.rad(f.side * (8 + f.k * 11 * o))
 		f.p.CFrame = CFrame.new(ctx.NEST + Vector3.new(f.side * 0.6, 1.6, 5)) * CFrame.Angles(0, 0, -ang) * CFrame.new(0, 2.6, 0)
 		f.p.Transparency = 1 - o * 0.85
+	end
+end
+-- Director's Canvas pass 3 (2026-11-29): the three Rare/Epic pets that had only the orbit and impact get set pieces too.
+function SET.Shinemane(ctx, u) -- "Stars align": seven azure pillars rise into a constellation behind the egg, joined by beams; a meteor streaks across
+	local st = ctx.state
+	local AZ, PALE = Color3.fromRGB(120, 190, 255), Color3.fromRGB(230, 244, 255)
+	if not st.v_stars then
+		st.v_stars, st.v_beams = {}, {}
+		for i = 1, 7 do st.v_stars[i] = ctx.part(ctx.world, Vector3.new(0.5, 0.5, 0.5), CFrame.new(), PALE, { Material = Enum.Material.Neon }) end
+		for i = 1, 6 do st.v_beams[i] = ctx.part(ctx.world, Vector3.new(0.12, 0.12, 1), CFrame.new(), AZ, { Material = Enum.Material.Neon, Transparency = 1 }) end
+		st.v_meteor = ctx.part(ctx.world, Vector3.new(0.35, 0.35, 3.2), CFrame.new(), PALE, { Material = Enum.Material.Neon, Transparency = 1 })
+		pcall(function() require(script.Parent.Cine).mark("shinemaneStars") end)
+	end
+	local pts = {}
+	for i, s in st.v_stars do
+		local a = (i - 4) * 0.42
+		local rise = 1 - (1 - math.clamp((u - i * 0.04) / 0.5, 0, 1)) ^ 3
+		local p = ctx.NEST + Vector3.new(math.sin(a) * 5.2, 2 + math.cos(a * 1.7) * 1.6 + 2.5 * rise, 6.5 + math.cos(a) * 0.8)
+		pts[i] = p
+		s.CFrame = CFrame.new(p) * CFrame.Angles(u * 3 + i, u * 2, 0)
+		s.Size = Vector3.one * (0.3 + 0.35 * rise)
+	end
+	for i, b in st.v_beams do -- the constellation lines draw themselves in, one after another
+		local k = math.clamp((u - 0.45 - i * 0.04) / 0.15, 0, 1)
+		local a0, a1 = pts[i], pts[i + 1]
+		local e = a0:Lerp(a1, k)
+		b.Size = Vector3.new(0.12, 0.12, math.max(0.05, (e - a0).Magnitude))
+		b.CFrame = CFrame.lookAt((a0 + e) / 2, e)
+		b.Transparency = k > 0 and 0.1 or 1
+	end
+	local m = math.clamp((u - 0.7) / 0.25, 0, 1) -- the meteor
+	local from, to = ctx.NEST + Vector3.new(-9, 9, 9), ctx.NEST + Vector3.new(6, 2.5, 6)
+	st.v_meteor.CFrame = CFrame.lookAt(from:Lerp(to, m), to)
+	st.v_meteor.Transparency = (m > 0 and m < 1) and 0 or 1
+end
+function SET.Goldbristle(ctx, u) -- "Quills flare": nine amber quills fan out behind the egg and snap wide on a Back overshoot
+	local st = ctx.state
+	if not st.v_quills then
+		st.v_quills = {}
+		for i = 1, 9 do st.v_quills[i] = ctx.part(ctx.world, Vector3.new(0.35, 5.5, 0.35), CFrame.new(), i % 2 == 0 and Color3.fromRGB(255, 196, 80) or Color3.fromRGB(255, 150, 50), { Material = Enum.Material.Neon }) end
+		pcall(function() require(script.Parent.Cine).mark("goldbristleFan") end)
+	end
+	local open = math.clamp(u / 0.55, 0, 1)
+	local snap = u < 0.6 and 0 or (1 + 2.2 * (math.clamp((u - 0.6) / 0.25, 0, 1) - 1) ^ 3 + 1.2 * (math.clamp((u - 0.6) / 0.25, 0, 1) - 1) ^ 2) -- Back out
+	for i, q in st.v_quills do
+		local a = (i - 5) * (0.12 + 0.1 * open + 0.06 * snap)
+		q.CFrame = CFrame.new(ctx.NEST + Vector3.new(0, 1.2, 5.5)) * CFrame.Angles(0, 0, a) * CFrame.new(0, 2.75 * (0.4 + 0.6 * open), 0)
+	end
+end
+function SET.Glimwisp(ctx, u) -- "Lanterns gather": eight seafoam lanterns rise on spirals round the egg, then drift in to it
+	local st = ctx.state
+	if not st.v_lanterns then
+		st.v_lanterns = {}
+		for i = 1, 8 do
+			local l = ctx.part(ctx.world, Vector3.new(0.9, 1.2, 0.9), CFrame.new(), Color3.fromRGB(140, 255, 220), { Material = Enum.Material.Neon, Transparency = 0.1 }) -- glass read as nothing on the dark set (p3a sheet)
+			ctx.light(l, Color3.fromRGB(140, 255, 220), 8, 1.2)
+			st.v_lanterns[i] = l
+		end
+		pcall(function() require(script.Parent.Cine).mark("glimwispLanterns") end)
+	end
+	local gather = math.clamp((u - 0.65) / 0.3, 0, 1)
+	for i, l in st.v_lanterns do
+		local a = i * (math.pi * 2 / 8) + u * 2.6
+		local r = (3.6 + math.sin(u * 6 + i) * 0.3) * (1 - 0.75 * gather)
+		local y = 0.5 + math.clamp(u / 0.6, 0, 1) * (3 + (i % 3) * 0.6) * (1 - 0.4 * gather)
+		l.CFrame = CFrame.new(ctx.NEST + Vector3.new(math.cos(a) * r, y, math.sin(a) * r)) * CFrame.Angles(0, a, math.sin(u * 8 + i) * 0.2)
 	end
 end
 function M.vignettes(byName, names)

@@ -34,9 +34,12 @@ function M.init(ctx)
 			if s and hrp and plr:GetAttribute("InCave") and not C.campAt(hrp.Position) and not ctx.busy(plr) then
 				if s.mg then ctx.finish(s) end -- an open minigame pays what it earned first
 				n += 1
-				hrp.AssemblyLinearVelocity = Vector3.zero
-				hrp.CFrame = landing.CFrame + Vector3.new((n % 3 - 1) * 4, 3, math.floor(n / 3) * 4)
+				local at = landing.CFrame + Vector3.new((n % 3 - 1) * 4, 3, math.floor(n / 3) * 4)
 				ctx.fx:FireClient(plr, "rootsSweep")
+				task.delay(0.6, function() -- after the client's root surge (0.55 s), under its wipe: the jump to camp is never seen (code review)
+					local h2 = ctx.hrpOf(plr)
+					if plr.Parent and h2 and plr:GetAttribute("InCave") then h2.AssemblyLinearVelocity = Vector3.zero h2.CFrame = at end
+				end)
 				if ctx.analytics then ctx.analytics.event(s, "RootsSwept") end
 			end
 		end

@@ -101,6 +101,34 @@ class Recorder(threading.Thread):
         gdi32.DeleteObject(bmp); gdi32.DeleteDC(mem); user32.ReleaseDC(hwnd, hdc)
 
 
+class McpRecorder(threading.Thread):
+    """The fallback when PrintWindow gives a blank or stale picture (the display is asleep or off: Studio's window then paints
+    white, vault Tool Connections 2026-11-12/11-29): MCP screen_capture on its own kept link, about 2.5 fps. Each frame is stamped
+    at the middle of its call. Columns in the sheet are then the nearest frame, so read the (real) offset under each one."""
+    def __init__(self, fps=None):
+        super().__init__(daemon=True)
+        self.frames, self.on = [], True
+        os.environ.setdefault("STUDIO_PLACE", "Pixel Depth.rbxl")
+
+    def run(self):
+        tmp = OUT / "_mcp_frame.png"
+        while self.on:
+            t = time.perf_counter()
+            r = N._persist("screen_capture", {"capture_id": "mv"}, str(tmp), None)
+            if r.startswith("saved image"):
+                self.frames.append(((t + time.perf_counter()) / 2, np.asarray(Image.open(tmp).convert("RGB")).copy()))
+                if len(self.frames) > 400: self.frames = self.frames[-400:]
+
+
+def make_recorder():  # PrintWindow at 20 fps when it sees a real picture, else the MCP fallback
+    r = Recorder(); r.start(); time.sleep(0.6); r.on = False; r.join()
+    if r.frames:
+        a = r.frames[-1][1]
+        if a.mean() < 235 and a.std() > 6: return Recorder()
+    print("PrintWindow picture is blank (display asleep?): MCP capture fallback, about 2.5 fps")
+    return McpRecorder()
+
+
 def square(a):  # the marker colour in the frame's bottom-left corner, or None
     h = a.shape[0]
     c = a[h - 40:h - 4, 2:38].reshape(-1, 3).astype(int)
@@ -150,7 +178,7 @@ def run(setup, triggers, secs):
     """setup(): before the clip; triggers: list of (delay before, callable); secs: how long to keep capturing after the last"""
     setup()
     print(C(MARKER))
-    rec = Recorder(); rec.start()
+    rec = make_recorder(); rec.start()
     time.sleep(0.8)
     for wait, fn in triggers:
         time.sleep(wait)
@@ -195,8 +223,8 @@ elif scene == "title":
     N.play(False)
     os.environ.pop("NIGHT_TITLE", None)
     N.play(True)
-elif scene in ("ouro", "ninering", "rare"):
-    pets = {"ouro": ["Ouro"], "ninering": ["Ninering"], "rare": ["Pixiu", "Selkie", "Zharbird"]}[scene]
+elif scene in ("ouro", "ninering", "rare", "hatch"):  # hatch <Pet,Pet,...>: any pets' hatch cuts in a row
+    pets = {"ouro": ["Ouro"], "ninering": ["Ninering"], "rare": ["Pixiu", "Selkie", "Zharbird"]}.get(scene) or sys.argv[3].split(",")
     def setup(): pass
     trig = []
     for i, pet in enumerate(pets):
@@ -261,6 +289,46 @@ elif scene == "death":  # pass 2: the death sequence (DevDeath plays it alone, i
             C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
         time.sleep(1.0)
     run(setup, [(0.3, lambda: C("game.Players.LocalPlayer:SetAttribute('DevDeath', true) return 1"))], 2.6)
+elif scene == "forge":  # pass 3: the forging cutscene alone (Stone pickaxe theme), with the PERFECT FORGE blow (DevForgePerfect)
+    def setup(): C("game.Players.LocalPlayer:SetAttribute('DevForgePerfect', true) return 1")
+    run(setup, [(0.3, lambda: C("task.spawn(function() require(game.ReplicatedStorage.Shared.ForgeCutscene).play({ name = 'Stone Pickaxe', model = 'StonePickaxe', rarity = { 'Common', '', Color3.fromRGB(200, 200, 210) } }) end) return 1"))], 9.0)
+    C("game.Players.LocalPlayer:SetAttribute('DevForgePerfect', nil) return 1")
+elif scene == "roots":  # pass 4: Roots Stirring (an 8 s warning: tendrils and flicker), then the real sweep's surge and wipe
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
+        print("setup", S("""local p=game.Players:GetPlayers()[1] local h=p.Character.HumanoidRootPart local best,bd=nil,0
+for _,d in workspace.Caves.Deposits:GetChildren() do local pp=d.PrimaryPart if pp then local m=(pp.Position-h.Position).Magnitude if m>60 and m<110 and (not best or m<bd) then best,bd=pp,m end end end
+if not best then return 'no spot' end h.Anchored=true h.AssemblyLinearVelocity=Vector3.zero h.CFrame=CFrame.new(best.Position+Vector3.new(3,3,3), best.Position) task.wait(0.5) h.Anchored=false return 'ok '..math.floor(bd)..' camp '..tostring(game.ReplicatedStorage.Shared.Config and require(game.ReplicatedStorage.Shared.Config).campAt(h.Position))"""))  # away from camp: the sweep skips players already there
+        time.sleep(1.5)
+    run(setup, [(0.3, lambda: S("workspace:SetAttribute('DevRoots', 8) return 1"))], 12.0)  # CaveEvents' own Studio hook: the warning, then the real sweep
+elif scene == "chest":  # pass 4: the daily chest (display only: the Fx alone, nothing is granted)
+    def setup(): pass
+    run(setup, [(0.3, lambda: S("game.ReplicatedStorage.Remotes.Fx:FireClient(game.Players:GetPlayers()[1], 'dailyChest', 500, 3, 5) return 1"))], 4.0)
+    C("game.Players.LocalPlayer:SetAttribute('DevChestClose', true) return 1")
+elif scene == "sell":  # pass 4: the sell geyser (the Fx alone, nothing is paid); the player stands by the town's sell stall
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') == "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1'); time.sleep(14)
+        print("setup", S("""local p=game.Players:GetPlayers()[1] local st for _,d in workspace.Hub:GetDescendants() do if d:IsA('BasePart') and d:GetAttribute('Station')=='sell' then st=d break end end
+if not st then return 'no stall' end local at=st.Position+Vector3.new(7,0,7) p.Character.HumanoidRootPart.CFrame=CFrame.lookAt(Vector3.new(at.X,st.Position.Y+3,at.Z),Vector3.new(st.Position.X,st.Position.Y+3,st.Position.Z)) return 'ok'"""))
+        time.sleep(1.5)
+    run(setup, [(0.3, lambda: S("game.ReplicatedStorage.Remotes.Fx:FireClient(game.Players:GetPlayers()[1], 'sold', 1200, {}, {['1.1']=3}) return 1"))], 3.0)
+elif scene == "trophy":  # pass 4: the trophy inspect cut (DevTrophyCut plays it for a case, earned or not)
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') == "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("up") return 1'); time.sleep(14)
+        print("setup", S("""local p=game.Players:GetPlayers()[1] local h=workspace.Hub:FindFirstChild('TrophyHouse') if not h then return 'no house' end
+local c=h:GetPivot() local at=c.Position+c.LookVector*-30 p.Character.HumanoidRootPart.CFrame=CFrame.lookAt(Vector3.new(at.X,c.Y+4,at.Z),Vector3.new(c.X,c.Y+4,c.Z)) return 'ok'"""))
+        time.sleep(1.5)
+    run(setup, [(0.3, lambda: C("game.Players.LocalPlayer:SetAttribute('DevTrophyCut', 'gate1') return 1"))], 3.4)
+elif scene == "soul":  # pass 4: the soul tree's beam and ripple (the panel opened by DevOpen, then the Fx alone: nothing is bought)
+    def setup():
+        if S('return tostring(game.Players:GetPlayers()[1]:GetAttribute("InCave"))') != "true":
+            C('game.ReplicatedStorage.Remotes.Surface:FireServer("down") return 1'); time.sleep(16)
+        C("game.Players.LocalPlayer:SetAttribute('DevOpen', 'soul') return 1"); time.sleep(1.2)
+    run(setup, [(0.3, lambda: S("game.ReplicatedStorage.Remotes.Fx:FireClient(game.Players:GetPlayers()[1], 'soulBought', 'flare') return 1"))], 2.0)
+    C("game.Players.LocalPlayer:SetAttribute('DevOpen', nil) return 1")
 elif scene == "modal":
     def setup(): pass
     run(setup, [(0.2, lambda: C("game.Players.LocalPlayer:SetAttribute('DevJourney', true) return 1")),

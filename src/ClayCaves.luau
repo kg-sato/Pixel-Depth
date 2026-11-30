@@ -659,7 +659,7 @@ function M.build(caves)
 		part("GlassLantern", Vector3.new(1.4, 1.8, 1.4), O * CFrame.new(pos), TEALG, { Material = Enum.Material.Glass, Transparency = 0.25, CanCollide = false, CastShadow = false })
 		part("GlassLanternCore", Vector3.new(0.6, 0.9, 0.6), O * CFrame.new(pos), Color3.fromRGB(200, 255, 244), { Material = Enum.Material.Neon, CanCollide = false, CastShadow = false })
 		part("GlassLanternCap", Vector3.new(1.7, 0.3, 1.7), O * CFrame.new(pos + Vector3.new(0, 1.05, 0)), BARK, DECO)
-		part("GlassLanternChain", Vector3.new(0.16, 3, 0.16), O * CFrame.new(pos + Vector3.new(0, 2.7, 0)), PLUM, DECO)
+		part("GlassLanternChain", Vector3.new(0.16, 10, 0.16), O * CFrame.new(pos + Vector3.new(0, 6.2, 0)), PLUM, DECO) -- up into the roof: a 3-stud chain ended in the air (terrain doctor floating)
 		glow(pos, TEALG:Lerp(CREAM, 0.35), 44, 0.85)
 	end
 	local function sign(text, cf) -- a wooden board with the room's name

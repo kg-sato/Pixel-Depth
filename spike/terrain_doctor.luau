@@ -400,7 +400,9 @@ for _, p in parts do
 			if ix <= 0 or iy <= 0 or iz <= 0 or ix * iy * iz < 0.15 * sv.X * sv.Y * sv.Z then return false end
 			local f = shareOf(small, big)
 			local rs, rb = shell[small] or SEED_TOP[top(small)], shell[big] or SEED_TOP[top(big)]
-			if f > 0.15 and top(small) ~= top(big) and not (SEED_TOP[top(small)] and SEED_TOP[top(big)]) and ((rs and rb) or (not rs and not rb)) then -- two systems' geometry doubled (the town's ground layers stack by design)
+			local ts, tb = top(small), top(big)
+			local kin = #ts >= 4 and #tb >= 4 and (string.sub(ts, 1, 4) == string.sub(tb, 1, 4)) and (string.sub(ts, 1, #tb) == tb or string.sub(tb, 1, #ts) == ts or string.sub(ts, 1, 8) == string.sub(tb, 1, 8)) -- one system split into named groups (Sign, SignFrame, SignArm; RefineryBand, RefineryBase)
+			if f > 0.15 and ts ~= tb and not kin and not (SEED_TOP[ts] and SEED_TOP[tb]) and ((rs and rb) or (not rs and not rb)) then -- two systems' geometry doubled (the town's ground layers stack by design)
 				add("overlap", small, string.format("%.0f%% of it is inside %s", f * 100, big:GetFullName()))
 			elseif f >= 0.8 and f < 1 and not rs and rb then
 				add("sunk", small, string.format("%.0f%% of it is inside the rock %s", f * 100, big.Name))
@@ -476,8 +478,10 @@ end
 -- textured material (its texture runs differently on each part); untextured same-colour pairs look like one surface
 local UNTEXTURED = { [Enum.Material.SmoothPlastic] = true, [Enum.Material.Plastic] = true, [Enum.Material.Neon] = true, [Enum.Material.Glass] = true, [Enum.Material.ForceField] = true }
 local gfaces = {}
-local function addFace(p, pts, hint)
-	local n = (pts[2] - pts[1]):Cross(pts[3] - pts[1])
+local function addFace(p, pts, hint, ln)
+	-- ln: the face's exact normal in the part's own space. A cross product of world corners is float32: 2800 studs out (the
+	-- caves) its error times the distance moved the plane by 0.02, which made false z-fights ZFix (exact axes) never saw (2026-11-29)
+	local n = ln and p.CFrame:VectorToWorldSpace(ln) or (pts[2] - pts[1]):Cross(pts[3] - pts[1])
 	if n.Magnitude < 1e-6 then return end
 	n = n.Unit
 	local c = Vector3.zero
@@ -494,18 +498,18 @@ for _, p in parts do
 		local function W(x, y, z) return (cf * CFrame.new(x, y, z)).Position end
 		local X, Y, Z = s.X, s.Y, s.Z
 		if p:IsA("WedgePart") then -- the tall face at +Z, the slope falling to the front (-Z)
-			addFace(p, { W(-X, -Y, -Z), W(X, -Y, -Z), W(X, -Y, Z), W(-X, -Y, Z) }) -- bottom, wound so the normal points out (-Y)
-			addFace(p, { W(-X, -Y, Z), W(X, -Y, Z), W(X, Y, Z), W(-X, Y, Z) }) -- back (+Z)
-			addFace(p, { W(-X, -Y, -Z), W(-X, Y, Z), W(X, Y, Z), W(X, -Y, -Z) }, cf:VectorToWorldSpace(Vector3.new(0, Z, -Y))) -- slope (its centre is the box's)
-			addFace(p, { W(X, -Y, -Z), W(X, Y, Z), W(X, -Y, Z) }) -- +X side
-			addFace(p, { W(-X, -Y, -Z), W(-X, -Y, Z), W(-X, Y, Z) }) -- -X side
+			addFace(p, { W(-X, -Y, -Z), W(X, -Y, -Z), W(X, -Y, Z), W(-X, -Y, Z) }, nil, Vector3.new(0, -1, 0)) -- bottom (-Y)
+			addFace(p, { W(-X, -Y, Z), W(X, -Y, Z), W(X, Y, Z), W(-X, Y, Z) }, nil, Vector3.new(0, 0, 1)) -- back (+Z)
+			addFace(p, { W(-X, -Y, -Z), W(-X, Y, Z), W(X, Y, Z), W(X, -Y, -Z) }, nil, Vector3.new(0, Z, -Y)) -- slope (its centre is the box's)
+			addFace(p, { W(X, -Y, -Z), W(X, Y, Z), W(X, -Y, Z) }, nil, Vector3.new(1, 0, 0)) -- +X side
+			addFace(p, { W(-X, -Y, -Z), W(-X, -Y, Z), W(-X, Y, Z) }, nil, Vector3.new(-1, 0, 0)) -- -X side
 		else
-			addFace(p, { W(X, -Y, -Z), W(X, Y, -Z), W(X, Y, Z), W(X, -Y, Z) })
-			addFace(p, { W(-X, -Y, -Z), W(-X, -Y, Z), W(-X, Y, Z), W(-X, Y, -Z) })
-			addFace(p, { W(-X, Y, -Z), W(-X, Y, Z), W(X, Y, Z), W(X, Y, -Z) })
-			addFace(p, { W(-X, -Y, -Z), W(X, -Y, -Z), W(X, -Y, Z), W(-X, -Y, Z) })
-			addFace(p, { W(-X, -Y, Z), W(X, -Y, Z), W(X, Y, Z), W(-X, Y, Z) })
-			addFace(p, { W(-X, -Y, -Z), W(-X, Y, -Z), W(X, Y, -Z), W(X, -Y, -Z) })
+			addFace(p, { W(X, -Y, -Z), W(X, Y, -Z), W(X, Y, Z), W(X, -Y, Z) }, nil, Vector3.new(1, 0, 0))
+			addFace(p, { W(-X, -Y, -Z), W(-X, -Y, Z), W(-X, Y, Z), W(-X, Y, -Z) }, nil, Vector3.new(-1, 0, 0))
+			addFace(p, { W(-X, Y, -Z), W(-X, Y, Z), W(X, Y, Z), W(X, Y, -Z) }, nil, Vector3.new(0, 1, 0))
+			addFace(p, { W(-X, -Y, -Z), W(X, -Y, -Z), W(X, -Y, Z), W(-X, -Y, Z) }, nil, Vector3.new(0, -1, 0))
+			addFace(p, { W(-X, -Y, Z), W(X, -Y, Z), W(X, Y, Z), W(-X, Y, Z) }, nil, Vector3.new(0, 0, 1))
+			addFace(p, { W(-X, -Y, -Z), W(-X, Y, -Z), W(X, Y, -Z), W(X, -Y, -Z) }, nil, Vector3.new(0, 0, -1))
 		end
 	end
 end
@@ -996,7 +1000,10 @@ for _, root in ROOTS do
 	if dep and GS then
 		local rp = RaycastParams.new()
 		rp.FilterType = Enum.RaycastFilterType.Include
-		rp.FilterDescendantsInstances = GS.solids(root)
+		local ground = GS.solids(root)
+		local kit = root:FindFirstChild("Kit") -- a deposit standing on the camp's stone hearth deck stands on ground (WorldTidy lifts jammed ones onto it)
+		for _, q in kit and kit:GetDescendants() or {} do if q:IsA("BasePart") and string.sub(q.Name, -4) == "Deck" then table.insert(ground, q) end end
+		rp.FilterDescendantsInstances = ground
 		for _, d in dep:GetChildren() do
 			if d:IsA("Model") and #d:GetChildren() > 0 then
 				local cf, size = d:GetBoundingBox()

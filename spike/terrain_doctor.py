@@ -316,13 +316,13 @@ def audit_seeds(tag, seeds=(1, 2, 3)):
         for s in seeds:
             N.play(False); time.sleep(1.5)
             N.lua(f"workspace:SetAttribute('DevCaveSeed', {s}) return 1", "Edit")
-            N.play(True); time.sleep(5)
+            N.play(True); time.sleep(16)  # the late passes (kit, tidy, z-fix, settle) end about 12 s in: 5 s scanned half-built caves
             d, _ = scan(f"{tag}_seed{s}")
             out[f"seed{s}"] = H(d)
     finally:
         N.play(False); time.sleep(1.5)
         N.lua("workspace:SetAttribute('DevCaveSeed', nil) return 1", "Edit")
-        N.play(True); time.sleep(5)
+        N.play(True); time.sleep(16)
     d, _ = scan(f"{tag}_hub", roots=["Hub"])
     out["hub"] = H(d)
     print("AUDIT", tag, " ".join(f"{k}:{v}H" for k, v in out.items()), "| PASS" if not any(out.values()) else "| FAIL")

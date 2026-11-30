@@ -508,11 +508,21 @@ function M.start(E)
 			done = true
 			conn:Disconnect()
 			pct.Text, fill.Size = "100%", UDim2.fromScale(1, 1)
-			-- dissolve forward into the camp: the screen fades while it pushes toward the player, never through black
-			TweenService:Create(zoom, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 1.35 }):Play()
-			local out = TweenService:Create(all, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { GroupTransparency = 1 })
-			out.Completed:Connect(function() gui:Destroy() end)
-			out:Play()
+			-- dissolve forward into the camp: the screen fades while it pushes toward the player, never through black.
+			-- Director's Canvas pass 4 (2026-11-29), mark loadingHandoff: when the title menu will show, the logo holds at 100% until
+			-- the menu's hero camera is in place (TitleState "open", 2.5 s at most), so the fade opens straight onto the title shot
+			-- instead of the default camera jumping to it under the fade.
+			E.plr:SetAttribute("LoadingDone", true)
+			task.spawn(function()
+				local w0 = os.clock()
+				while E.plr:GetAttribute("TitleOpen") and E.plr:GetAttribute("TitleState") ~= "open" and os.clock() - w0 < 2.5 do task.wait() end
+				task.wait(0.05) -- one frame of the title camera under the cover
+				pcall(function() require(script.Parent:WaitForChild("Cine", 1)).mark("loadingHandoff") end)
+				TweenService:Create(zoom, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 1.35 }):Play()
+				local out = TweenService:Create(all, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { GroupTransparency = 1 })
+				out.Completed:Connect(function() gui:Destroy() end)
+				out:Play()
+			end)
 		end
 	end)
 	return gui

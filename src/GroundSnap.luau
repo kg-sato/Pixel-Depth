@@ -53,6 +53,39 @@ function M.snap(caves)
 	return moved, pruned, ok
 end
 
+-- the last word on deposits (2026-11-29, terrain doctor "deposit"): after every builder and tidy pass, a deposit whose foot has
+-- no rock within 0.65 below drops onto the rock under it, if the first thing under its foot IS rock and it is 2.5 studs or
+-- less down (a deposit standing on a kit deck stays on the deck)
+function M.settle(caves)
+	local dep = caves:FindFirstChild("Deposits")
+	if not dep then return 0 end
+	local rock = RaycastParams.new()
+	rock.FilterType = Enum.RaycastFilterType.Include
+	rock.FilterDescendantsInstances = solids(caves)
+	local any = RaycastParams.new()
+	any.FilterType = Enum.RaycastFilterType.Exclude
+	any.FilterDescendantsInstances = { dep }
+	local n = 0
+	for _, d in dep:GetChildren() do
+		if d:IsA("Model") and #d:GetChildren() > 0 then
+			local cf, size = d:GetBoundingBox()
+			local bottom = cf.Position.Y - size.Y / 2
+			local core = d.PrimaryPart and d.PrimaryPart.Position or cf.Position
+			local foot = Vector3.new(core.X, bottom + 0.5, core.Z)
+			if not workspace:Raycast(foot, Vector3.new(0, -0.65, 0), rock) then
+				local first = workspace:Raycast(foot, Vector3.new(0, -3, 0), any)
+				local hit = first and workspace:Raycast(foot, Vector3.new(0, -3, 0), rock)
+				if hit and first.Instance == hit.Instance then
+					d:PivotTo(d:GetPivot() + Vector3.new(0, hit.Position.Y - 0.35 - bottom, 0))
+					n += 1
+				end
+			end
+		end
+	end
+	dep:SetAttribute("Settled", n)
+	return n
+end
+
 local function distToSeg(p, a, b)
 	local ab = b - a
 	local t = math.clamp((p - a):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
@@ -108,6 +141,7 @@ function M.cullBuried(caves)
 		return false
 	end
 	local n = 0
+	local cut = {} -- { model, CFrame, size } of each piece cut inside a model: what was fixed to it goes too (below)
 	for _, f in caves:GetChildren() do
 		if DRESSING[(f.Name:gsub("^L2_", ""))] then
 			for _, p in f:GetDescendants() do
@@ -117,7 +151,23 @@ function M.cullBuried(caves)
 					for _, c in { Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, 1), Vector3.new(-1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(-1, 1, -1), Vector3.new(1, -1, -1), Vector3.new(-1, -1, -1) } do
 						if not inRock(p.CFrame:PointToWorldSpace(p.Size * c / 2)) then all = false break end
 					end
-					if all then p:Destroy() n += 1 end
+					if all then
+						if m and p.Name == "FramePost" then table.insert(cut, { m, p.CFrame, p.Size }) end -- only a frame's post: a cascade from every cut piece emptied the camp (cave8: 391 cut)
+						p:Destroy()
+						n += 1
+					end
+				end
+			end
+		end
+	end
+	-- a timber post buried in the wall left its iron collar and stone footing hanging round nothing (terrain doctor: "loose from
+	-- the rest of its model"): every piece of the same model whose centre sits inside a cut piece's box goes with it
+	for _, c in cut do
+		if c[1].Parent then
+			for _, q in c[1]:GetDescendants() do
+				if q:IsA("BasePart") and c[1].PrimaryPart ~= q then
+					local l = c[2]:PointToObjectSpace(q.Position)
+					if math.abs(l.X) <= c[3].X / 2 + 0.05 and math.abs(l.Y) <= c[3].Y / 2 + 0.05 and math.abs(l.Z) <= c[3].Z / 2 + 0.05 then q:Destroy() n += 1 end
 				end
 			end
 		end

@@ -4,6 +4,10 @@
 -- player's own: the server says which trophies this player has (player attribute Trophies, keys joined by commas) and this
 -- module fills the cases on this player's screen: a small voxel figure that turns slowly and the name on the plaque, or a
 -- dark block and how to earn it. Display only.
+-- Director's Canvas pass 4 (2026-11-29): a newly earned trophy gets an inspect cut (2.8 s, marks trophyFly, trophyGlow,
+-- trophyBack) when its case is within 220 studs: "To the case" (a Bezier flight to the glass, the field of view 70 -> 50),
+-- "It is yours" (a slow push in, the figure spins up under a warm light, the depth of field locked on it), "Back" (the view
+-- eases home). The HUD steps out for it. Studio test hook: player attribute DevTrophyCut = a trophy key.
 local RunService = game:GetService("RunService")
 local M = {}
 
@@ -95,20 +99,94 @@ function M.start(E)
 			end
 		end
 	end
-	plr:GetAttributeChangedSignal("Trophies"):Connect(fill)
+	local Cine
+	do local ok, m = pcall(function() return require(script.Parent:WaitForChild("Cine", 3)) end) if ok then Cine = m end end
+	local boost, cutting = {}, false
+	local function busyElsewhere() -- another cut owns the camera (the hatch that just earned it, the forge, the title, a modal)
+		return (Cine and Cine.active()) or (plr:GetAttribute("CineLive") or 0) > 0 or plr:GetAttribute("TitleOpen") or not E.gui.Enabled
+			or (E.vmHook and E.vmHook.modalOpen) -- (not the camera type: the town camera is scripted all the time)
+	end
+	local function inspect(key)
+		if cutting then return end
+		cutting = true
+		local t0w = os.clock()
+		while busyElsewhere() and os.clock() - t0w < 40 do task.wait(0.25) end -- a hatch earns the Ouro / Ninering trophy: wait for its scene to end (code review)
+		task.wait(0.4)
+		local m = folder:FindFirstChild(key)
+		local g = cases()[key]
+		local h = E.hrp and E.hrp()
+		if busyElsewhere() or not (Cine and m and m.PrimaryPart and g and h) or (h.Position - g.Position).Magnitude > 220 then cutting = false return end
+		local cam = workspace.CurrentCamera
+		local start, fov0, t0, beat = cam.CFrame, cam.FieldOfView, os.clock(), 0
+		local fig = m.PrimaryPart.Position
+		local front = g.CFrame.ZVector
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness, light.Parent = Color3.fromRGB(255, 214, 140), 8, 0, m.PrimaryPart
+		local focus = Cine.focus(function() return m.PrimaryPart and m.PrimaryPart.Position or fig end, { far = 0.4 })
+		local guiOn = E.gui.Enabled
+		E.gui.Enabled = false
+		boost[m] = true
+		RunService:BindToRenderStep("TrophyCut", Enum.RenderPriority.Camera.Value + 60, function()
+			local t = os.clock() - t0
+			local b = (t < 1.0 and 1) or (t < 2.2 and 2) or 3
+			if b ~= beat then beat = b Cine.mark(({ "trophyFly", "trophyGlow", "trophyBack" })[b]) end
+			local near = fig + front * 4 + Vector3.new(0, 0.6, 0)
+			if b == 1 then
+				local u = Cine.inOut(t / 1.0)
+				local pos = Cine.bezier(start.Position, start.Position + Vector3.new(0, 4, 0), near + front * 3 + Vector3.new(0, 3, 0), near, u)
+				cam.CFrame = CFrame.new(pos) * start.Rotation:Lerp(CFrame.lookAt(near, fig).Rotation, u)
+				cam.FieldOfView = fov0 + (50 - fov0) * u
+			elseif b == 2 then
+				local u = Cine.smooth((t - 1.0) / 1.2)
+				cam.CFrame = CFrame.lookAt(near:Lerp(fig + front * 2.6 + Vector3.new(0, 0.3, 0), u), fig)
+				cam.FieldOfView = 50
+				light.Brightness = 2.5 * math.sin(u * math.pi) + 0.5
+			else
+				local u = Cine.smooth((t - 2.2) / 0.6)
+				cam.CFrame = CFrame.lookAt(fig + front * 2.6 + Vector3.new(0, 0.3, 0), fig):Lerp(start, u)
+				cam.FieldOfView = 50 + (fov0 - 50) * u
+				light.Brightness = 0.5 * (1 - u)
+			end
+			if t >= 2.8 then
+				RunService:UnbindFromRenderStep("TrophyCut")
+				focus.stop()
+				light:Destroy()
+				boost[m] = nil
+				cam.FieldOfView = fov0
+				E.gui.Enabled = guiOn
+				cutting = false
+			end
+		end)
+	end
+	local prevHave
+	local function fillAndCut()
+		local had = prevHave
+		fill()
+		if plr:GetAttribute("Trophies") == nil then return end -- the profile has not loaded: its first value is not "newly earned" (code review)
+		prevHave = {}
+		for key in string.gmatch(plr:GetAttribute("Trophies") or "", "[^,]+") do prevHave[key] = true end
+		if had then for key in prevHave do if not had[key] then task.spawn(inspect, key) break end end end
+	end
+	plr:GetAttributeChangedSignal("Trophies"):Connect(fillAndCut)
+	if RunService:IsStudio() then
+		plr:GetAttributeChangedSignal("DevTrophyCut"):Connect(function()
+			local k = plr:GetAttribute("DevTrophyCut")
+			if k then plr:SetAttribute("DevTrophyCut", nil) inspect(k) end
+		end)
+	end
 	task.spawn(function() -- the town may still be building when this starts
 		for _ = 1, 60 do
 			local c = cases()
 			if next(c) then break end
 			task.wait(1)
 		end
-		fill()
+		fillAndCut()
 	end)
-	RunService.Heartbeat:Connect(function() -- earned figures turn slowly and bob a little
+	RunService.Heartbeat:Connect(function() -- earned figures turn slowly and bob a little (fast while their inspect cut shows)
 		local now = os.clock()
 		for _, s in spin do
 			if s[1].PrimaryPart then
-				s[1]:PivotTo(s[2] * CFrame.new(0, math.sin(now * 1.4 + s[3]) * 0.05, 0) * CFrame.Angles(0, now * 0.5 + s[3], 0) * CFrame.new(0, -0.15, 0))
+				s[1]:PivotTo(s[2] * CFrame.new(0, math.sin(now * 1.4 + s[3]) * 0.05, 0) * CFrame.Angles(0, now * (boost[s[1]] and 2.5 or 0.5) + s[3], 0) * CFrame.new(0, -0.15, 0))
 			end
 		end
 	end)

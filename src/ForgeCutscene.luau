@@ -270,6 +270,8 @@ function M.play(opt)
 	local embers = emitter(fountainP, { Texture = SPARK, Color = ColorSequence.new(th.c2, th.c1), Size = ns(0.5, 0), Transparency = ns(0.2, 1), Lifetime = NumberRange.new(1.5, 2.5), Speed = NumberRange.new(2, 6), Acceleration = Vector3.new(0, 4, 0), SpreadAngle = Vector2.new(90, 90), EmissionDirection = Enum.NormalId.Right })
 	local waves = {}
 	for k = 1, 3 do waves[k] = part(world, Vector3.new(0.3, 2, 2), CFrame.new(A + Vector3.new(0, 0.2 + k * 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2), k == 2 and th.c2 or th.c1, { Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Transparency = 1 }) end
+	-- Director's Canvas pass 3 (2026-11-29): a PERFECT FORGE gets its own anvil ring (gold, wider than the slam's) and a punch-in
+	local perfRing = part(world, Vector3.new(0.3, 2, 2), CFrame.new(anvilTop) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(255, 214, 107), { Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Transparency = 1 })
 	local pillar = part(world, Vector3.new(60, 4, 4), CFrame.new(A + Vector3.new(0, 30, 0)) * CFrame.Angles(0, 0, math.pi / 2), th.c2, { Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Transparency = 1 })
 
 	-- the pickaxe: the real model (ReplicatedStorage.PickaxeArt), held over the anvil for the reveal
@@ -420,22 +422,43 @@ function M.play(opt)
 		end
 	end)
 	local smithY, armA = 0, 0
+	-- pass 3: the beats as Cine marks (Rise, Core, Anvil, Strike, Reveal) and the depth of field locked on the anvil from 5.4 s
+	local okC, Cine = pcall(function() return require(RS.Shared:WaitForChild("Cine", 3)) end)
+	if not okC then Cine = nil end
+	local punch, perfAt = 0, nil
+	local function perfect()
+		bursts:Emit(70)
+		embers:Emit(50)
+		fountain:Emit(60)
+		kick, shake = 6, 0.8
+		holdUntil = os.clock() + 0.18 -- the hitstop on the perfect blow
+		punch, perfAt = 1, t
+		if Cine then Cine.mark("perfectForge") end
+	end
+	local BEATS, beatK, focus = { { 2.2, "forgeRise" }, { 3.6, "forgeCore" }, { 5.4, "forgeAnvil" }, { 5.85, "forgeStrike" }, { 6.3, "forgeReveal" } }, 0, nil
 	RunService:BindToRenderStep("ForgeCut", Enum.RenderPriority.Camera.Value + 20, function()
 		local now = os.clock()
 		local dt = math.min(now - last, 0.1)
 		last = now
 		if beat and not fired.heat and not qOn and t >= 5.74 and t < 5.85 then -- v15: HEAT & BLOW before the slam
 			fired.heat = true
-			beat.onPerfect = function()
-				bursts:Emit(70)
-				embers:Emit(50)
-				kick, shake = 6, 0.8
-			end
+			beat.onPerfect = perfect
 			beat:start()
+		end
+		if not beat and not fired.devPerf and t >= 5.74 and RunService:IsStudio() and plr:GetAttribute("DevForgePerfect") then -- test hook (motion_verify forge): the perfect blow without the server's gauge
+			fired.devPerf = true
+			perfect()
 		end
 		if beat and beat.on then beat:step() end -- the scene holds on the raised hammer while the gauge sweeps
 		if now >= holdUntil and not (beat and beat.on) then
 			if not qOn then t += dt elseif now >= qHold then q += dt end
+		end
+		while Cine and BEATS[beatK + 1] and t >= BEATS[beatK + 1][1] do beatK += 1 Cine.mark(BEATS[beatK][2]) end
+		if Cine and not focus and t >= 5.4 then focus = Cine.focus(function() return anvilTop + Vector3.new(0, 1, 0) end, { far = 0.5 }) end
+		if perfAt then
+			local u = math.clamp((t - perfAt) / 0.6, 0, 1)
+			perfRing.Size = Vector3.new(0.3, 2 + 22 * (1 - (1 - u) ^ 3), 2 + 22 * (1 - (1 - u) ^ 3))
+			perfRing.Transparency = (u >= 1) and 1 or (0.05 + 0.9 * u)
 		end
 		if qOn and opt.freeze then q = math.min(q, opt.freeze) end -- test hook (spike/anvil_shots.py): hold the anvil sequence at one moment for a capture
 		if qOn and q >= 1.7 then
@@ -690,7 +713,8 @@ function M.play(opt)
 		kick *= math.exp(-dt * 9)
 		shake *= math.exp(-dt * 7)
 		local sx, sy = math.noise(t * 25, 1) * shake, math.noise(t * 25, 2) * shake
-		cam.CFrame = cf * CFrame.Angles(sy * 0.05, sx * 0.05, sx * 0.02)
+		punch *= math.exp(-dt * 5)
+		cam.CFrame = cf * CFrame.new(0, 0, -1.6 * punch) * CFrame.Angles(sy * 0.05, sx * 0.05, sx * 0.02)
 		cam.FieldOfView = fov - kick
 
 		if t >= T_END then done = true end
@@ -698,6 +722,7 @@ function M.play(opt)
 	local started = os.clock()
 	while not done and os.clock() - started < 20 do task.wait() end -- never hang the player in the scene
 	RunService:UnbindFromRenderStep("ForgeCut")
+	if focus then focus.stop() end
 	heatEnd()
 	-- put everything back: lighting, effects, viewmodel, HUD, camera
 	for k, v in saved do Lighting[k] = v end
