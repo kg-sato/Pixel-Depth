@@ -53,7 +53,7 @@ function M.camp(g, cf)
 	part(g, "Bedroll", Vector3.new(1.2, 0.5, 3.2), cf * CFrame.new(-1.0, 0.1, 0.4) * CFrame.Angles(0, -0.2, 0), Color3.fromRGB(120, 70, 88), { Material = Enum.Material.Fabric, CanCollide = false })
 	local lamp = part(g, "Lantern", Vector3.new(0.6, 0.9, 0.6), cf * CFrame.new(2.4, 0.3, 0.6), Color3.fromRGB(200, 150, 70), { Material = Enum.Material.Metal, CanCollide = false })
 	part(g, "LanternGlow", Vector3.new(0.36, 0.5, 0.36), lamp.CFrame, Color3.fromRGB(255, 180, 90), { Material = Enum.Material.Neon, CanCollide = false, CastShadow = false })
-	light(lamp, Color3.fromRGB(255, 170, 90), 14, 0.35)
+	light(lamp, Color3.fromRGB(255, 170, 90), 16, 0.8) -- 0.8 (was 0.35): the camp read as a black hole in the stills (v1201b)
 	crate:SetAttribute("Vignette", "camp")
 end
 

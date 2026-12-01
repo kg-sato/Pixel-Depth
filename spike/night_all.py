@@ -48,6 +48,7 @@ TESTS = [  # script, [(what, text that must be in the output)]
     ("echo_test.py", [("a wall tap shows a number on the rock", "visible true"), ("no echo errors", "client errors: 0")]),
     ("pulse_test.py", [("the Root Pulse warns before it breathes", "warned before the breath: True"), ("the breath costs unbanked ore away from camp", "lost > 0: True"), ("camp keeps the ore", "kept: True"), ("no pulse errors", "client errors: 0")]),  # up to 6 min: it waits for the server clock
     ("vein_test.py", [("a flawless Vein Rush chains a same-ore neighbour", "chain fired: true"), ("no vein errors", "client errors: 0")]),
+    ("deep_test.py", [("a deep run of 10 deposits sets the x1.5 streak", "deep streak: 1.5"), ("no deep-run errors", "client errors: 0")]),
     ("chime_test.py", [("the chimes wake with an order of three", "woken: True | three crystals in the order: True"), ("a wrong crystal ends the try", "the second crystal first: miss:"), ("three in order pay 90 coins", "in order: hit hit done:90"), ("the chimes rest after a win", "again at once: cool:10"), ("no chime errors", "server errors: 0"), ("the next chime wears the big badge", "next badge big: 1 big 2 small"), ("no client chime errors", "client errors: 0")]),
     ("codex_test.py", [("codex luck steps at a quarter, half and all", "luck at 0, a quarter less one, a quarter, half, all: 0 0 0.05 0.1 0.2 | odds with 20% add up to 100.00 epic 12.0"), ("an empty codex at the start", "at the start: luck 0 | lit 0 | FOUND 0/"), ("a hatched pet is kept", "a pet hatched: luck 0 | lit 1 | FOUND 1/"), ("a quarter found gives 5% luck on the odds panel", "a quarter found: luck 5 | lit Q | FOUND Q/"), ("the odds panel names the codex luck", "CODEX +5%"), ("K opens the codex", "K opens the gallery: true")]),
     ("marquee_test.py", [("no banner for a Common hatch", "a Common hatch: false"), ("everyone is told of a Secret hatch", "a Secret hatch: true"), ("the banner names the pet", "HATCHED A SECRET  NINERING!"), ("the banner leaves", "gone after its time: visible false"), ("the banner overlaps nothing", "marquee up: 0 overlaps, 0 prompt overlaps")]),
@@ -64,6 +65,7 @@ TESTS = [  # script, [(what, text that must be in the output)]
 ]
 # which source files each test exercises (src names without .luau); the quick mode picks tests by these
 COVER = {
+    "deep_test.py": ["DeepRun"],
     "wheel_test.py": ["UtilityWheel", "Sonar", "WardrobeUI", "DiegeticHUD"], "wheel_touch_test.py": ["UtilityWheel", "WardrobeUI"],
     "load_test.py": ["LoadingScreen", "JellyText"], "spatial_click_test.py": ["SpatialWorldUI", "ForgeUI"], "ar_click_test.py": ["ARSettings"],
     "touch_test.py": ["TouchControls", "DiegeticHUD", "UtilityWheel"], "opts_test.py": ["ARSettings", "GlassLift"], "pet_test.py": ["PetJobs", "PetCompanion"],

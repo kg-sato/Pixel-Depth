@@ -797,6 +797,8 @@ DigR.OnServerEvent:Connect(function(plr, part)
 end)
 
 local function loseShare(s, frac) -- a gloomling catch or passing out in the lake: lose a share of the unbanked ore, per kind too
+	s.deepRun = 0 -- the deep-run streak ends with any loss (C.DEEP_RUN)
+	if s.player then s.player:SetAttribute("DeepStreak", nil) end
 	local lost = math.floor(s.bag * frac)
 	if lost <= 0 then return 0 end
 	s.bagV -= math.floor(s.bagV * lost / s.bag)
@@ -818,6 +820,7 @@ if game:GetService("RunService"):IsStudio() then -- self-check of the share abov
 	local n, sum = loseShare(t, 0.25), 0
 	for _, v in t.bagOres do sum += v end
 	assert(n == 1 and t.bag == 3 and sum == 3 and t.bagV == 30, "loseShare self-check")
+	assert(C.deepRunMult(2) == 1 and C.deepRunMult(3) == 1.1 and C.deepRunMult(7) == 1.25 and C.deepRunMult(40) == 1.5, "deepRunMult self-check")
 end
 local function sell(s)
 	if s.bag <= 0 then return end
@@ -827,6 +830,8 @@ local function sell(s)
 		s.codex.ore[k] = true -- and into the Codex, for good
 	end
 	s.bagOres = {}
+	s.deepRun = 0 -- banking ends the deep-run streak (C.DEEP_RUN)
+	s.player:SetAttribute("DeepStreak", nil)
 	-- playtest 2 (the user, 2026-11-09): banking keeps the ore for forging and for selling at Bolt; coins come from selling
 	-- (SellPick below). The old block mines (C.CAVES_ON false) still pay on banking.
 	local paid = C.CAVES_ON and 0 or s.bagV
@@ -1784,6 +1789,13 @@ local function finishMinigame(s)
 	if #s.recent >= D.frenzy.deposits and (s.caveFrenzy or 0) <= nowC then -- three deposits in a minute: FRENZY
 		s.caveFrenzy, s.recent = nowC + D.frenzy.time, {}
 		FxR:FireClient(s.player, "caveFrenzy", D.frenzy.time)
+	end
+	if L >= C.DEEP_RUN.minLayer then -- the deep-run streak: each deposit below layer 1 without banking counts; its step multiplies the ore
+		if game:GetService("RunService"):IsStudio() and s.player:GetAttribute("DevDeepRun") then s.deepRun = s.player:GetAttribute("DevDeepRun") s.player:SetAttribute("DevDeepRun", nil) end -- spike/deep_test.py
+		s.deepRun = (s.deepRun or 0) + 1
+		local m = C.deepRunMult(s.deepRun)
+		if m > 1 then count = math.floor(count * m + 0.5) end
+		s.player:SetAttribute("DeepStreak", m > 1 and m or nil)
 	end
 	s.deposits = (s.deposits or 0) + 1
 	if job.ninth and s.deposits % 9 == 0 then count *= 2 end

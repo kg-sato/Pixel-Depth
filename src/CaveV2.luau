@@ -1724,10 +1724,10 @@ function M.build(parent, origin, seed, opt)
 				local z = k % NZ
 				local y = math.floor(k / NZ) % NY
 				local x = math.floor(k / (NZ * NY))
-				if hash(x, z, y + 211) < 0.05 and not inCamp(x, z) and get(x, y - 1, z) == 0 and not waterNear(x, y, z) then
+				if hash(x, z, y + 211) < 0.12 and not inCamp(x, z) and get(x, y - 1, z) == 0 and not waterNear(x, y, z) then
 					for di, d in DIRS do
 						local tall = true
-						for kk = 0, 3 do if get(x + d[1], y + kk, z + d[2]) ~= 0 then tall = false break end end -- a wall at least 16 studs high
+						for kk = 0, 2 do if get(x + d[1], y + kk, z + d[2]) ~= 0 then tall = false break end end -- a wall at least 12 studs high (16 placed only 3 wedges on a seed)
 						if tall and get(x, y + 1, z) ~= 0 and get(x, y + 2, z) ~= 0 then
 							local wall = Vector3.new(d[1], 0, d[2])
 							local side = Vector3.new(-d[2], 0, d[1])
@@ -1736,7 +1736,7 @@ function M.build(parent, origin, seed, opt)
 							local hgt = 4 + hash(z, x, y + di) * 5
 							local dep = 4 + hash(y, z, x + di) * 2
 							local emb = 0.4 * dep + 0.5
-							local face = floorL + wall * (V / 2) + Vector3.new(0, 6.5 + hash(x + di, z, y) * 3 + hgt / 2, 0) + side * ((hash(z + di, y, x) - 0.5) * 3)
+							local face = floorL + wall * (V / 2) + Vector3.new(0, 4.5 + hash(x + di, z, y) * 3 + hgt / 2, 0) + side * ((hash(z + di, y, x) - 0.5) * 3)
 							local c = face + wall * (dep / 2 - emb)
 							local ok = clearOf(c, math.max(len, hgt) / 2)
 							for _, q in centres do if ok and (q - c).Magnitude < 9 then ok = false end end

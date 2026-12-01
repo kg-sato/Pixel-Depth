@@ -581,7 +581,7 @@ C.CAVE_ORIGIN = Vector3.new(-3000, 0, 0) -- far from the hub and the old mines, 
 C.CAVE2_ORIGIN = Vector3.new(-3000, 0, 1200) -- Camp 2 (Clay Caves), clear of Camp 1's caves (z -56..252); the camp is not built yet
 -- Cave v2 (2026-11-18, ServerScriptService.CaveV2: layer 1 as a real cave). false: preview only, built on demand at CAVE_V2_ORIGIN; the live caves stay CaveBuilder.
 C.CAVE_V2, C.CAVE_V2_ORIGIN = true, Vector3.new(-3000, 0, -1300)
-C.CAVE_WEDGES = false -- overhaul v2 Phase 4: CaveV2's macro rock wedges over the voxel walls of layer 1 (off: seed 1 lost a root prop piece with them on, 2026-12-01)
+C.CAVE_WEDGES = true -- overhaul v2 Phase 4: CaveV2's macro rock wedges over the voxel walls of layer 1, with the grove shaft and the cathedral rimstone (the loose root piece was the roots builder, fixed 2026-12-01)
 C.CAVE_V2_L2 = true -- in progress (2026-11-19): Cave v2 layer 2 carved round the Clay Caves hall, doors in its side walls
 C.CAMPS = { { origin = C.CAVE_ORIGIN, ring = C.CAMP_RING }, { origin = C.CAVE2_ORIGIN, ring = C.CAMP_RING } }
 function C.campAt(pos) -- which camp's safe ring holds this position (1 or 2), or nil
@@ -595,6 +595,8 @@ C.MAP_VIEW = 160 -- studs across the cave minimap (HUD-01); floors show once you
 -- Ore deposits (stage 4, refs ORE-01/02, EXT-01/02, board artboard CaveUI): crystal clusters hidden against cave walls,
 -- a starburst glint every `glint` seconds. The cave piece sets the layer (deeper pieces hold later layers), depth raises
 -- the rare odds. Common and uncommon ore play Perfect Strike, rare ore plays Vein Rush. The server decides all loot.
+C.DEEP_RUN = { minLayer = 2, steps = { { 3, 1.1 }, { 6, 1.25 }, { 10, 1.5 } } } -- deep-run streak (overnight directive 2026-12-01, P2.3): deposits in a row below layer 1 without banking, and the ore multiplier they earn; a bank or a loss resets it
+function C.deepRunMult(n) local m = 1 for _, st in C.DEEP_RUN.steps do if n >= st[1] then m = st[2] end end return m end
 C.DEPOSIT = {
 	layer = { tunnel = 1, squeeze = 1, chasm = 2, grotto = 2, mush = 3 }, -- C.LAYERS index per cave theme
 	rare = 0.16, rareDeep = 0.2, uncommon = 0.34, -- ore3 chance (+rareDeep at 40 studs down), then ore2 chance
