@@ -987,6 +987,22 @@ function M.build(parent, origin, seed, opt)
 			end
 		end
 	end
+	-- a dormant stone brazier beside each fork, 4 studs to the side of the pebble line (overnight 2026-12-01, feature 2:
+	-- ServerScriptService.Braziers lights it on [E] and makes it a small safe pocket)
+	if L == 2 or L == 3 or L == 4 then
+		local okB, Braziers = pcall(require, game:GetService("ServerScriptService"):WaitForChild("Braziers", 5))
+		local home = spots.Camp or rootC
+		for _, b in { "B1", "B2", "B3", "B4", "B5" } do
+			local at = spots[b]
+			if okB and Braziers and at then
+				local dir = (home - at) * Vector3.new(1, 0, 1)
+				dir = dir.Magnitude > 1 and dir.Unit or Vector3.xAxis
+				local side = Vector3.new(-dir.Z, 0, dir.X) * 4
+				local f = floorUnder(at - P(0, dipY(at.X), 0) + side)
+				if f then Braziers.place(group("Landmark"), f, f - side) end
+			end
+		end
+	end
 
 	if L == 2 then -- directive v13 (story01 12:00): a low warm mist hangs in the threshold throat, lit from the floor by two old dig
 		-- lamps at the hall's mouth, so the Titan's Hall opens out of the fog
@@ -1090,8 +1106,14 @@ function M.build(parent, origin, seed, opt)
 			for _, sd in { -1.6, 1.6 } do
 				part("Landmark", "GrateRail", Vector3.new(60, 0.4, 0.4), CFrame.new((a0 + a1) / 2 + Vector3.new(0, 2.2, sd)), Color3.fromRGB(28, 24, 28), { Material = Enum.Material.Metal, MaterialVariant = "" })
 			end
+			-- one see-through walkable plate wearing a slat texture (Roblox Build Conventions 2026-12-01: was 29 slat parts)
+			local grate = part("Landmark", "Grate", Vector3.new(58.5, 0.2, 3.6), CFrame.new(lake.Position + Vector3.new(0, 2.05, 0)), Color3.fromRGB(36, 30, 34), { Material = Enum.Material.Metal, MaterialVariant = "", Transparency = 1 })
+			for _, f in { Enum.NormalId.Top, Enum.NormalId.Bottom } do
+				local t = Instance.new("Texture")
+				t.Texture, t.Face, t.StudsPerTileU, t.StudsPerTileV, t.OffsetStudsU = C.WORLD_DECAL.grate, f, 2, 3.6, 0.25
+				t.Parent = grate
+			end
 			for k = -14, 14 do
-				part("Landmark", "GrateSlat", Vector3.new(0.5, 0.2, 3.6), CFrame.new(lake.Position + Vector3.new(k * 2, 2.05, 0)), Color3.fromRGB(36, 30, 34), { Material = Enum.Material.Metal, MaterialVariant = "" })
 				if k % 4 == 0 then -- chains up to the vault
 					for _, sd in { -1.6, 1.6 } do
 						part("Landmark", "GrateChain", Vector3.new(0.25, 18, 0.25), CFrame.new(lake.Position + Vector3.new(k * 2, 2.2 + 9, sd)), Color3.fromRGB(46, 40, 44), { Material = Enum.Material.DiamondPlate, MaterialVariant = "", CanCollide = false })
@@ -1329,13 +1351,18 @@ function M.build(parent, origin, seed, opt)
 	end
 	-- RIMSTONE (directive v14, Recipe E): on layers 2 and 3 a short run of travertine dams steps down a gentle floor, each holding a
 	-- shallow glowing pool. Decor only (no collision): the floor under them stays the walk
-	local function rimstone(sp, n)
+	local function rimstone(sp, n, dirOverride)
 		if not sp then return end
 		local raw = sp - Vector3.new(0, dipY(sp.X), 0)
 		local f0 = floorUnder(raw)
 		if not f0 then return end
 		local dir
+		if dirOverride then -- a fixed way down (the cathedral's cascade must run west, away from the World Root's flares)
+			local f1 = floorUnder(raw + dirOverride * 16)
+			if f1 and math.abs(f1.Y - f0.Y) <= 4.5 then dir = dirOverride end
+		end
 		for i = 0, 7 do
+			if dir then break end
 			local d = Vector3.new(math.cos(i * math.pi / 4), 0, math.sin(i * math.pi / 4))
 			local f1 = floorUnder(raw + d * 16)
 			if f1 and math.abs(f1.Y - f0.Y) <= 4.5 then dir = d break end
@@ -1397,7 +1424,8 @@ function M.build(parent, origin, seed, opt)
 		model:SetAttribute("Talus", nT)
 	end
 	if L == 2 then rimstone(spots.B2, 3) rimstone(spots.Cathedral, 4)
-	elseif L == 3 then rimstone(spots.B2, 3) rimstone(spots.B3, 2) end
+	elseif L == 3 then rimstone(spots.B2, 3) rimstone(spots.B3, 2)
+	elseif L == 1 and opt.camp and C.CAVE_WEDGES then rimstone(spots.Cathedral and spots.Cathedral + Vector3.new(-8, 0, 0), 3, Vector3.new(-1, 0, 0)) end -- overhaul v2 Phase 4: terraced pools stepping down the Root Cathedral toward its entrance
 	-- water (Town and Mine Map Overhaul 2026-11-27, 2.1): the stream slot and the pools are real Roblox terrain water on the 4-stud
 	-- voxel grid (the cave origins are multiples of 4, so each cell is exactly one terrain voxel): a column one cell deep is a
 	-- 2-stud ankle stream you wade through, a deeper one fills to 0.9 under its top cell and you swim (buoyancy, the swim state,
@@ -1636,6 +1664,118 @@ function M.build(parent, origin, seed, opt)
 				dep.Parent = group("Deposits")
 			end
 		end
+	end
+	-- the Root Cathedral's crystal grove under a cool shaft of light (overhaul v2 Phase 4): four tilted mint crystals on the floor
+	-- west of the World Root and a SpotLight from the vault with drifting dust; no voxels are carved
+	if L == 1 and opt.camp and spots.Cathedral and C.CAVE_WEDGES then -- with the wedges (Config.CAVE_WEDGES)
+		local okC, errC = pcall(function()
+			local at = floorUnder(spots.Cathedral - Vector3.new(0, dipY(spots.Cathedral.X), 0) + Vector3.new(-12, 0, -14))
+			if not at then return end
+			local deps = model:FindFirstChild("Deposits")
+			for _, q in deps and deps:GetDescendants() or {} do if q:IsA("BasePart") and (q.Position - at).Magnitude < 8 then return end end
+			local MINTC = Color3.fromRGB(120, 236, 200)
+			for i, d in { { 0, 0, 11, 0.12 }, { 2.4, 1.2, 7.5, -0.28 }, { -2.2, 0.8, 6.5, 0.3 }, { 0.6, -2.3, 5.5, -0.2 } } do
+				local w = 1.6 - i * 0.18
+				part("Landmark", "GroveCrystal", Vector3.new(w, d[3], w), CFrame.new(at + Vector3.new(d[1], d[3] / 2 - 0.6, d[2])) * CFrame.Angles(d[4], i * 0.9, d[4] * 0.6), MINTC:Lerp(Color3.fromRGB(176, 124, 255), i / 6), { Material = Enum.Material.Glass, MaterialVariant = "", Transparency = 0.12, CanCollide = false, CastShadow = false })
+			end
+			local src = part("Lights", "GroveShaft", Vector3.new(1, 1, 1), CFrame.new(at + Vector3.new(0, 24, 0)), Color3.fromRGB(160, 230, 255), { Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false })
+			local sl = Instance.new("SpotLight")
+			sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color, sl.Shadows = Enum.NormalId.Bottom, 38, 34, 0.9, Color3.fromRGB(160, 230, 255), false
+			sl.Parent = src
+			local dust = Instance.new("ParticleEmitter")
+			dust.Texture, dust.Rate, dust.Lifetime, dust.Speed = "rbxasset://textures/particles/sparkles_main.dds", 6, NumberRange.new(5, 8), NumberRange.new(0.2, 0.6)
+			dust.SpreadAngle, dust.Size, dust.LightEmission, dust.LightInfluence = Vector2.new(25, 25), NumberSequence.new(0.08, 0.16), 0.6, 0
+			dust.EmissionDirection, dust.Color = Enum.NormalId.Bottom, ColorSequence.new(Color3.fromRGB(200, 240, 255))
+			dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.4), NumberSequenceKeypoint.new(1, 1) })
+			dust.Parent = src
+		end)
+		if not okC then warn("[CaveV2 grove] " .. tostring(errC)) end
+	end
+	-- MACRO ROCK WEDGES (Master Design Overhaul v2, Phase 4, 2026-12-01; recipe from the canvas-planner): big tilted slate wedges
+	-- and strata slabs laid over the 4-stud voxel walls of layer 1, so the walls read as sculpted rock instead of stair steps.
+	-- Decor only (no collision, no query, no shadow); each is sunk 40% + 0.5 of its depth into solid voxels with its back corners
+	-- in rock and its face in air, never axis-aligned (no plane shared with a voxel face), 9+ studs apart, and kept off the
+	-- deposits, the named spots, the camp, the world root, lights, landmarks and water. Warm near the main route, cool in the
+	-- side pockets. Wrapped in pcall: a bad wedge must never stop the caves from building.
+	if L == 1 and opt.camp and C.CAVE_WEDGES then -- Config.CAVE_WEDGES (off until the seed audit is clean with them)
+		local okW, errW = pcall(function()
+			local keep = {}
+			for _, gname in { "Lights", "Landmark", "Deposits", "Moss" } do
+				local g0 = model:FindFirstChild(gname)
+				for _, q in g0 and g0:GetDescendants() or {} do
+					if q:IsA("BasePart") then table.insert(keep, { q.Position - origin, q.Size.Magnitude / 2 }) end
+				end
+			end
+			local route = { spots.Camp, spots.Canyon, spots.Cathedral }
+			local function clearOf(lp, r)
+				for _, kp in keep do if (kp[1] - lp).Magnitude < kp[2] + r + 2.5 then return false end end
+				for _, sp in spots do if (sp - lp).Magnitude < 8 + r then return false end end
+				if rootC and ((rootC - lp) * Vector3.new(1, 0, 1)).Magnitude < 24 then return false end
+				return true
+			end
+			local function solidAt(lp) local vx, vy, vz = toVox(lp) return get(math.floor(vx), math.floor(vy), math.floor(vz)) == 0 end
+			local function waterNear(x, y, z)
+				for dx = -2, 2 do for dz = -2, 2 do if get(x + dx, y, z + dz) == 2 or get(x + dx, y - 1, z + dz) == 2 then return true end end end
+				return false
+			end
+			local nW, centres = 0, {}
+			for k in reach do
+				if nW >= 90 then break end
+				local z = k % NZ
+				local y = math.floor(k / NZ) % NY
+				local x = math.floor(k / (NZ * NY))
+				if hash(x, z, y + 211) < 0.05 and not inCamp(x, z) and get(x, y - 1, z) == 0 and not waterNear(x, y, z) then
+					for di, d in DIRS do
+						local tall = true
+						for kk = 0, 3 do if get(x + d[1], y + kk, z + d[2]) ~= 0 then tall = false break end end -- a wall at least 16 studs high
+						if tall and get(x, y + 1, z) ~= 0 and get(x, y + 2, z) ~= 0 then
+							local wall = Vector3.new(d[1], 0, d[2])
+							local side = Vector3.new(-d[2], 0, d[1])
+							local floorL = toWorld(x, y, z) - origin - Vector3.new(0, V / 2, 0)
+							local len = 6 + hash(x, y, z + di) * 8
+							local hgt = 4 + hash(z, x, y + di) * 5
+							local dep = 4 + hash(y, z, x + di) * 2
+							local emb = 0.4 * dep + 0.5
+							local face = floorL + wall * (V / 2) + Vector3.new(0, 6.5 + hash(x + di, z, y) * 3 + hgt / 2, 0) + side * ((hash(z + di, y, x) - 0.5) * 3)
+							local c = face + wall * (dep / 2 - emb)
+							local ok = clearOf(c, math.max(len, hgt) / 2)
+							for _, q in centres do if ok and (q - c).Magnitude < 9 then ok = false end end
+							if ok then -- back corners in rock, at least two front corners in air
+								local nAir = 0
+								for _, sx in { -1, 1 } do
+									for _, sy in { -1, 1 } do
+										if not solidAt(face + wall * (dep - emb) + side * sx * len / 2 + Vector3.new(0, sy * hgt / 2, 0)) then ok = false end
+										if not solidAt(face - wall * (emb - 0.2) + side * sx * len / 2 * 0.8 + Vector3.new(0, sy * hgt / 2 * 0.8, 0)) then nAir += 1 end
+									end
+								end
+								if nAir < 2 then ok = false end
+							end
+							if ok then
+								local slab = hash(x, z, di + 7) < 0.4
+								local wp = Instance.new(slab and "Part" or "WedgePart")
+								wp.Name, wp.Anchored, wp.CanCollide, wp.CanQuery, wp.CanTouch, wp.CastShadow = "MacroWedge", true, false, false, false, false
+								wp.Size = slab and Vector3.new(len, math.max(1.4, hgt * 0.3), dep) or Vector3.new(len, hgt, dep)
+								local yaw = math.rad(6 + hash(x, y, di) * 19) * (hash(z, y, di) < 0.5 and -1 or 1)
+								local pitch, roll = math.rad((hash(y, x, di) - 0.5) * 40), math.rad((hash(di, z, x) - 0.5) * 24)
+								wp.CFrame = CFrame.new(origin + c) * CFrame.lookAt(Vector3.zero, -wall).Rotation * CFrame.Angles(pitch, yaw, roll)
+								local warm = false
+								for _, rp in route do if rp and (rp - c).Magnitude < 70 then warm = true break end end
+								local base = WALL[1 + (x + z) % #WALL]
+								wp.Material = Enum.Material.Slate
+								wp.Color = warm and base:Lerp(Color3.fromRGB(176, 110, 70), 0.28) or (hash(x, z, 5) < 0.6 and base:Lerp(Color3.fromRGB(64, 92, 150), 0.25) or base)
+								if VARIANT then wp.MaterialVariant = VARIANT end
+								wp.Parent = group("Decor")
+								table.insert(centres, c)
+								nW += 1
+								break
+							end
+						end
+					end
+				end
+			end
+			model:SetAttribute("MacroWedges", nW)
+		end)
+		if not okW then warn("[CaveV2 wedges] " .. tostring(errW)) end
 	end
 	model:SetAttribute("Deposits", nDep)
 	local nReach = 0

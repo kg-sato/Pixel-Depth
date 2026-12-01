@@ -1144,12 +1144,12 @@ function Hub.build(parent, origin)
 		end
 		for k, x in { -9.6, -5.4, 5.4, 9.6 } do
 			local col = k % 2 == 1 and PAL.pink or PAL.lilac
-			vox(g, "Banner", Vector3.new(1.8, 3.6, 0.15), at(x, 9.9, 0.6), col[2], { CanCollide = false })
+			local banner = vox(g, "Banner", Vector3.new(1.8, 3.6, 0.15), at(x, 9.9, 0.6), col[2], { CanCollide = false })
 			for _, d in { -0.55, 0.55 } do vox(g, "BannerTail", Vector3.new(0.7, 0.8, 0.15), at(x + d, 7.7, 0.6), col[2], { CanCollide = false }) end
 			vox(g, "BannerHem", Vector3.new(1.86, 0.3, 0.17), at(x, 11.55, 0.62), col[1], { CanCollide = false })
-			for _, px in { { -0.3, 0.3 }, { 0.3, 0.3 }, { -0.55, 0.05 }, { 0, 0.05 }, { 0.55, 0.05 }, { -0.3, -0.2 }, { 0.3, -0.2 }, { 0, -0.45 } } do
-				vox(g, "Heart", Vector3.new(0.27, 0.27, 0.1), at(x + px[1] * 0.85, 10.2 + px[2] * 0.85, 0.71), PAL.cream[3], { CanCollide = false })
-			end
+			local heart = Instance.new("Decal") -- the cream pixel heart (Roblox Build Conventions 2026-12-01: was 8 little parts; art/pd_world_decals.py)
+			heart.Texture, heart.Face = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")).WORLD_DECAL.bannerHeart, Enum.NormalId.Back
+			heart.Parent = banner
 		end
 		for i, s in { -1, 1 } do
 			-- fire braziers either side of the door
@@ -1415,14 +1415,12 @@ function Hub.build(parent, origin)
 			{ Vector3.new(0.22, SH - 0.7, 0.1), Vector3.new(-2.6 * CW, top + SH / 2, 0.44) }, { Vector3.new(0.22, SH - 0.7, 0.1), Vector3.new(2.6 * CW, top + SH / 2, 0.44) } } do
 			vox(g, "ChronicleRim", e[1], at(e[2].X, e[2].Y, e[2].Z), OBS_E, { Material = Enum.Material.Basalt })
 		end
-		for _, sx in { -1, 1 } do -- engraved gold runes glowing down both sides of the face, inside the border
-			for k = 0, 7 do -- each rune a stem with a crossbar or a hook at its own height: carved letters, not dashes
-				local y = top + 1.3 + k * (SH - 2.6) / 7
-				local RUNE = { Material = Enum.Material.Neon, CanCollide = false }
-				vox(g, "ChronicleRune", Vector3.new(0.12, 0.62, 0.06), at(sx * 2.3 * CW, y, 0.42), Color3.fromRGB(196, 138, 58), RUNE)
-				local cy = ({ 0.2, -0.05, 0.12, -0.18 })[k % 4 + 1]
-				vox(g, "ChronicleRune", Vector3.new(0.3, 0.1, 0.06), at(sx * 2.3 * CW + ((k % 2 == 0) and 0.09 or -0.09), y + cy, 0.425) * CFrame.Angles(0, 0, (k % 3 - 1) * 0.5), Color3.fromRGB(196, 138, 58), RUNE)
-			end
+		local runes = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")).WORLD_DECAL.chronicleRunes
+		for _, sx in { -1, 1 } do -- engraved gold runes down both sides of the face: one decal column each (Roblox Build Conventions 2026-12-01: was 16 Neon bars a side)
+			local col = vox(g, "ChronicleRunes", Vector3.new(0.6, SH - 1.6, 0.05), at(sx * 2.3 * CW, top + SH / 2, 0.43), OBS, { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
+			local dc = Instance.new("Decal")
+			dc.Texture, dc.Face = runes, Enum.NormalId.Back
+			dc.Parent = col
 		end
 		vox(g, "ChronicleCap", Vector3.new(6.6 * CW, 0.8, 2.2), at(0, top + SH + 0.4, -0.3), OBS_E, { Material = Enum.Material.Basalt })
 		vox(g, "ChronicleCap2", Vector3.new(4.6 * CW, 0.8, 1.8), at(0, top + SH + 1.2, -0.3), OBS, { Material = Enum.Material.Basalt })

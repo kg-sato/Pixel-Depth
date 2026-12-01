@@ -354,6 +354,32 @@ function M.start(E)
 				task.delay(0.5, function() -- (p4w sheet: at 0.4 s and 0.55 s rings the whole beat passed between two frames)
 					comet:Destroy()
 					if okC and Cine then Cine.mark("soulRipple") end
+					do -- the whole sky for a breath (overhaul v2 Phase 5, 2026-12-01: "a full-viewport constellation, not a small panel"):
+						-- the starfield sprite fills the screen, the new star swells at its heart and six constellation lines draw out of it
+						local B = E.C.UI_BRASS or {}
+						local sg = Instance.new("ScreenGui")
+						sg.Name, sg.IgnoreGuiInset, sg.DisplayOrder, sg.ResetOnSpawn = "SoulSky", true, 60, false
+						sg.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+						local skyImg = new("ImageLabel", sg, { Name = "Sky", Image = B.starfield or "", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ImageTransparency = 1, ScaleType = Enum.ScaleType.Crop })
+						local halo = new("ImageLabel", sg, { Name = "Star", Image = B.glow or "", ImageColor3 = fig.look.tint, BackgroundTransparency = 1, ImageTransparency = 1, Size = UDim2.fromScale(0.05, 0.05), SizeConstraint = Enum.SizeConstraint.RelativeYY, Position = UDim2.fromScale(0.5, 0.46), AnchorPoint = MID, ZIndex = 3 })
+						local core = new("ImageLabel", sg, { Name = "Core", Image = B.glint or B.glow or "", BackgroundTransparency = 1, ImageTransparency = 1, Size = UDim2.fromScale(0.03, 0.03), SizeConstraint = Enum.SizeConstraint.RelativeYY, Position = UDim2.fromScale(0.5, 0.46), AnchorPoint = MID, ZIndex = 4 })
+						E.tween(skyImg, 0.25, { ImageTransparency = 0.05 })
+						E.tween(halo, 0.55, { Size = UDim2.fromScale(0.75, 0.75), ImageTransparency = 0.15 }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+						E.tween(core, 0.35, { Size = UDim2.fromScale(0.22, 0.22), ImageTransparency = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+						local vp = workspace.CurrentCamera.ViewportSize -- the new gui has no size until the next layout pass
+						for k = 1, 6 do
+							local ang = k / 6 * math.pi * 2 + 0.4
+							local len = vp.Y * (0.18 + (k % 3) * 0.07)
+							local line = new("Frame", sg, { Name = "Line", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, 0, 0.46, 0), Size = UDim2.fromOffset(0, 2), Rotation = math.deg(ang), BackgroundColor3 = fig.look.tint:Lerp(Color3.new(1, 1, 1), 0.5), BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = 2 })
+							task.delay(0.15 + k * 0.05, function() E.tween(line, 0.35, { Size = UDim2.fromOffset(len, 2) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out) end)
+						end
+						task.delay(1.2, function()
+							for _, o in sg:GetChildren() do
+								if o:IsA("ImageLabel") then E.tween(o, 0.5, { ImageTransparency = 1 }) elseif o:IsA("Frame") then E.tween(o, 0.4, { BackgroundTransparency = 1 }) end
+							end
+						end)
+						task.delay(1.85, function() sg:Destroy() end)
+					end
 					local flare = new("Frame", sky, { Size = UDim2.fromScale(0.04, 0.04), SizeConstraint = Enum.SizeConstraint.RelativeYY, Position = UDim2.fromScale(to[1], to[2]), AnchorPoint = MID, BackgroundColor3 = WHITE, BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 13 })
 					new("UICorner", flare, { CornerRadius = UDim.new(0.5, 0) }) -- the star ignites: a white-hot flash
 					E.tween(flare, 0.35, { Size = UDim2.fromScale(0.26, 0.26), BackgroundTransparency = 1 }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)

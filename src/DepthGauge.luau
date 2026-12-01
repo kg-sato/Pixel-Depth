@@ -23,7 +23,8 @@ function M.start(E)
 		local mm = E.caveHud:FindFirstChild("Minimap")
 		if mm and mm:IsA("GuiObject") and mm.AbsoluteSize.X > 4 then -- audit 2026-11-26 UI 8: centred over the radar, so "-4 M" never sits off to one side
 			local rel = mm.AbsolutePosition - E.caveHud.AbsolutePosition
-			pill.AnchorPoint, pill.Position = Vector2.new(0.5, 1), UDim2.fromOffset(rel.X + mm.AbsoluteSize.X / 2, rel.Y - 4)
+			local seat = E.C.uiSkin and E.C.uiSkin() == "brass" -- brass: seated on the astrolabe's lower rim like a dial plate (overnight 2026-12-01)
+			pill.AnchorPoint, pill.Position = seat and Vector2.new(0.5, 0.5) or Vector2.new(0.5, 1), UDim2.fromOffset(rel.X + mm.AbsoluteSize.X / 2, seat and rel.Y + mm.AbsoluteSize.Y * 1.02 or rel.Y - 4)
 		end
 		local h = E.hrp()
 		if not h then return end

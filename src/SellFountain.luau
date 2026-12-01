@@ -59,10 +59,42 @@ function M.start(E)
 		end
 		if #cols == 0 then cols = { Color3.fromRGB(150, 110, 255), Color3.fromRGB(120, 232, 255) } end
 		if Cine then Cine.mark("sellStream") Cine.push(top, 2.1, 20, 3) end -- the town camera leans in on the stall for the stream and the geyser (Gemini 5/10: a speck from overhead)
-		for i = 1, 9 do -- the ore leaves the pack in a stream
+		-- Pip's brass balance (overhaul v2 Phase 5, 2026-12-01: "selling pours glowing chunks onto a brass scale before the gold
+		-- fountain"): the ore lands in the near pan, the beam tips, then the geyser bursts from the far pan
+		local BRASS, side = Color3.fromRGB(216, 162, 74), Vector3.new(-fwd.Z, 0, fwd.X)
+		local pivot = top + Vector3.new(0, 1.6, 0)
+		local post = bit(Vector3.new(0.35, 2.4, 0.35), top + Vector3.new(0, 0.4, 0), BRASS, Enum.Material.Metal)
+		local beam = bit(Vector3.new(4, 0.22, 0.22), pivot, BRASS, Enum.Material.Metal)
+		beam.CFrame = CFrame.lookAt(pivot, pivot + fwd) * CFrame.Angles(0, math.pi / 2, 0)
+		local pans = {}
+		for k, s in { -1, 1 } do
+			local pan = bit(Vector3.new(0.18, 1.6, 1.6), pivot + side * s * 1.8 - Vector3.new(0, 0.9, 0), BRASS, Enum.Material.Metal)
+			pan.Shape, pan.CFrame = Enum.PartType.Cylinder, CFrame.new(pan.Position) * CFrame.Angles(0, 0, math.pi / 2)
+			pans[k] = pan
+		end
+		local function tip(a) -- the beam turns about the pivot; the pans hang level under its ends
+			beam.CFrame = CFrame.lookAt(pivot, pivot + fwd) * CFrame.Angles(0, 0, a) * CFrame.Angles(0, math.pi / 2, 0)
+			for k, s in { -1, 1 } do
+				local e = pivot + (CFrame.fromAxisAngle(fwd, a) * (side * s * 1.8))
+				pans[k].CFrame = CFrame.new(e - Vector3.new(0, 0.9, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			end
+		end
+		tip(0)
+		local tipT0 = os.clock() + 0.45
+		local tipConn = RunService.RenderStepped:Connect(function()
+			local u = math.clamp((os.clock() - tipT0) / 0.25, 0, 1)
+			tip(-0.22 * (1 - (1 - u) ^ 3) + 0.04 * math.sin(math.min(u, 1) * math.pi * 3) * (1 - u))
+		end)
+		task.delay(3.2, function()
+			tipConn:Disconnect()
+			for _, q in { post, beam, pans[1], pans[2] } do TweenService:Create(q, TweenInfo.new(0.4), { Transparency = 1 }):Play() end
+			task.delay(0.45, function() post:Destroy() beam:Destroy() pans[1]:Destroy() pans[2]:Destroy() end)
+		end)
+		local into = pans[1].Position + Vector3.new(0, 0.4, 0)
+		for i = 1, 9 do -- the ore leaves the pack in a stream and pours into the near pan
 			task.delay(i * 0.05, function()
-				local cube = bit(Vector3.new(0.7, 0.7, 0.7), h.Position, cols[(i - 1) % #cols + 1], Enum.Material.Neon)
-				arc(cube, h.Position + Vector3.new(0, 1.5, 0), top, 4 + (i % 3), 0.42, 9)
+				local cube = bit(Vector3.new(0.5, 0.5, 0.5), h.Position, cols[(i - 1) % #cols + 1], Enum.Material.Neon)
+				arc(cube, h.Position + Vector3.new(0, 1.5, 0), into, 4 + (i % 3), 0.42, 9)
 			end)
 		end
 		task.delay(0.62, function() -- the fountain

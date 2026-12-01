@@ -41,7 +41,9 @@ function M.start(E)
 	end)
 	task.delay(1, function() -- v10 (Gemini: "a chrome minimap ring from another UI"): the cave minimap's ring, face and rim on the lavender palette
 		local mm = E.caveHud and E.caveHud:FindFirstChild("Minimap")
+		local brass = E.C.uiSkin and E.C.uiSkin() == "brass" -- the brass astrolabe keeps its own colours
 		for _, d in mm and mm:GetDescendants() or {} do
+			if brass then break end
 			if d:IsA("ImageLabel") and E.GLASS and d.Image == E.GLASS.ring then d.ImageColor3 = Color3.fromRGB(196, 160, 255)
 			elseif d:IsA("CanvasGroup") and math.abs(d.BackgroundColor3.R - 36 / 255) < 0.01 and math.abs(d.BackgroundColor3.B - 24 / 255) < 0.01 then d.BackgroundColor3 = Color3.fromRGB(26, 12, 40)
 			elseif d:IsA("UIGradient") and d.Parent:IsA("UIStroke") then d.Color = ColorSequence.new(Color3.fromRGB(155, 31, 232), Color3.fromRGB(0, 240, 255)) end

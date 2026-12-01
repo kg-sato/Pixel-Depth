@@ -76,12 +76,17 @@ function M.start(E)
 			m.Name, m.Parent = "Tendril", tf
 			local segs, at = {}, base
 			for i = 1, 8 do
-				local step = (Vector3.yAxis * 0.8 + side * math.sin(i * 1.3 + a) * 0.6).Unit * 1.1 * sc
+				local step = (Vector3.yAxis * (0.9 - i * 0.05) + side * math.sin(i * 0.9 + a) * 0.7 + normal * (0.12 + i * 0.07)).Unit * 1.1 * sc -- it climbs, sways and curls out of the rock toward you (overhaul v2 Phase 5: "rigid blocks")
 				local w = (1.15 - i * 0.08) * sc -- half again as thick as the wisps they were (fz4_roots)
 				local seg = rootPart(Vector3.new(w, w, 1.3 * sc), i % 3 == 0 and ROOT2 or ROOT, m)
 				seg.CFrame = CFrame.lookAt(at + step / 2 + normal * 0.25, at + step + normal * 0.25)
 				segs[i] = seg
 				at += step
+			end
+			for k = 1, 3 do -- rock chips burst from where it broke out
+				local chip = rootPart(Vector3.one * (0.22 + k * 0.08) * sc, Color3.fromRGB(70, 56, 60), m)
+				chip.Material = Enum.Material.Slate
+				chip.CFrame = CFrame.new(base + normal * (0.3 + k * 0.25) * sc + side * (k - 2) * 0.5 * sc - Vector3.new(0, 0.2 * k, 0)) * CFrame.Angles(k, k * 2, 0)
 			end
 			local tip = rootPart(Vector3.one * 0.32 * math.max(sc, 0.6), Color3.fromRGB(255, 130, 60), m) -- an ember at the growing tip (Gemini p4l); smaller: 0.5 blew out to a yellow block (ev3)
 			tip.Material = Enum.Material.Neon

@@ -55,23 +55,36 @@ function M.start(E)
 		end)
 	end
 
-	local function reveal(list)
-		local highlights = {}
-		for _, d in list do
+	-- the wave lights each vein as it reaches it (overnight 2026-12-01, feature 1 "X-ray sonar"): nearer veins first, rare ore in
+	-- gold, and the nearest unlit brazier (ServerScriptService.Braziers) answers with an amber outline so you know where light is
+	local GOLD, AMBER = Color3.fromRGB(255, 206, 96), Color3.fromRGB(255, 150, 60)
+	local function glowOn(target, fill, edge, at)
+		task.delay(at, function()
+			if not target.Parent then return end
 			local h = Instance.new("Highlight")
-			h.Name = "SonarGlow"
-			h.Adornee = d
-			h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-			h.FillColor, h.OutlineColor = MINT, Color3.fromRGB(230, 255, 245)
-			h.FillTransparency, h.OutlineTransparency = 0.75, 0.2
-			h.Parent = d
-			table.insert(highlights, h)
-		end
-		task.delay(SHOW, function()
-			for _, h in highlights do
-				if h.Parent then h:Destroy() end
-			end
+			h.Name, h.Adornee, h.DepthMode = "SonarGlow", target, Enum.HighlightDepthMode.AlwaysOnTop
+			h.FillColor, h.OutlineColor, h.FillTransparency, h.OutlineTransparency = fill, edge, 0.75, 0.2
+			h.Parent = target
+			task.delay(SHOW, function() if h.Parent then h:Destroy() end end)
 		end)
+	end
+	local function reveal(list, origin, dur)
+		table.sort(list, function(a, b) return (a.PrimaryPart.Position - origin).Magnitude < (b.PrimaryPart.Position - origin).Magnitude end)
+		for i, d in list do
+			if i > 24 then break end -- Roblox draws about 31 Highlights at once; leave room for the game's own
+			local k = (d.PrimaryPart.Position - origin).Magnitude / RANGE
+			local rare = (d:GetAttribute("Ore") or 1) >= 3
+			glowOn(d, rare and GOLD or MINT, rare and Color3.fromRGB(255, 245, 210) or Color3.fromRGB(230, 255, 245), dur * (1 - (1 - math.min(k, 1)) ^ 0.5))
+		end
+		local best, bd
+		for _, m in game:GetService("CollectionService"):GetTagged("Brazier") do
+			if m:IsA("Model") and not m:GetAttribute("Lit") and m.PrimaryPart then
+				local dd = (m.PrimaryPart.Position - origin).Magnitude
+				if dd < 90 and (not bd or dd < bd) then best, bd = m, dd end
+			end
+		end
+		if best then glowOn(best, AMBER, Color3.fromRGB(255, 220, 160), dur * 0.6) end
+		return best
 	end
 
 	local function ping()
@@ -85,12 +98,15 @@ function M.start(E)
 		for _, d in deposits() do
 			if (d.PrimaryPart.Position - h.Position).Magnitude <= RANGE then table.insert(near, d) end
 		end
-		reveal(near)
+		local brazier = reveal(near, h.Position, plr:GetAttribute("DevSonarSlow") or 1.4)
 		pcall(E.sfx, "sparkle", 1.25)
 		if #near == 0 then
 			E.toast("Sonar: nothing within 50 studs", nil, false, 2)
 		else
 			E.toast("Sonar: " .. #near .. " deposit" .. (#near == 1 and "" or "s"), nil, false, 3)
+		end
+		if brazier then
+			task.delay(1.2, function() E.toast("A cold brazier answers nearby", nil, false, 2) end)
 		end
 	end
 

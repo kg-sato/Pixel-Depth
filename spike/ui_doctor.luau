@@ -54,7 +54,15 @@ local function R(o) -- the widget's box in screen pixels
 	return Rect.new(p, p + s)
 end
 local forced = ""
+local CHROME = { Timers = true, Hotbar = true, Survival = true, Minimap = true, HubMinimap = true, DepthGauge = true } -- 2026-12-01: HUD chrome is held to 0 off-centre / cramped
 local function add(rule, o, why)
+	if rule == "offcenter" or rule == "cramped" then
+		local a = o
+		while a and not a:IsA("LayerCollector") do
+			if CHROME[a.Name] then rule = "hud" .. rule break end
+			a = a.Parent
+		end
+	end
 	local key = rule .. "|" .. pid(o)
 	if flagged[key] then return end
 	flagged[key] = true
@@ -348,6 +356,16 @@ local function scanSet(set)
 			add("textoverlap", b.o, string.format("its words overlap \"%s\" (%s)", a.o.Text:sub(1, 20), a.o.Name))
 		end
 	end end
+	-- circleclip (2026-12-01): a round CanvasGroup mask (UICorner 0.45+, square) that is itself turned: its texture's square
+	-- corners and its rim turn with it (the cave radar). Turn a frame inside the mask instead.
+	for _, o in set do
+		local cr = o:IsA("CanvasGroup") and o:FindFirstChildOfClass("UICorner")
+		local sz = o.AbsoluteSize
+		if cr and cr.CornerRadius.Scale >= 0.45 and sz.X > 8 and math.abs(sz.X - sz.Y) < 0.1 * sz.X then
+			local turn = o.AbsoluteRotation % 90
+			if math.min(turn, 90 - turn) > 1 then add("circleclip", o, string.format("a round mask turned %.0f degrees: its square corners show; turn an inner frame", o.AbsoluteRotation)) end
+		end
+	end
 	-- siblings: dup, zfight, misalign, textsize
 	local byParent = {}
 	for _, o in set do local p = o.Parent if p then byParent[p] = byParent[p] or {} table.insert(byParent[p], o) end end

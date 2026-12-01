@@ -31,17 +31,32 @@ function M.start(E)
 		local a = i * 1.26 + math.random() * 0.6
 		local vel = Vector3.new(math.cos(a) * (5 + i % 3 * 2), 9 + (i % 2) * 4, math.sin(a) * (5 + i % 3 * 2))
 		local pos, bounced, t0 = from, false, os.clock()
+		local bounceT, pull = nil, 0
 		local conn
 		conn = RunService.RenderStepped:Connect(function(dt)
 			dt = math.min(dt, 1 / 30)
+			-- magnetic ore (overhaul v2 Phase 5, 2026-12-01): a moment after its bounce the shard is drawn into the miner's satchel,
+			-- faster and faster, shrinking as it goes, instead of fading on the floor
+			local h = bounceT and os.clock() - bounceT > 0.22 and E.hrp and E.hrp()
+			if h then
+				local goal = h.Position + Vector3.new(0, -0.4, 0) - h.CFrame.LookVector * 0.6
+				pull = math.min(pull + dt * 90, 60)
+				local to = goal - pos
+				if to.Magnitude < 1 then conn:Disconnect() p:Destroy() return end
+				vel = vel:Lerp(to.Unit * pull, math.min(1, dt * 10))
+				pos += vel * dt
+				p.Size = p.Size:Lerp(Vector3.new(s, s * 1.5, s) * 0.35, math.min(1, dt * 3))
+				p.CFrame = CFrame.new(pos) * CFrame.Angles((os.clock() - t0) * 14, 0, i)
+				if os.clock() - t0 > 2.6 then conn:Disconnect() p:Destroy() end
+				return
+			end
 			vel -= Vector3.new(0, 60 * dt, 0)
 			pos += vel * dt
 			if pos.Y <= floorY + s / 2 then
 				if bounced then
-					conn:Disconnect()
-					TweenService:Create(p, TweenInfo.new(0.3), { Transparency = 1 }):Play()
-					task.delay(0.32, function() p:Destroy() end)
-					return
+					pos, vel = Vector3.new(pos.X, floorY + s / 2, pos.Z), Vector3.new(vel.X * 0.3, 2, vel.Z * 0.3)
+				else
+					bounceT = os.clock()
 				end
 				bounced = true
 				pos = Vector3.new(pos.X, floorY + s / 2, pos.Z)
@@ -49,7 +64,7 @@ function M.start(E)
 			end
 			local spin = (os.clock() - t0) * 9
 			p.CFrame = CFrame.new(pos) * CFrame.Angles(spin, spin * 0.7, i)
-			if os.clock() - t0 > 2 then conn:Disconnect() p:Destroy() end
+			if os.clock() - t0 > 2.6 then conn:Disconnect() p:Destroy() end
 		end)
 	end
 

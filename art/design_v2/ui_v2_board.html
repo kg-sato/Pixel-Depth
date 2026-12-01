@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel Depth - UI v2 board: Explorer's Brass, Stone and Lantern Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&family=Roboto+Mono:wght@700&display=block" rel="stylesheet">
+<!-- Phase 1 board (Master Design Overhaul v2, 2026-11-30). Four 1914 x 741 frames, the desktop capture size the UI doctor uses.
+     Every bezel, slot, ring and gem on this page is a real sprite from art/pd_ui_v2.py (art/ui_brass, art/ui_v2), the same files
+     that ship to Roblox; CSS only places, tints and layers them. Rendered by art/design_v2/render_board.py. -->
+<style>
+:root{
+  --key:#0E0A14; --brass-hi:#FFE6A8; --brass-lt:#F2C46A; --brass:#D8A24A; --brass-md:#B07A30; --brass-lo:#7C5320; --brass-dk:#4A2F12;
+  --slate0:#17131E; --slate1:#231D2D; --slate2:#2F2740; --slate-ln:#3D3350;
+  --cream:#F6E7C8; --cream-dim:#BFAF94; --ink:#1A1008;
+  --ember:#FF9A3C; --amber:#FFB347; --stress:#7FA8FF; --gloom:#9B6CFF; --ruby:#E0385A; --jade:#4FC79A; --cyan:#7FE8FF;
+  --r-common:#8A8F9E; --r-rare:#3C7CFF; --r-epic:#A05CFF; --r-legend:#FFC23A; --r-mythic:#E8323C;
+  --display:'Fredoka',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif; --mono:'Roboto Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0910;width:1914px}
+.frame{position:relative;width:1914px;height:741px;overflow:hidden;background:#120e18}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.t{color:var(--cream);font-family:var(--display);font-weight:700;letter-spacing:.02em;
+   -webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+.n{font-family:var(--mono);font-weight:700;color:var(--cream);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+.b{font-family:var(--body);font-weight:800;color:var(--cream)}
+.slice{border-style:solid;border-color:transparent}
+/* 9-slice frames, slice rects copied from PixelClient SLICE (image px); border-width = rect * 0.463 (pixelScale at 741 px) */
+.panelS{border-image:url(../ui_brass/panel.png) 64 64 74 64 fill / 26px 26px 30px 26px}
+.panel{border-image:url(../ui_brass/panel.png) 64 64 74 64 fill / 30px 30px 34px 30px}
+.pill{border-image:url(../ui_brass/pill.png) 31 40 39 40 fill / 14px 18px 18px 18px}
+.pillB{border-image:url(../ui_brass/pillButter.png) 33 40 39 40 fill / 15px 18px 18px 18px}
+.pillP{border-image:url(../ui_brass/pillPink.png) 33 40 39 40 fill / 15px 18px 18px 18px}
+.btnB{border-image:url(../ui_brass/butter.png) 40 42 48 42 fill / 18px 19px 22px 19px}
+.btnL{border-image:url(../ui_brass/lilac.png) 40 42 48 42 fill / 18px 19px 22px 19px}
+.btnM{border-image:url(../ui_brass/mint.png) 40 42 48 42 fill / 18px 19px 22px 19px}
+.card{border-image:url(../ui_brass/card.png) 50 50 58 50 fill / 23px 23px 27px 23px}
+.ribbon{border-image:url(../ui_brass/ribbonLilac.png) 30 100 54 100 fill / 14px 46px 25px 46px}
+.ribbonP{border-image:url(../ui_brass/ribbonPink.png) 30 100 54 100 fill / 14px 46px 25px 46px}
+.key{border-image:url(../ui_brass/keycap.png) 24 24 32 24 fill / 11px 11px 15px 11px;display:inline-flex;align-items:center;justify-content:center;
+     font-family:var(--mono);font-weight:700;color:var(--cream);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;padding-bottom:4px}
+.tabOn{border-image:url(../ui_brass/tabOn.png) 36 38 38 38 fill / 17px 18px 17px 18px}
+.tabOff{border-image:url(../ui_brass/tab.png) 36 38 38 38 fill / 17px 18px 17px 18px}
+.page{border-image:url(../ui_v2/page.png) 72 fill / 60px}
+.abs{position:absolute}
+.lbl{position:absolute;font-family:var(--body);font-weight:900;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#E9D6AE;
+     background:rgba(14,10,20,.78);border:1px solid #7C5320;padding:4px 10px;border-radius:3px}
+.note{position:absolute;font-family:var(--body);font-weight:700;font-size:14px;color:#E9D6AE;max-width:300px;line-height:1.35;
+      background:rgba(14,10,20,.82);border-left:3px solid var(--brass);padding:8px 12px}
+
+/* ---------------- frame 1: the cave HUD ---------------- */
+.vign{position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 45%,transparent 55%,rgba(8,5,12,.55) 100%)}
+.talisman{position:absolute;left:22px;bottom:18px;width:460px;height:170px}
+.rail{position:absolute;left:88px;bottom:6px;width:400px;height:108px}
+.badge{position:absolute;left:0;bottom:0;width:168px;height:168px}
+.badge .well{position:absolute;inset:16px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#4b3a60 0%,#231a33 55%,#120c1a 100%);overflow:hidden}
+.badge .well img{position:absolute;left:50%;top:54%;width:118%;transform:translate(-50%,-50%)}
+.badge .ring{position:absolute;inset:0;width:168px}
+.badge .lv{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);width:96px;height:38px;font-size:16px;display:flex;align-items:center;justify-content:center}
+.lantern{position:absolute;left:204px;bottom:26px;width:96px;height:134px}
+.lantern .glass{position:absolute;left:23px;top:44px;width:50px;height:64px;background:radial-gradient(ellipse at 50% 70%,rgba(255,170,70,.55),rgba(80,40,20,.35) 70%);border-radius:2px}
+.lantern .oil{position:absolute;left:23px;bottom:28px;width:50px;height:13px;background:linear-gradient(#ffcf6a,#c46a18)}
+.lantern .fl{position:absolute;left:30px;top:48px;width:36px;height:56px;filter:drop-shadow(0 0 10px #ff9a3c)}
+.lantern .fl.core{left:38px;top:66px;width:20px;height:34px;filter:none;opacity:.95}
+.lantern img.lf{position:absolute;inset:0;width:96px}
+.lantern .pct{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);font-size:15px;-webkit-text-stroke:3px #0E0A14}
+.heart{position:absolute;left:340px;bottom:30px;width:112px;height:112px}
+.heart img{position:absolute;inset:0;width:112px}
+.heart .fillclip{position:absolute;left:0;right:0;bottom:0;height:78%;overflow:hidden}
+.heart .fillclip img{top:auto;bottom:0}
+.heart .hp{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:26px}
+.strap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:536px;height:50px}
+.belt{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:14px;align-items:flex-end}
+.slot{position:relative;width:96px;height:96px}
+.slot.big{width:118px;height:118px}
+.slot>img.s{position:absolute;inset:0;width:100%}
+.slot img.si{position:absolute;left:50%;top:42%;width:46%;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 0 rgba(0,0,0,.5))}
+.slot .k{position:absolute;left:-6px;top:-6px;width:34px;height:34px;font-size:16px}
+.slot .cap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-family:var(--body);font-weight:900;font-size:11px;letter-spacing:.14em;color:#F6E7C8;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;white-space:nowrap}
+.slot .cnt{position:absolute;right:12px;top:12px;width:40px;height:26px;font-size:14px;display:flex;align-items:center;justify-content:center}
+.slot .sweep{position:absolute;left:14%;right:14%;bottom:14%;height:30%;background:rgba(8,5,14,.72);border-top:3px solid #ffb347;box-shadow:0 -4px 10px rgba(255,160,60,.45)}
+.astro{position:absolute;right:26px;top:18px;width:196px;height:196px}
+.astro .map{position:absolute;inset:20px;border-radius:50%;overflow:hidden;background:radial-gradient(circle,#2a2238,#141019 80%)}
+.astro .map svg{position:absolute;inset:0}
+.astro img.ring{position:absolute;inset:0;width:196px}
+.astro .depth{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);width:96px;height:34px;font-size:17px;display:flex;align-items:center;justify-content:center}
+.rbtn{position:absolute;width:58px;height:58px}
+.rbtn img.b{position:absolute;inset:0;width:58px}
+.rbtn img.i{position:absolute;left:50%;top:50%;width:56%;transform:translate(-50%,-50%)}
+.dock{position:absolute;right:216px;top:30px;width:76px;height:176px}
+.rbtn .mk{position:absolute;right:-8px;bottom:-8px;width:26px;height:26px;font-size:12px}
+.counters{position:absolute;right:26px;top:230px;display:flex;gap:8px}
+.ctr{height:44px;min-width:124px;justify-content:center;display:flex;align-items:center;gap:8px;padding:0 16px 0 10px;font-size:22px}
+.ctr img{width:30px;height:30px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+.dk{border-image:url(../ui_brass/slot.png) 32 fill / 15px}
+.tracker{position:absolute;right:26px;top:284px;width:318px;height:76px;padding:0 20px !important;display:flex;align-items:center;gap:10px;padding:0 14px}
+.tracker img{width:34px}
+.tracker .a{font-family:var(--body);font-weight:900;font-size:17px;color:var(--cream);line-height:1.05}
+.tracker .s{font-family:var(--body);font-weight:900;font-size:12px;letter-spacing:.16em;color:var(--amber)}
+.event{position:absolute;left:50%;top:22px;-webkit-text-stroke:4px #0E0A14;text-shadow:none;transform:translateX(-50%);width:430px;height:56px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:19px}
+.event img{width:28px}
+
+/* ---------------- frame 2: strike dial ---------------- */
+.dimwarm{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,rgba(255,150,60,.10) 0,rgba(10,6,14,.15) 30%,rgba(8,5,12,.78) 70%)}
+.dial{position:absolute;left:50%;top:44%;width:420px;height:420px;transform:translate(-50%,-50%)}
+.dial .glassdisc{position:absolute;inset:56px;border-radius:50%;background:radial-gradient(circle,rgba(40,24,30,.42),rgba(23,19,30,.58) 60%,rgba(14,10,20,.7))}
+.dial img.ring{position:absolute;inset:0;width:420px}
+.dial .zone{position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 30deg,#0E0A14 30deg 31deg,#E8A93A 31deg,#FFC84A 38deg,#FFF3C2 47deg,#FFC84A 56deg,#E8A93A 63deg,#0E0A14 63deg 64deg,transparent 64deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 148px,#000 149px 172px,transparent 173px);filter:drop-shadow(0 0 8px rgba(255,190,80,.85))}
+.dial .perfect{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 44deg,#fff 44deg 50deg,transparent 50deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 146px,#000 147px 175px,transparent 176px);mix-blend-mode:screen}
+.dial .trail{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -8deg,transparent 0 300deg,rgba(255,120,40,.0) 300deg,rgba(255,140,50,.55) 352deg,transparent 352deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 120px,#000 121px 176px,transparent 177px)}
+.dial .needle{position:absolute;left:50%;top:50%;width:26px;height:176px;transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(-12deg)}
+.dial .needle img{width:26px;height:176px;filter:drop-shadow(3px 4px 0 rgba(0,0,0,.55)) drop-shadow(0 0 6px #FF9A3C) drop-shadow(0 0 14px rgba(255,140,50,.7))}
+.dial .hub{position:absolute;left:50%;top:50%;width:56px;height:56px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle at 38% 34%,#FFE6A8,#D8A24A 40%,#7C5320 80%);border:3px solid var(--key);box-shadow:0 0 0 3px #4A2F12}
+.dial .hubi{position:absolute;left:50%;top:50%;width:70px;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 2px rgba(0,0,0,.6))}
+.dial .spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#ffd49a;box-shadow:0 0 8px 3px rgba(255,150,60,.8)}
+.ore{position:absolute;left:50%;top:44%;width:190px;height:190px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,rgba(255,200,110,.35),transparent 70%)}
+.pips{position:absolute;left:50%;top:calc(44% + 212px);transform:translateX(-50%);display:flex;gap:20px;align-items:center;justify-content:center;width:190px;height:56px}
+.pip{width:29px;height:29px;transform:rotate(45deg);border:3px solid var(--key);background:linear-gradient(135deg,#2F2740,#17131E 60%);box-shadow:0 0 0 2px #7C5320,inset 2px 2px 0 rgba(0,0,0,.6)}
+.pip.on{background:linear-gradient(135deg,#fff,#7FE8FF 45%,#2a7ea0);box-shadow:0 0 12px 3px rgba(127,232,255,.7),0 0 0 2px #4A2F12}
+.spacehint{position:absolute;left:50%;top:calc(44% + 286px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:0 18px 0 12px;height:70px}
+.spacehint .key{width:150px;height:48px;font-size:18px;border-image:url(../ui_brass/keycap.png) 24 24 32 24 fill / 14px 14px 19px 14px}
+.spacehint .w{font-size:22px}
+.strikeTitle{position:absolute;left:50%;top:calc(44% - 284px);filter:drop-shadow(0 4px 0 #4A2F12) drop-shadow(0 6px 6px rgba(0,0,0,.5));z-index:3;transform:translateX(-50%);width:420px;height:62px;display:flex;align-items:center;justify-content:center;font-size:21px}
+
+/* ---------------- frame 3: Field Atlas ---------------- */
+.dimhud{position:absolute;inset:0;background:rgba(8,5,12,.66);backdrop-filter:blur(3px)}
+.atlas{position:absolute;left:180px;top:56px;width:1554px;height:640px}
+.tabs{position:absolute;left:230px;top:28px;display:flex;gap:6px;align-items:flex-end}
+.tab{height:64px;padding:0 24px 0 18px;display:flex;align-items:center;gap:10px;font-size:18px}
+.tab img{width:30px}
+.tab.off{height:48px;opacity:.86;filter:saturate(.75)}
+.tab.off.t{color:#C8BEB0}
+.title{position:absolute;left:228px;top:96px;font-size:34px}
+.sub{position:absolute;left:230px;top:140px;font-family:var(--body);font-weight:800;font-size:15px;color:var(--cream-dim);letter-spacing:.04em}
+.grid{position:absolute;left:226px;top:176px;display:grid;grid-template-columns:repeat(5,132px);gap:12px}
+.ic{position:relative;width:132px;height:162px;padding:0}
+.ic .art{position:absolute;left:50%;top:42%;width:84px;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 0 rgba(0,0,0,.5))}
+.ic .nm{position:absolute;left:26px;right:26px;bottom:30px;text-align:center;font-family:var(--body);font-weight:900;font-size:12px;color:var(--cream);line-height:1}
+.ic .q{position:absolute;right:30px;top:9px;font-size:15px}
+.ic .rv{position:absolute;width:16px;height:16px;border-radius:50%;border:3px solid var(--key);background-blend-mode:normal;box-shadow:inset -3px -3px 0 rgba(0,0,0,.4),inset 3px 3px 0 rgba(255,255,255,.55),0 0 6px rgba(0,0,0,.5)}
+.ic .bar{display:none;position:absolute;left:34px;right:34px;top:10px;height:5px;border-radius:2px;opacity:.9}
+.ic.sel{outline:3px solid var(--brass-lt);outline-offset:3px;border-radius:14px;box-shadow:0 0 22px rgba(255,190,90,.45)}
+.ic.locked .art{filter:brightness(0) opacity(.55)}
+.insp{position:absolute;left:1000px;top:110px;width:500px;height:500px}
+.stagefr{position:absolute;left:14px;top:0;width:472px;height:270px}
+.stage{position:absolute;left:24px;top:10px;width:452px;height:250px;border-radius:8px;overflow:hidden;
+  background:radial-gradient(ellipse 60% 50% at 50% 40%,rgba(255,200,120,.30),transparent 70%),linear-gradient(#1d1726,#0f0b14)}
+.stage .cone{position:absolute;left:50%;top:-30px;width:300px;height:280px;transform:translateX(-50%);background:radial-gradient(ellipse 50% 100% at 50% 0,rgba(255,214,150,.30),rgba(255,214,150,.08) 60%,transparent 80%);filter:blur(10px)}
+.stage .ped{position:absolute;left:50%;bottom:30px;width:210px;height:48px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse at 50% 35%,#5a4870,#241a30 70%);border:3px solid var(--key);box-shadow:0 0 0 3px #D8A24A,0 9px 0 0 #7C5320,0 12px 0 0 #0E0A14,0 22px 20px rgba(0,0,0,.6)}
+.stage img{position:absolute;left:50%;top:44%;width:150px;transform:translate(-50%,-50%) rotate(-8deg);filter:drop-shadow(0 10px 8px rgba(0,0,0,.55))}
+.stage .mote{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffe2b0;box-shadow:0 0 6px 2px rgba(255,200,120,.6)}
+.insp .nm{position:absolute;left:30px;top:290px;font-size:30px}
+.insp .rar{position:absolute;left:32px;top:332px;display:flex;align-items:center;gap:8px;font-family:var(--body);font-weight:900;font-size:13px;letter-spacing:.2em;color:#C9A0FF}
+.insp .stats{position:absolute;left:30px;top:358px;line-height:1.45;width:220px;font-family:var(--body);font-weight:800;font-size:15px;color:var(--cream-dim);line-height:1.6}
+.insp .stats b{font-family:var(--mono);color:var(--cream);float:right}
+.insp img.seal{position:absolute;right:-6px;top:-22px;width:96px;z-index:4;transform:rotate(-12deg);filter:drop-shadow(0 4px 2px rgba(0,0,0,.6))}
+.insp .acts{position:absolute;left:24px;right:24px;bottom:-22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.insp .acts div{height:56px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.insp .acts .btnB.t{color:#0E0A14;-webkit-text-stroke:0;text-shadow:none}
+.close{position:absolute;right:22px;top:20px;width:58px}
+
+/* ---------------- frame 4: tokens ---------------- */
+.kit{background:linear-gradient(#1a1422,#110d17)}
+.sw{position:absolute;width:118px;height:118px;border:3px solid var(--key);border-radius:8px;box-shadow:0 0 0 1px rgba(246,231,200,.25)}
+.swl{position:absolute;font-family:var(--mono);font-size:13px;color:#CDB894;width:130px}
+.typeS{position:absolute;left:58px;top:320px;width:760px}
+.row{display:flex;align-items:baseline;gap:18px;margin-bottom:12px}
+.row .m{font-family:var(--mono);font-size:12px;color:#8f8098;width:210px;white-space:nowrap}
+.rvB{display:flex;gap:18px;position:absolute;left:58px;top:640px}
+.rvB div{display:flex;flex-direction:column;align-items:center;gap:6px;font-family:var(--body);font-weight:900;font-size:12px;letter-spacing:.12em;color:#CDB894}
+.rvB i{width:30px;height:30px;border-radius:50%;border:3px solid var(--key);box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.45)}
+.comp{position:absolute}
+</style>
+</head>
+<body>
+
+<!-- =================== FRAME 1: CAVE HUD (3 anchors, 70/20/10) =================== -->
+<section class="frame" id="hud">
+  <div class="bg" style="background-image:url(../../captures/night/cave_n5_camp.png)"></div>
+  <div class="vign"></div>
+
+  <!-- top centre: event ribbon, only while an event runs -->
+  <div class="event slice ribbonP t"><img src="../icons_matte/coin.png" alt="">GOLD SURGE <span class="n" style="font-size:19px">00:08</span></div>
+
+  <!-- top right: brass depth astrolabe + tucked counters -->
+  <div class="astro">
+    <div class="map"><svg viewBox="0 0 156 156" width="156" height="156">
+      <defs><radialGradient id="fog" cx="50%" cy="50%" r="50%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#0b0810" stop-opacity=".9"/></radialGradient></defs>
+      <path d="M20 96 L52 92 L66 70 L92 74 L104 52 L132 48" stroke="#5a4a72" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M66 70 L60 112 L84 128" stroke="#5a4a72" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M20 96 L52 92 L66 70 L92 74 L104 52 L132 48" stroke="#2c2238" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 6"/>
+      <circle cx="104" cy="52" r="5" fill="#7FE8FF"/><circle cx="84" cy="128" r="4.5" fill="#B07CFF"/>
+      <path d="M78 66 l9 18 l-9 -5 l-9 5 z" fill="#FFB347" stroke="#0E0A14" stroke-width="2"/>
+      <circle cx="78" cy="78" r="78" fill="url(#fog)"/></svg></div>
+    <img class="ring" src="../ui_v2/astrolabe.png" alt="">
+    <div class="depth slice pill n">48 M</div>
+  </div>
+  <div class="dock slice pill"></div>
+  <div class="rbtn" style="right:225px;top:40px"><img class="b" src="../ui_brass/hex.png" alt=""><img class="i" src="../icons_matte/book.png" alt=""><div class="key mk">M</div></div>
+  <div class="rbtn" style="right:225px;top:112px"><img class="b" src="../ui_brass/hex.png" alt=""><img class="i" src="../icons_matte/home.png" alt=""></div>
+  <div class="n abs" style="right:229px;top:174px;width:50px;text-align:center;font-size:15px">3:27</div>
+  <div class="counters">
+    <div class="ctr slice pillB n"><img src="../icons_matte/coin.png" alt="">5,123</div>
+    <div class="ctr slice pillP n" style="min-width:94px"><img src="../icons_matte/gem.png" alt="">5</div>
+  </div>
+  <div class="tracker slice panelS"><img src="../icons_matte/pick.png" alt=""><div><div class="a">Kobold-Copper Pickaxe</div><div class="s">READY TO FORGE</div></div></div>
+
+  <!-- bottom left: living talisman cluster -->
+  <div class="talisman">
+    <div class="rail slice panelS"></div>
+    <div class="badge"><div class="well"><img src="../../design3d/pets/out/renders/Kobold.png" alt=""></div><img class="ring" src="../ui_v2/badge.png" alt=""><div class="lv slice pillB n">LV 12</div></div>
+    <div class="lantern"><div class="glass"></div><div class="oil"></div>
+      <img class="fl" src="../ui_v2/flame.png" alt="" style="filter:drop-shadow(0 0 12px #ff9a3c) sepia(1) saturate(6) hue-rotate(-10deg) brightness(1.05)">
+      <img class="fl core" src="../ui_v2/flame.png" alt="" style="filter:sepia(.6) saturate(3) brightness(1.15)">
+      <img class="lf" src="../ui_v2/lantern.png" alt=""><div class="pct n">82%</div></div>
+    <div class="heart"><img src="../ui_v2/heart_empty.png" alt=""><div class="fillclip"><img src="../ui_v2/heart_full.png" alt="" style="position:absolute;left:0;width:112px"></div><img src="../ui_v2/heart_rim.png" alt=""><div class="hp n">76</div></div>
+  </div>
+
+  <!-- bottom centre: tactile tool belt -->
+  <div class="belt">
+    <div class="slot big"><img class="s" src="../ui_brass/hexOn.png" alt=""><img class="si" src="../icons_matte/pick.png" alt=""><div class="key k">1</div><div class="cap">PICKAXE</div></div>
+    <div class="slot"><img class="s" src="../ui_brass/hex.png" alt=""><img class="si" src="../icons_matte/flare.png" alt=""><div class="cnt n slice pill">x3</div><div class="key k">R</div><div class="cap">FLARE</div></div>
+    <div class="slot"><img class="s" src="../ui_brass/hex.png" alt=""><img class="si" src="../icons_matte/sonar.png" alt=""><div class="sweep"></div><div class="key k">T</div><div class="cap">SONAR</div></div>
+    <div class="slot"><img class="s" src="../ui_brass/hex.png" alt=""><img class="si" src="../icons_matte/pin.png" alt=""><div class="key k">Z</div><div class="cap">PING</div></div>
+  </div>
+  <div class="lbl" style="left:24px;top:18px">1 / 4 &nbsp; cave HUD - 1914 x 741 desktop</div>
+  <div class="note" style="left:24px;top:62px">Top-left and centre stay empty: the world breathes. Events slide in as a ribbon only while they run. Three anchors: talisman (bottom-left), tool belt (bottom-centre), astrolabe (top-right).</div>
+</section>
+
+<!-- =================== FRAME 2: PERFECT STRIKE resonance dial =================== -->
+<section class="frame" id="strike">
+  <div class="bg" style="background-image:url(../../captures/night/cave_n5_camp.png);background-size:2600px auto;background-position:42% 58%;filter:saturate(.85)"></div>
+  <div class="ore"></div>
+  <div class="dimwarm"></div>
+  <div class="strikeTitle slice ribbon t">STRIKE THE GOLD</div>
+  <div class="dial">
+    <div class="glassdisc"></div>
+    <img class="ring" src="../ui_v2/strike_ring.png" alt="">
+    <div class="trail"></div>
+    <div class="zone"></div><div class="perfect"></div>
+    <div class="needle"><img src="../ui_v2/needle.png" alt=""></div>
+    <img class="hubi" src="../ui_v2/hub.png" alt="">
+    <div class="spark" style="left:206px;top:46px"></div><div class="spark" style="left:188px;top:70px;opacity:.7"></div><div class="spark" style="left:220px;top:28px;opacity:.5;width:4px;height:4px"></div>
+  </div>
+  <div class="pips slice pill"><div class="pip on"></div><div class="pip"></div><div class="pip"></div></div>
+  <div class="spacehint slice pill"><div class="key">SPACE</div><i style="width:2px;height:34px;background:#7C5320;box-shadow:1px 0 0 #0E0A14"></i><div class="t w">STRIKE</div></div>
+  <div class="lbl" style="left:24px;top:18px">2 / 4 &nbsp; perfect strike - brass resonance ring</div>
+  <div class="note" style="left:24px;top:62px">No corner brackets, no flat wedge, no how-to card. The gold band glows inside the carved track; the ember needle drags a warm trail; one [SPACE] keycap is the whole tutorial after the first strike.</div>
+  <div class="note" style="right:24px;top:62px;max-width:280px">Hits so far are cyan cut gems in brass sockets; the warm vignette tightens as the needle nears the band.</div>
+</section>
+
+<!-- =================== FRAME 3: FIELD ATLAS =================== -->
+<section class="frame" id="atlas">
+  <div class="bg" style="background-image:url(../../captures/night/cave_n5_camp.png)"></div>
+  <div class="dimhud"></div>
+  <div class="atlas page slice">
+    <div class="tabs">
+      <div class="tab tabOn slice t"><img src="../icons_matte/bag.png" alt="">BACKPACK</div>
+      <div class="tab tabOff off slice t"><img src="../icons_matte/book.png" alt="">CODEX</div>
+      <div class="tab tabOff off slice t"><img src="../icons_matte/scroll.png" alt="">QUESTS</div>
+      <div class="tab tabOff off slice t"><img src="../icons_matte/kiln.png" alt="">FORGE</div>
+      <div class="tab tabOff off slice t"><img src="../icons_matte/egg.png" alt="">HATCHERY</div>
+      <div class="tab tabOff off slice t"><img src="../icons_matte/map.png" alt="">JOURNEY</div>
+    </div>
+    <img class="close" src="../ui_brass/close.png" alt="">
+  </div>
+  <div class="t abs" style="left:408px;top:150px;font-size:34px">ORE SATCHEL</div>
+  <div class="abs" style="left:410px;top:194px;font-family:var(--body);font-weight:800;font-size:15px;color:#BFAF94">23 / 40 slots &nbsp;&middot;&nbsp; worth <span class="n" style="font-size:15px;-webkit-text-stroke:3px var(--ink)">1,480</span></div>
+  <div class="grid" style="left:404px;top:228px">
+    <div class="ic card slice"><img class="art" src="../icons_soft/ore_rootflint.png" alt=""><div class="q n">x24</div><i class="bar" style="background:var(--r-common)"></i><div class="nm">Rootflint</div><i class="rv" style="left:10px;top:10px;background:var(--r-common)"></i><i class="rv" style="left:10px;bottom:10px;background:var(--r-common)"></i><i class="rv" style="right:10px;bottom:10px;background:var(--r-common)"></i></div>
+    <div class="ic card slice"><img class="art" src="../icons_soft/ore_kobold_copper.png" alt=""><div class="q n">x11</div><i class="bar" style="background:var(--r-common)"></i><div class="nm">Kobold Copper</div><i class="rv" style="left:10px;top:10px;background:var(--r-common)"></i><i class="rv" style="left:10px;bottom:10px;background:var(--r-common)"></i><i class="rv" style="right:10px;bottom:10px;background:var(--r-common)"></i></div>
+    <div class="ic card slice"><img class="art" src="../icons_soft/ore_ashcoal.png" alt=""><div class="q n">x8</div><i class="bar" style="background:var(--r-rare)"></i><div class="nm">Ashcoal</div><i class="rv" style="left:10px;top:10px;background:var(--r-rare)"></i><i class="rv" style="left:10px;bottom:10px;background:var(--r-rare)"></i><i class="rv" style="right:10px;bottom:10px;background:var(--r-rare)"></i></div>
+    <div class="ic card slice sel"><img class="art" src="../icons_soft/ore_bards_amethyst.png" alt=""><div class="q n">x3</div><i class="bar" style="background:var(--r-epic)"></i><div class="nm">Bard's Amethyst</div><i class="rv" style="left:10px;top:10px;background:var(--r-epic)"></i><i class="rv" style="left:10px;bottom:10px;background:var(--r-epic)"></i><i class="rv" style="right:10px;bottom:10px;background:var(--r-epic)"></i></div>
+    <div class="ic card slice"><img class="art" src="../icons_soft/ore_rune_tin.png" alt=""><div class="q n">x6</div><i class="bar" style="background:var(--r-rare)"></i><div class="nm">Rune Tin</div><i class="rv" style="left:10px;top:10px;background:var(--r-rare)"></i><i class="rv" style="left:10px;bottom:10px;background:var(--r-rare)"></i><i class="rv" style="right:10px;bottom:10px;background:var(--r-rare)"></i></div>
+    <div class="ic card slice"><img class="art" src="../icons_soft/ore_bog_iron.png" alt=""><div class="q n">x9</div><i class="bar" style="background:var(--r-common)"></i><div class="nm">Bog Iron</div><i class="rv" style="left:10px;top:10px;background:var(--r-common)"></i><i class="rv" style="left:10px;bottom:10px;background:var(--r-common)"></i><i class="rv" style="right:10px;bottom:10px;background:var(--r-common)"></i></div>
+    <div class="ic card slice"><img class="art" src="../icons_soft/ore_frostquartz.png" alt=""><div class="q n">x2</div><i class="bar" style="background:var(--r-epic)"></i><div class="nm">Frostquartz</div><i class="rv" style="left:10px;top:10px;background:var(--r-epic)"></i><i class="rv" style="left:10px;bottom:10px;background:var(--r-epic)"></i><i class="rv" style="right:10px;bottom:10px;background:var(--r-epic)"></i></div>
+    <div class="ic card slice"><img class="art" src="../icons_soft/ore_valkyrie_sapphire.png" alt=""><div class="q n">x1</div><i class="bar" style="background:var(--r-legend)"></i><div class="nm">Valkyrie Sapphire</div><i class="rv" style="left:10px;top:10px;background:var(--r-legend)"></i><i class="rv" style="left:10px;bottom:10px;background:var(--r-legend)"></i><i class="rv" style="right:10px;bottom:10px;background:var(--r-legend)"></i></div>
+    <div class="ic card slice"><img class="art" src="../icons_soft/ore_titan_clay.png" alt=""><div class="q n">x4</div><i class="bar" style="background:var(--r-rare)"></i><div class="nm">Titan Clay</div><i class="rv" style="left:10px;top:10px;background:var(--r-rare)"></i><i class="rv" style="left:10px;bottom:10px;background:var(--r-rare)"></i><i class="rv" style="right:10px;bottom:10px;background:var(--r-rare)"></i></div>
+    <div class="ic card slice locked"><img class="art" src="../icons_soft/ore_valkyrie_sapphire.png" alt=""><div class="nm" style="color:#8f8098">???</div><i class="rv" style="left:10px;top:10px;background:var(--r-mythic)"></i><i class="rv" style="left:10px;bottom:10px;background:var(--r-mythic)"></i><i class="rv" style="right:10px;bottom:10px;background:var(--r-mythic)"></i></div>
+  </div>
+  <div class="abs slice pill" style="left:404px;top:596px;width:716px;height:56px"></div>
+  <div class="abs" style="left:430px;top:615px;width:430px;height:18px;border-radius:9px;background:#0E0A14;box-shadow:0 0 0 2px #7C5320"><div style="width:57%;height:100%;border-radius:9px;background:linear-gradient(#FFE6A8,#D8A24A 55%,#B07A30)"></div></div>
+  <div class="abs b" style="left:876px;top:610px;font-size:15px;letter-spacing:.06em">SATCHEL <span class="n" style="font-size:15px;-webkit-text-stroke:3px #0E0A14">23/40</span></div>
+  <div class="abs" style="left:1036px;top:606px;display:flex;gap:6px"><div class="key" style="width:32px;height:32px;font-size:14px">Q</div><div class="key" style="width:32px;height:32px;font-size:14px">E</div></div>
+  <div class="insp" style="left:1144px;top:142px">
+    <div class="stagefr slice dk"></div>
+    <div class="stage"><div class="cone"></div><div class="ped"></div><img src="../icons_soft/ore_bards_amethyst.png" alt="">
+      <div class="mote" style="left:120px;top:60px"></div><div class="mote" style="left:330px;top:90px;opacity:.6"></div><div class="mote" style="left:270px;top:40px;opacity:.8"></div><div class="mote" style="left:160px;top:150px;opacity:.5"></div></div>
+    <div class="t nm">BARD'S AMETHYST</div>
+    <div class="rar"><i style="width:14px;height:14px;border-radius:50%;background:var(--r-epic);border:2px solid var(--key);display:inline-block"></i>EPIC &middot; LAYER 2 CRYSTAL SEAM</div>
+    <div class="stats">Sells for <b>85</b><br>Owned <b>3</b><br>Best find <b>Wave 6</b></div>
+    <img class="seal" src="../ui_v2/seal.png" alt="">
+    <div class="acts"><div class="btnM slice t">SELL 3</div><div class="btnL slice t">REFINE</div></div>
+  </div>
+  <div class="lbl" style="left:24px;top:18px">3 / 4 &nbsp; field atlas - one book for every menu</div>
+</section>
+
+<!-- =================== FRAME 4: TOKENS, TYPE, COMPONENTS =================== -->
+<section class="frame kit" id="kit">
+  <div class="lbl" style="left:24px;top:18px">4 / 4 &nbsp; tokens - palette, type, bezels, rarity rivets</div>
+  <div class="t abs" style="left:58px;top:64px;font-size:30px">PALETTE</div>
+  <div class="abs" style="left:46px;top:100px;width:1066px;height:186px;background:#3A3248;border-radius:10px;box-shadow:inset 0 0 0 2px #4A2F12"></div>
+  <div class="sw" style="left:58px;top:112px;background:#D8A24A"></div><div class="swl" style="left:58px;top:236px;color:#E9D6AE">brass #D8A24A<br>face</div>
+  <div class="sw" style="left:190px;top:112px;background:#7C5320"></div><div class="swl" style="left:190px;top:236px">brass-lo #7C5320<br>shadow</div>
+  <div class="sw" style="left:322px;top:112px;background:#231D2D"></div><div class="swl" style="left:322px;top:236px">slate #231D2D<br>interior</div>
+  <div class="sw" style="left:454px;top:112px;background:#17131E"></div><div class="swl" style="left:454px;top:236px">slate-0 #17131E<br>deep</div>
+  <div class="sw" style="left:586px;top:112px;background:#F6E7C8"></div><div class="swl" style="left:586px;top:236px">cream #F6E7C8<br>text</div>
+  <div class="sw" style="left:718px;top:112px;background:#0E0A14;border-color:#4a3d5a"></div><div class="swl" style="left:718px;top:236px">key #0E0A14<br>outline</div>
+  <div class="sw" style="left:850px;top:112px;background:#FF9A3C"></div><div class="swl" style="left:850px;top:236px">ember #FF9A3C<br>lantern, ready</div>
+  <div class="sw" style="left:982px;top:112px;background:#9B6CFF"></div><div class="swl" style="left:982px;top:236px">gloom #9B6CFF<br>fear, stress</div>
+  <div class="typeS">
+    <div class="t" style="font-size:30px;margin-bottom:16px">TYPE</div>
+    <div class="row"><span class="m" style="width:auto;color:#BFAF94">line-height 1.1 display &middot; 1.35 body &middot; tracking +2% display, +16% caption</span></div>
+    <div class="row"><span class="m">display 34 / Fredoka 700</span><span class="t" style="font-size:34px">ORE SATCHEL</span></div>
+    <div class="row"><span class="m">label 16 / Fredoka 700</span><span class="t" style="font-size:16px">STRIKE THE GOLD</span></div>
+    <div class="row"><span class="m">body 17 / Nunito 800</span><span class="b" style="font-size:17px">Sells for 85 coins at Pip's stall.</span></div>
+    <div class="row"><span class="m">digits 26 / Roboto Mono</span><span class="n" style="font-size:26px">5,123 &nbsp;48 M&nbsp; 00:08</span></div>
+    <div class="row"><span class="m">caption 13 / Nunito 700</span><span class="b" style="font-size:13px;font-weight:700;letter-spacing:.16em;color:#E9D6AE">READY TO FORGE</span></div>
+  </div>
+  <div class="rvB">
+    <div><i style="background:var(--r-common)"></i>COMMON</div><div><i style="background:var(--r-rare)"></i>RARE</div><div><i style="background:var(--r-epic)"></i>EPIC</div>
+    <div><i style="background:var(--r-legend)"></i>LEGEND</div><div><i style="background:var(--r-mythic)"></i>MYTHIC</div>
+    <div><i style="background:conic-gradient(from 30deg,#E8E0F0,#CFE6EE,#F2E2CC,#DCCDF0,#E8E0F0);outline:1px solid #7C5320"></i>SECRET</div>
+  </div>
+  <div class="t abs" style="left:1140px;top:64px;font-size:30px">BEZELS</div>
+  <div class="comp panel slice" style="left:1140px;top:112px;width:240px;height:170px"></div>
+  <div class="comp card slice" style="left:1400px;top:112px;width:150px;height:170px"></div>
+  <img class="comp" src="../ui_brass/hex.png" style="left:1572px;top:112px;width:110px" alt="">
+  <img class="comp" src="../ui_brass/hexOn.png" style="left:1700px;top:112px;width:110px" alt="">
+  <div class="comp ctr slice pillB n" style="left:1140px;top:310px;font-size:20px"><img src="../icons_matte/coin.png" alt="">12,480</div>
+  <div class="comp ctr slice pillP n" style="left:1330px;top:310px;font-size:20px"><img src="../icons_matte/gem.png" alt="">42</div>
+  <div class="comp ctr slice pill n" style="left:1460px;top:310px;font-size:20px">48 M</div>
+  <div class="comp btnB slice t" style="left:1140px;top:380px;height:56px;padding:0 30px;display:flex;align-items:center;font-size:20px;color:#0E0A14;-webkit-text-stroke:0;text-shadow:none">PRIMARY</div>
+  <div class="comp btnL slice t" style="left:1330px;top:380px;height:56px;padding:0 30px;display:flex;align-items:center;font-size:20px">SECONDARY</div>
+  <div class="comp btnM slice t" style="left:1560px;top:380px;height:56px;padding:0 30px;display:flex;align-items:center;font-size:20px">CONFIRM</div>
+  <div class="comp slice" style="left:1760px;top:380px;height:56px;padding:0 18px;display:flex;align-items:center;font-size:20px;border-image:url(../ui_brass/off.png) 40 42 48 42 fill / 18px 19px 22px 19px"><span class="t" style="opacity:.45">OFF</span></div>
+  <div class="comp" style="left:1140px;top:446px;display:flex;gap:10px;align-items:center">
+    <div class="btnB slice t" style="height:34px;padding:0 14px;display:flex;align-items:center;font-size:13px;color:#0E0A14;-webkit-text-stroke:0;text-shadow:none">REST</div>
+    <div class="btnB slice t" style="height:34px;padding:0 14px;display:flex;align-items:center;font-size:13px;color:#0E0A14;-webkit-text-stroke:0;text-shadow:none;filter:drop-shadow(0 0 6px #FF9A3C) brightness(1.08)">HOVER</div>
+    <div class="btnB slice t" style="height:34px;padding:0 14px;display:flex;align-items:center;font-size:13px;color:#0E0A14;-webkit-text-stroke:0;text-shadow:none;transform:scale(.92) translateY(2px);filter:brightness(.88)">PRESS</div>
+    <div class="slice t" style="height:34px;padding:0 14px;display:flex;align-items:center;font-size:13px;border-image:url(../ui_brass/off.png) 40 42 48 42 fill / 14px 15px 17px 15px"><span style="opacity:.45">OFF</span></div>
+  </div>
+  <div class="comp ribbonP slice t" style="left:1140px;top:478px;width:360px;height:52px;display:flex;align-items:center;justify-content:center;font-size:19px">EVENT RIBBON</div>
+  <div class="comp key" style="left:1530px;top:480px;width:46px;height:46px;font-size:20px">R</div>
+  <div class="comp key" style="left:1586px;top:480px;width:150px;height:46px;font-size:18px">SPACE</div>
+  <div class="abs" style="left:1140px;top:548px;display:flex;gap:24px;align-items:flex-end">
+    <div style="text-align:center"><img src="../ui_v2/astrolabe.png" style="width:144px;display:block" alt=""><div class="swl" style="position:static;width:144px;margin-top:6px">astrolabe 196</div></div>
+    <div style="text-align:center"><img src="../ui_v2/strike_ring.png" style="width:144px;display:block" alt=""><div class="swl" style="position:static;width:144px;margin-top:6px">strike ring 420</div></div>
+    <div style="text-align:center"><img src="../ui_v2/lantern.png" style="width:96px;display:block;margin:0 auto" alt=""><div class="swl" style="position:static;width:96px;margin-top:6px">lantern 96</div></div>
+    <div style="text-align:center"><img src="../ui_v2/heart_full.png" style="width:110px;display:block" alt=""><div class="swl" style="position:static;width:110px;margin-top:6px">heart 112</div></div>
+    <div style="text-align:center"><img src="../ui_v2/seal.png" style="width:96px;display:block" alt=""><div class="swl" style="position:static;width:96px;margin-top:6px">seal 104</div></div>
+  </div>
+</section>
+</body>
+</html>

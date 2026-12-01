@@ -151,6 +151,29 @@ function M.start(E)
 			ring[i] = q
 		end
 		rimA.WorldCFrame = CFrame.lookAt(fig - front * 1.6 + Vector3.new(0, R * 0.9 + 0.6, 0), fig)
+		do -- a warm brass light shaft down onto the figure and dust drifting through it (overhaul v2 Phase 5, 2026-12-01: "velvet
+			-- pedestal lighting, a brass spotlight cone, floating dust motes"); both ride the halo, so the cut's cleanup takes them
+			local top, foot = Instance.new("Attachment"), Instance.new("Attachment")
+			top.Parent, foot.Parent = halo, halo
+			top.WorldPosition, foot.WorldPosition = fig + Vector3.new(0, R * 2.4 + 1.2, 0) + front * 0.4, fig - Vector3.new(0, R * 0.9, 0) + front * 0.2
+			local shaft = Instance.new("Beam")
+			shaft.Attachment0, shaft.Attachment1, shaft.FaceCamera, shaft.Segments = top, foot, true, 1
+			shaft.Width0, shaft.Width1, shaft.LightEmission, shaft.LightInfluence = 0.4, R * 2.4, 0.6, 0
+			shaft.Color = ColorSequence.new(Color3.fromRGB(255, 214, 150))
+			shaft.Texture, shaft.TextureMode = "rbxasset://textures/particles/smoke_main.dds", Enum.TextureMode.Stretch
+			shaft.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.95), NumberSequenceKeypoint.new(0.3, 0.8), NumberSequenceKeypoint.new(1, 0.97) })
+			shaft.Parent = halo
+			local motes = Instance.new("ParticleEmitter")
+			motes.Texture, motes.Rate, motes.Lifetime, motes.Speed = "rbxasset://textures/particles/sparkles_main.dds", 10, NumberRange.new(2, 3.2), NumberRange.new(0.1, 0.35)
+			motes.SpreadAngle, motes.Size = Vector2.new(180, 180), NumberSequence.new(0.05, 0.11)
+			motes.Color, motes.LightEmission, motes.LightInfluence = ColorSequence.new(Color3.fromRGB(255, 230, 180)), 0.8, 0
+			motes.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.3), NumberSequenceKeypoint.new(1, 1) })
+			motes.Acceleration = Vector3.new(0, -0.05, 0)
+			local mid = Instance.new("Attachment")
+			mid.Parent = halo
+			mid.WorldPosition = fig + front * 0.3
+			motes.Parent = mid
+		end
 		local dimmed = {} -- the neighbouring cases' neon gems blew a white block into the frame's corner (ev1 sheet): veiled for the cut
 		local houseM = g:FindFirstAncestorOfClass("Model")
 		for _, d in houseM and houseM:GetDescendants() or {} do

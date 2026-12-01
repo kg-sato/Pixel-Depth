@@ -401,12 +401,37 @@ C.UI_GLASS.jelly = { orbShell = "rbxassetid://91481062363506", butter = "rbxasse
 -- Matte skins (2026-11-24, the owner chose "matte skins" for a more generic HUD; art/pd_ui_gel.py --matte): the same shapes and sizes
 -- without the gel lighting. UI_SKIN = "gel" brings the lit gel back; in Studio the workspace attribute DevUISkin overrides it.
 C.UI_GLASS.matte = { butter = "rbxassetid://136414650799475", hex = "rbxassetid://74680033100001", hexOn = "rbxassetid://106432657926747", lilac = "rbxassetid://122051332561298", mint = "rbxassetid://139076334891726", off = "rbxassetid://90498895482853", pill = "rbxassetid://100818639608952", pillButter = "rbxassetid://77045514903242", pillLilac = "rbxassetid://86437460178660", pillMint = "rbxassetid://86959798934109", pillPink = "rbxassetid://132395294439907", pink = "rbxassetid://75266121371292", sky = "rbxassetid://94086720527672" }
-C.UI_SKIN = "matte"
+-- Explorer's Brass kit (Master Design Overhaul v2, Phase 1, 2026-12-01; board art/design_v2/ui_v2_board.html, sprites art/pd_ui_v2.py
+-- -> art/ui_brass and art/ui_v2, ids in their asset_ids.json): riveted brass bezels round carved slate, the same kinds, pixel sizes
+-- and slices as the matte kit, so every pill, button, panel, card, tab, ribbon, key cap and tool slot changes with no layout code.
+-- UI_BRASS holds the new pieces (astrolabe, strike ring, needle, hub, lantern, flame, faceted heart) that BrassHUD and DiegeticHUD use.
+C.UI_GLASS.brass = { butter = "rbxassetid://110453650935063", card = "rbxassetid://72321960655326", close = "rbxassetid://116846037587228", dark = "rbxassetid://87050418437367", hex = "rbxassetid://130445535031087", hexOn = "rbxassetid://109908798141463", keycap = "rbxassetid://127568902267938", keycapDown = "rbxassetid://81846176122069", lilac = "rbxassetid://138104222970499", mint = "rbxassetid://133094205459539", off = "rbxassetid://81912243985308", panel = "rbxassetid://121684799821310", pill = "rbxassetid://76979850314877", pillButter = "rbxassetid://79177920636964", pillLilac = "rbxassetid://92799774555965", pillMint = "rbxassetid://85310362835301", pillPink = "rbxassetid://122261705073018", pink = "rbxassetid://131585011225367", ribbonLilac = "rbxassetid://118468211114106", ribbonPink = "rbxassetid://129687167024661", sky = "rbxassetid://112195273486403", slot = "rbxassetid://78029259349630", tab = "rbxassetid://91630468457440", tabOn = "rbxassetid://119154518898716" }
+C.UI_BRASS = { astrolabe = "rbxassetid://86969874319067", badge = "rbxassetid://124551685930303", flame = "rbxassetid://82054082611408", glow = "rbxassetid://109990209638440", heartEmpty = "rbxassetid://100480875134098", heartFull = "rbxassetid://84518711869262", heartRim = "rbxassetid://136900001564545", hub = "rbxassetid://85983275740665", lantern = "rbxassetid://139134064103790", needle = "rbxassetid://80558534636015", page = "rbxassetid://123062810737427", rivet = "rbxassetid://81964920040682", seal = "rbxassetid://120308345886653", strikeRing = "rbxassetid://94066782651508" }
+C.UI_BRASS.glint, C.UI_BRASS.starfield = "rbxassetid://85399935707177", "rbxassetid://115350785523238" -- the ore glint star and the Soul Tree sky (art/pd_ui_cracks.py)
+C.UI_BRASS.crack = { left = "rbxassetid://81295236841006", right = "rbxassetid://129685432332115", top = "rbxassetid://98013559175845", bottom = "rbxassetid://70913220467367" } -- the death screen's glass cracks, one sprite per edge (art/pd_ui_cracks.py)
+-- World decals and textures that replace part-built surface detail (Roblox Build Conventions 2026-12-01; art/pd_world_decals.py,
+-- ids in art/world_decals/asset_ids.json): the camp safe ring, the shrine murals, the Chronicle runes, the lake grate, tent stripes, banner hearts
+C.WORLD_DECAL = { campRing = "rbxassetid://103095666320346", mural = { "rbxassetid://91889851914161", "rbxassetid://81674671516898", "rbxassetid://109523392597696" }, chronicleRunes = "rbxassetid://98465540319037", grate = "rbxassetid://128994906560409", tentStripes = "rbxassetid://105529444557645", bannerHeart = "rbxassetid://102722303154093", bulbs = "rbxassetid://132516910587093" }
+-- the Phase 2 loading diorama (Master Design Overhaul v2, 2026-12-01; art/pd_loading.py -> art/loading, ids in its asset_ids.json):
+-- LoadingScreen stacks these images behind the logo and the ore cart on the rail is the progress; nil = the plain plum backdrop
+C.LOADING.diorama = { back = "rbxassetid://100806213757034", cart = "rbxassetid://82668293262825", chain = "rbxassetid://110142288026929", crystalAmethyst = "rbxassetid://74589437277034", crystalCyan = "rbxassetid://85087832784142", crystalMint = "rbxassetid://108310820419994", miner = "rbxassetid://100569729076713", pet = "rbxassetid://114543621222155", roots = "rbxassetid://84204916384603", strata = "rbxassetid://100539029524690", lantern = C.UI_BRASS.lantern, flame = C.UI_BRASS.flame, glow = C.UI_BRASS.glow }
+C.LOADING.mine = false -- the diorama's cart does the mining now
+-- the Field Atlas look (overhaul v2 Phase 1): every big panel is a leather-bound page with brass corner guards (art/pd_ui_v2.py
+-- atlas_page, same 200 px slot and slice as the panel skin); the riveted brass plate stays for HUD trays (UI_BRASS.plate)
+C.UI_BRASS.plate, C.UI_GLASS.brass.panel = C.UI_GLASS.brass.panel, "rbxassetid://82376738196429"
+C.UI_SKIN = "brass"
 function C.uiSkin()
 	local v = game:GetService("RunService"):IsStudio() and workspace:GetAttribute("DevUISkin")
-	return (v == "gel" or v == "matte") and v or C.UI_SKIN
+	return (v == "gel" or v == "matte" or v == "brass") and v or C.UI_SKIN
 end
-if C.uiSkin() == "matte" then for k, v in C.UI_GLASS.matte do C.UI_GLASS.jelly[k] = v end end -- every reader takes the skins from UI_GLASS.jelly
+if C.uiSkin() == "matte" then for k, v in C.UI_GLASS.matte do C.UI_GLASS.jelly[k] = v end end
+if C.uiSkin() == "brass" then -- the brass skins win in every table the client reads (skin, then smoked, then jelly); panels are solid again
+	for _, t in { C.UI_GLASS.skin, C.UI_GLASS.smoked, C.UI_GLASS.jelly } do
+		for k, v in C.UI_GLASS.brass do t[k] = v end
+	end
+	C.UI_GLASS.close, C.UI_GLASS.hex, C.UI_GLASS.hexOn, C.UI_GLASS.ring = C.UI_GLASS.brass.close, C.UI_GLASS.brass.hex, C.UI_GLASS.brass.hexOn, C.UI_BRASS.astrolabe
+	C.UI_PANEL_GLASS, C.UI_DEEP = nil, Color3.fromRGB(14, 10, 20)
+end -- every reader takes the skins from UI_GLASS.jelly
 -- Unified matte icons (Master Directive v16 phase 2, art/pd_icons_matte.py -> art/icons_matte, ids in art/icons_matte/asset_ids.json):
 -- one keyline, one 4-step value ramp, tools at 45 degrees; they replace the jelly icons, HUD pills and pet faces while ICON_SET is
 -- "matte" ("jelly" brings the 2026-11-18 set back)
@@ -556,6 +581,7 @@ C.CAVE_ORIGIN = Vector3.new(-3000, 0, 0) -- far from the hub and the old mines, 
 C.CAVE2_ORIGIN = Vector3.new(-3000, 0, 1200) -- Camp 2 (Clay Caves), clear of Camp 1's caves (z -56..252); the camp is not built yet
 -- Cave v2 (2026-11-18, ServerScriptService.CaveV2: layer 1 as a real cave). false: preview only, built on demand at CAVE_V2_ORIGIN; the live caves stay CaveBuilder.
 C.CAVE_V2, C.CAVE_V2_ORIGIN = true, Vector3.new(-3000, 0, -1300)
+C.CAVE_WEDGES = false -- overhaul v2 Phase 4: CaveV2's macro rock wedges over the voxel walls of layer 1 (off: seed 1 lost a root prop piece with them on, 2026-12-01)
 C.CAVE_V2_L2 = true -- in progress (2026-11-19): Cave v2 layer 2 carved round the Clay Caves hall, doors in its side walls
 C.CAMPS = { { origin = C.CAVE_ORIGIN, ring = C.CAMP_RING }, { origin = C.CAVE2_ORIGIN, ring = C.CAMP_RING } }
 function C.campAt(pos) -- which camp's safe ring holds this position (1 or 2), or nil

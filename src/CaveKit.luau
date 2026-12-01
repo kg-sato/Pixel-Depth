@@ -413,6 +413,13 @@ function M.dress(caves, C)
 		end
 		kit:SetAttribute("CampCurb", nCurb)
 	end
+	-- composed story scenes at the branch ends (Master Design Overhaul v2, Phase 3, 2026-12-01: ServerScriptService.VignetteKit)
+	local okV, VK = pcall(require, script.Parent:WaitForChild("VignetteKit", 5))
+	if okV and VK then
+		local okP, made = pcall(VK.place, kit, { spot = spot, floorAt = floorAt, blocked = blocked, rp = rp, nearRope = nearRope })
+		kit:SetAttribute("Vignettes", okP and made or -1)
+		if not okP then warn("[VignetteKit] " .. tostring(made)) end
+	end
 	kit:SetAttribute("Frames", nFrame)
 	kit:SetAttribute("Talus", nTalus)
 	kit:SetAttribute("Ribs", nRib)

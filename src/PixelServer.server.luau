@@ -98,6 +98,7 @@ if C.CAVES_ON then
 	end
 	require(game:GetService("ServerScriptService"):WaitForChild("CaveProps")).build(caves) -- set dressing against the cave walls (crystals, mushrooms, supports, roots)
 	pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("CaveProps")).vignettes(caves, C) end) -- the small stories by the routes (directive v13)
+	pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("VignetteKit")).yield(caves) end) -- wedges and fork braziers make room before the tidy pass (overnight 2026-12-01)
 	if C.CAVE_V2 and C.CAVE_V2_L2 then require(game:GetService("ServerScriptService"):WaitForChild("CaveV2")).tintProps(caves, 2, C.CAVE2_ORIGIN, 320) end -- layer 2's crystals in its own amber
 	if C.CAVE_V2 then pcall(function() caves:SetAttribute("Tidy", game:GetService("HttpService"):JSONEncode(require(game:GetService("ServerScriptService"):WaitForChild("WorldTidy")).caves(caves))) end) end -- seat hovering props, clear jammed clutter (terrain doctor v2)
 	if C.CAVE_V2 then caves:SetAttribute("ZFixedProps", require(game:GetService("ServerScriptService"):WaitForChild("ZFix")).fix(caves)) end -- the props came after the builder's own pass: a pebble lay flush on a floor

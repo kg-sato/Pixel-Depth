@@ -19,6 +19,8 @@ local mobs = {} -- part -> { target = plr, state, t0, home }
 local rng = Random.new()
 
 local function serverNow() return workspace:GetServerTimeNow() end
+local okBraz, Braziers = pcall(function() return require(game:GetService("ServerScriptService"):WaitForChild("Braziers", 10)) end)
+if not okBraz then Braziers = nil end
 -- Soul Tree ranks (ServerScriptService.SoulTree through ctx.soul; every rank is 0 while C.SOUL_TREE.on is false)
 local function soul(s, id) return (ctx and ctx.soul and s) and ctx.soul(s, id) or 0 end
 local function maxFlares(s) return C.GLOOM.flares + soul(s, "flare") * C.SOUL_TREE.nodes.flare.each end
@@ -271,6 +273,10 @@ function G.step(dt)
 			if plr:GetAttribute("DevBanked") then s.tips.banked = true end -- Studio test hook: skip the first-bank rule
 			local dev = plr:GetAttribute("DevTorchAge") -- Studio test hook (the client applies it too)
 			if dev and dev ~= g.devAge then g.devAge = dev g.relitAt = serverNow() - dev g.inCamp = false end
+			if not here and Braziers and Braziers.near(hrp.Position) then -- a lit brazier's pocket (overnight 2026-12-01): the torch is relit and gloomlings flee, no refill
+				g.relitAt = serverNow()
+				scatter(plr)
+			end
 			if here then
 				g.relitAt = serverNow()
 				-- full HP and flares at camp (not mid-fight with the Root Warden, who sleeps inside the ring)

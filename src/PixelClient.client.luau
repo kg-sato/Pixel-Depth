@@ -89,7 +89,7 @@ local GLASS = C.UI_KIT == "glass" and C.UI_GLASS or nil -- directive v8: the cut
 if GLASS then
 	for k, v in GLASS.skin do SKIN[k] = v end
 	for k, v in GLASS.icon do ICON[k] = v end
-	for k in DEEP do DEEP[k] = Color3.fromRGB(46, 30, 96) end
+	for k in DEEP do DEEP[k] = C.UI_DEEP or Color3.fromRGB(46, 30, 96) end
 	SPRITE.close, FONT, HEAD = GLASS.close, Enum.Font.TitilliumWeb, Enum.Font.Oswald
 end
 -- Dark smoked glass (Config.UI_SMOKED): the surfaces are dark, so every dark text colour is turned pale, keeping its hue.
@@ -1466,9 +1466,11 @@ end
 	local gloss = new("Frame", mapPanel, { Size = UDim2.fromScale(0.62, 0.26), Position = UDim2.fromScale(0.5, 0.2), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = WHITE, BackgroundTransparency = 0.7, BorderSizePixel = 0, Rotation = -18, ZIndex = 4 }) -- a diagonal gloss arc under the top rim
 	new("UICorner", gloss, { CornerRadius = UDim.new(0.5, 0) })
 	new("UIGradient", gloss, { Rotation = 90, Transparency = NumberSequence.new(0, 1) })
-	local canvas = new("Frame", view, { BackgroundTransparency = 1, ZIndex = 2 })
+	local spin = new("Frame", view, { Name = "Spin", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2 }) -- heading-up turns this, never the round CanvasGroup mask
+	local canvas = new("Frame", spin, { BackgroundTransparency = 1, ZIndex = 2 })
 	local view2 = disc(3, 1) -- beacons (you, found ore) on their own disc: they stay at full strength
-	local canvas2 = new("Frame", view2, { BackgroundTransparency = 1, ZIndex = 3 })
+	local spin2 = new("Frame", view2, { Name = "Spin", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3 })
+	local canvas2 = new("Frame", spin2, { BackgroundTransparency = 1, ZIndex = 3 })
 	-- compass on the minimap (the user, 2026-11-08: the top ribbon goes): north is always up, so N sits on the top rim; the camp
 	-- campfire icon shows where Camp 1 is and sticks to the rim, pointing the way, once it leaves the view
 	local north = panel(mapPanel, UDim2.fromScale(0.24, 0.16), UDim2.fromScale(0.5, 0.03), Vector2.new(0.5, 0.5), "pink")
@@ -1521,15 +1523,8 @@ end
 		local out = core.CFrame.LookVector * Vector3.new(1, 0, 1) -- the cluster faces its wall: the star sits just in front of it
 		local bb = new("Frame", glints, { Name = "Glint", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 1 })
 		bb:SetAttribute("At", core.Position + (out.Magnitude > 0.1 and -out.Unit * 1.5 or Vector3.zero) + Vector3.new(0, 0.8, 0))
-		local star = new("Frame", bb, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+		local star = new("ImageLabel", bb, { Size = UDim2.fromScale(1.3, 1.3), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Image = C.UI_BRASS and C.UI_BRASS.glint or "", ImageColor3 = col:Lerp(CREAM, 0.55) }) -- one tinted sprite (was 7 Frames; Roblox Build Conventions 2026-12-01)
 		local sc = new("UIScale", star, {})
-		for _, h in { { 0.7, 0.8 }, { 0.36, 0.55 } } do -- a soft glow in the ore colour behind the rays
-			new("UICorner", new("Frame", star, { Size = UDim2.fromScale(h[1], h[1]), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = col:Lerp(CREAM, 0.3), BackgroundTransparency = h[2], BorderSizePixel = 0 }), { CornerRadius = UDim.new(0.5, 0) })
-		end
-		for _, r in { { 1.3, 0.05, 0 }, { 0.05, 0.85, 0 }, { 0.42, 0.04, 45 }, { 0.42, 0.04, -45 } } do -- long thin rays, the horizontal one longest
-			new("Frame", star, { Size = UDim2.fromScale(r[1], r[2]), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Rotation = r[3], BackgroundColor3 = col:Lerp(CREAM, 0.65), BorderSizePixel = 0 })
-		end
-		new("Frame", star, { Size = UDim2.fromScale(0.14, 0.14), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45, BackgroundColor3 = WHITE, BorderSizePixel = 0 })
 		return bb, star, sc
 	end
 	local function claim(g) -- this player has mined it: hide it for them only (it grows back: Fx "regrow")
@@ -1605,7 +1600,7 @@ end
 		me.Rotation = yaw
 		-- heading-up radar (C.RADAR_HEADING_UP; the Studio attribute DevHeadingUp flips it for an A/B): the map turns so that ahead is up, N rides the rim
 		local turn = (C.RADAR_HEADING_UP ~= (plr:GetAttribute("DevHeadingUp") ~= nil)) and -yaw or 0
-		view.Rotation, view2.Rotation = turn, turn
+		spin.Rotation, spin2.Rotation = turn, turn
 		local tr = math.rad(turn)
 		local nr = turn == 0 and 0.47 or 0.41 -- heading-up: N stays inside the rim, clear of the camp pill under the radar
 		north.Position = UDim2.fromScale(0.5 + math.sin(tr) * nr, 0.5 - math.cos(tr) * nr)
@@ -2659,7 +2654,7 @@ end)()
 	forgeUI.spatialExtra = forgeUI.spatialExtra or {} -- the small panels built in this script stand in the world too (Shared.SpatialPanels); the forge keeps its own staged screen
 	for _, f in { night, odds, mapP, forge } do table.insert(forgeUI.spatialExtra, { frame = f, home = gui, menu = true, on = function() return f.Visible end }) end
 	E.getState = E.getState or function() return state end
-	for _, name in { "InventoryUI", "UpgradeTracker", "WorldFX", "NpcStage", "TitleMenu", "SurvivalHUD", "ViewHands", "WardrobeUI", "QuestUI", "Juice", "AudioManager", "DeathScreen", "PetCompanion", "CaveWeather", "ClayClient", "CoopMining", "WayHome", "Sonar", "Compass", "UtilityWheel", "SoulTreeUI", "BoonUI", "Ping", "LightGovernor", "Notebook", "ARSettings", "TouchControls", "SpatialWorldUI", "MiningReticle", "StrikeJuice", "Charms", "HubMinimap", "JellySkin", "JellyHUD", "GumText", "IconPass", "SpatialPanels", "TapJuiceFX", "DepthGauge", "ArrivalBanner", "Hearth", "GlassLift", "CampChoice", "JellyPress", "RetentionTimers", "LanternTether", "SellFountain", "VoxelFractureFX", "NearFade", "Marquee", "Trophies", "TownFill", "CodexUI", "HudCompact", "GeodeCrack", "CrystalChimes", "MiningLoops", "DynamicHud", "InputGate", "TraversalFeel", "CrewHearth", "MuckPeeks", "FtueGate", "Clink", "WeakPoint", "RoofFade", "RefineryFX", "TownChronicle", "SignFade", "OreReveal", "WaterFX", "HatcheryUI", "TownGuide", "TextFloor", "UiType", "Sprint", "CaveSwim", "TierGate", "JourneyUI", "BossPhases" } do
+	for _, name in { "BrassHUD", "InventoryUI", "UpgradeTracker", "WorldFX", "NpcStage", "TitleMenu", "SurvivalHUD", "ViewHands", "WardrobeUI", "QuestUI", "Juice", "AudioManager", "DeathScreen", "PetCompanion", "CaveWeather", "ClayClient", "CoopMining", "WayHome", "Sonar", "Compass", "UtilityWheel", "SoulTreeUI", "BoonUI", "Ping", "LightGovernor", "Notebook", "ARSettings", "TouchControls", "SpatialWorldUI", "MiningReticle", "StrikeJuice", "Charms", "HubMinimap", "JellySkin", "JellyHUD", "GumText", "IconPass", "SpatialPanels", "TapJuiceFX", "DepthGauge", "ArrivalBanner", "Hearth", "GlassLift", "CampChoice", "JellyPress", "RetentionTimers", "LanternTether", "SellFountain", "VoxelFractureFX", "NearFade", "Marquee", "Trophies", "TownFill", "CodexUI", "HudCompact", "GeodeCrack", "CrystalChimes", "MiningLoops", "DynamicHud", "InputGate", "TraversalFeel", "CrewHearth", "MuckPeeks", "FtueGate", "Clink", "WeakPoint", "RoofFade", "RefineryFX", "TownChronicle", "SignFade", "OreReveal", "WaterFX", "HatcheryUI", "TownGuide", "TextFloor", "UiType", "Sprint", "CaveSwim", "TierGate", "JourneyUI", "BossPhases" } do
 		task.spawn(function()
 			local ok, err = pcall(function() require(RS.Shared:WaitForChild(name)).start(E) end)
 			if not ok then warn("[" .. name .. "] " .. tostring(err)) end

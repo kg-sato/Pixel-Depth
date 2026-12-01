@@ -798,6 +798,48 @@ function M.build(caves)
 	end
 	pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("CaveKit")).clayBays(folder, O, depF) end)
 	pcall(function() require(game:GetService("ServerScriptService"):WaitForChild("CaveKit")).gallery(folder, O) end) -- 2026-11-28 (play1128c: a flat warehouse box): stone piers and terraced bays on the hall walls
+	do -- the Sunken Kiln (Master Design Overhaul v2, Phase 4, 2026-12-01): four brick fume chimneys stand in the hall's corners, each
+		-- with a glowing kiln mouth facing the floor and smoke rolling off its top into the vault, and three warm geothermal shafts
+		-- fall from the ceiling. Brick is a Texture on a few parts (Roblox Build Conventions 2026-12-01); only the plinths collide.
+		local BRICK = "rbxassetid://98964967285250"
+		local function brick(p, studs)
+			for _, f in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top } do
+				local t = Instance.new("Texture")
+				t.Texture, t.Face, t.StudsPerTileU, t.StudsPerTileV, t.Color3 = BRICK, f, studs, studs, Color3.fromRGB(255, 214, 190)
+				t.Parent = p
+			end
+			return p
+		end
+		for _, c in { { -63, -42 }, { 63, -42 }, { -63, 42 }, { 63, 42 } } do
+			local inward = Vector3.new(-math.sign(c[1]), 0, -math.sign(c[2])).Unit
+			local base = O * CFrame.new(c[1], 0, c[2]) * CFrame.lookAt(Vector3.zero, inward).Rotation
+			brick(part("ChimneyPlinth", Vector3.new(8, 8, 8), base * CFrame.new(0, 4, 0), CLAY_D, ROCK), 4)
+			brick(part("ChimneyStack", Vector3.new(5, 54, 5), base * CFrame.new(0, 35, 0), CLAY_D:Lerp(Color3.new(0, 0, 0), 0.12), { Material = Enum.Material.Sandstone, CanCollide = false, CastShadow = false }), 4)
+			part("ChimneyCap", Vector3.new(6.2, 1.4, 6.2), base * CFrame.new(0, 62.4, 0), CLAY_D:Lerp(Color3.new(0, 0, 0), 0.3), { Material = Enum.Material.Sandstone, CanCollide = false, CastShadow = false })
+			local mouth = part("KilnMouth", Vector3.new(3.4, 3, 0.4), base * CFrame.new(0, 3.6, -4.25), Color3.fromRGB(255, 120, 40), { Material = Enum.Material.Neon, CanCollide = false, CastShadow = false })
+			local glow = Instance.new("PointLight")
+			glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(255, 140, 60), 18, 0.8, false
+			glow.Parent = mouth
+			local top = part("ChimneySmoke", Vector3.new(1, 1, 1), base * CFrame.new(0, 63.6, 0), CLAY_D, { Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false })
+			local sm = Instance.new("ParticleEmitter")
+			sm.Texture, sm.Rate, sm.Lifetime, sm.Speed = "rbxasset://textures/particles/smoke_main.dds", 4, NumberRange.new(4, 7), NumberRange.new(1.5, 3)
+			sm.SpreadAngle, sm.Size, sm.Color, sm.LightInfluence = Vector2.new(18, 18), NumberSequence.new(2.5, 7), ColorSequence.new(Color3.fromRGB(110, 80, 70)), 0.6
+			sm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) })
+			sm.EmissionDirection, sm.Parent = Enum.NormalId.Top, top
+		end
+		for _, c in { { -30, 0 }, { 30, 0 }, { 0, 28 } } do -- warm shafts from the vault
+			local src = part("GeoShaft", Vector3.new(1, 1, 1), O * CFrame.new(c[1], 70, c[2]), CLAY_D, { Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false })
+			local sl = Instance.new("SpotLight")
+			sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color, sl.Shadows = Enum.NormalId.Bottom, 30, 74, 0.7, Color3.fromRGB(255, 170, 90), false
+			sl.Parent = src
+			local heat = Instance.new("ParticleEmitter")
+			heat.Texture, heat.Rate, heat.Lifetime, heat.Speed = "rbxasset://textures/particles/sparkles_main.dds", 5, NumberRange.new(6, 9), NumberRange.new(-3, -1.5)
+			heat.SpreadAngle, heat.Size, heat.LightEmission, heat.LightInfluence = Vector2.new(12, 12), NumberSequence.new(0.1, 0.22), 0.8, 0
+			heat.Color, heat.EmissionDirection = ColorSequence.new(Color3.fromRGB(255, 190, 120)), Enum.NormalId.Bottom
+			heat.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.4), NumberSequenceKeypoint.new(1, 1) })
+			heat.Parent = src
+		end
+	end
 	do -- directive v14 (Gemini: "a dead-flat ballroom floor"): clay sediment mounds along the wall feet, two stepped blocks each, only where
 		-- nothing else of the hall stands (doors, stalls, echo walls, crystals and ore keep their space); decor, no collision
 		local qp = OverlapParams.new()

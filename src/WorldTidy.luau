@@ -154,7 +154,14 @@ function M.tidy(root, opt)
 			for _, d in m:GetDescendants() do if d:IsA("BasePart") and box[d] then index(d) end end
 		end
 	end
-	for p in gone do p:Destroy() removed += 1 end
+	local propGone = {} -- a prop that lost any piece goes whole: a trimmed root cluster left its top strand hanging (seed audit p3l, 2026-12-01)
+	for p in gone do
+		local pm = p.Parent and p:FindFirstAncestorOfClass("Model")
+		while pm and pm.Parent and pm.Parent:IsA("Model") and pm.Parent.Parent and pm.Parent.Parent.Name == "Props" do pm = pm.Parent end
+		if pm and pm.Parent and pm.Parent.Name == "Props" then propGone[pm] = true end
+		p:Destroy() removed += 1
+	end
+	for pm in propGone do if pm.Parent then pm:Destroy() end end
 	local live = {}
 	for _, p in parts do if not gone[p] then table.insert(live, p) end end
 	parts = live
@@ -235,7 +242,12 @@ function M.tidy(root, opt)
 				local vol, allClutter = 0, true
 				for _, q in cl do vol += q.Size.X * q.Size.Y * q.Size.Z if not opt.clutter(q, top(q)) then allClutter = false end end
 				if allClutter and vol < 4.5 then
-					for _, q in cl do gone[q] = true q:Destroy() removed += 1 end
+					for _, q in cl do
+						gone[q] = true
+						local pm = q.Parent and q:FindFirstAncestorOfClass("Model")
+						q:Destroy() removed += 1
+						if pm and pm.Parent and pm.Parent.Name == "Props" then pm:Destroy() end -- the rest of a trimmed prop goes with it
+					end
 				else
 					left += 1
 				end
@@ -255,7 +267,7 @@ local function signOf(p) -- the rest of a fork signpost (post, foot, boards, tip
 	local pm = p:FindFirstAncestorOfClass("Model")
 	if pm and pm.Parent and pm.Parent.Name == "Props" then -- a small prop (a rubble pile with its gem) goes whole: a gem was left hanging (cave13 "loose from its model")
 		local bits = pm:GetDescendants()
-		if #bits <= 16 then for _, q in bits do if q:IsA("BasePart") and q ~= p then table.insert(out, q) end end end
+		if #bits <= 48 then for _, q in bits do if q:IsA("BasePart") and q ~= p then table.insert(out, q) end end end -- 48 (was 16): a hanging root cluster has about 20 strands, and trimming one left the rest floating (seed audit p3j, 2026-12-01)
 		return out
 	end
 	if p.Parent and p.Parent.Name == "Camp" then -- a camp piece that gave way: what stood on it goes too (the small crate on the big one)
@@ -278,8 +290,31 @@ local function signOf(p) -- the rest of a fork signpost (post, foot, boards, tip
 	end
 	return out
 end
+-- a prop piece that touches no other piece of its own prop (0.12 studs, world boxes, the terrain doctor's rule) takes its whole prop
+-- with it: the seat pass moves each clutter cluster on its own, and a hanging root's top piece was seated into the roof apart from
+-- its strand (seed audit p3p, 2026-12-01); small neon bits (bulbs, sparks) may float
+function M.looseProps(root)
+	local props, n = root:FindFirstChild("Props"), 0
+	for _, m in props and props:GetChildren() or {} do
+		local ps = {}
+		for _, d in m:GetDescendants() do if d:IsA("BasePart") and d.Transparency < 0.95 then table.insert(ps, d) end end
+		if #ps < 2 or #ps > 120 then continue end
+		local box = {}
+		for _, q in ps do local lo, hi = worldBox(q.CFrame, q.Size) box[q] = { lo - Vector3.one * 0.12, hi + Vector3.one * 0.12 } end
+		for _, q in ps do
+			if q.Size.Magnitude <= 0.6 or (q.Material == Enum.Material.Neon and math.max(q.Size.X, q.Size.Y, q.Size.Z) <= 1.5) then continue end
+			local a, touch = box[q], false
+			for _, r in ps do
+				local c = box[r]
+				if r ~= q and a[1].X <= c[2].X and c[1].X <= a[2].X and a[1].Y <= c[2].Y and c[1].Y <= a[2].Y and a[1].Z <= c[2].Z and c[1].Z <= a[2].Z then touch = true break end
+			end
+			if not touch then m:Destroy() n += 1 break end
+		end
+	end
+	return n
+end
 function M.caves(root)
-	return M.tidy(root, {
+	local res = M.tidy(root, {
 		rock = function(p, t) return ROCKF[t] or (t == "Clay" and CLAYROCK[p.Name]) end,
 		ground = function() return false end,
 		clutter = function(p, t) return t == "Props" or (t == "Decor" and CAVE_CLUTTER_NAMES[p.Name]) or (t == "Landmark" and (p.Name == "GlowPebble" or p.Name == "DigLamp")) or false end,
@@ -289,6 +324,8 @@ function M.caves(root)
 		with = signOf,
 		lift = function(p, t) if t ~= "Deposits" then return nil end local m = p:FindFirstAncestorOfClass("Model") return m and m.Parent and m.Parent.Name == "Deposits" and m or nil end,
 	})
+	if type(res) == "table" then res.looseProps = M.looseProps(root) else M.looseProps(root) end
+	return res
 end
 -- the town: its ground, terraces, cliff and hollow mountain hold everything; clutter is ground dressing
 local HUB_GROUND = { Ground = true, HollowWall = true, RearCliff = true, Terraces = true }

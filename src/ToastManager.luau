@@ -2,7 +2,8 @@
 -- quests, prompts, lore lines and reward toasts wrote over each other). Every toast and lore line goes through this one
 -- queue: one line on screen at a time, in one lane, and none while a minigame, a ride or a full-screen panel is up
 -- (E.hold() is true): those lines wait and show afterwards. A line that is already showing or waiting is not added twice.
-local GLASS = require(script.Parent:WaitForChild("Config")).UI_KIT == "glass"
+local CFG = require(script.Parent:WaitForChild("Config"))
+local GLASS = CFG.UI_KIT == "glass"
 local JellyText = GLASS and require(script.Parent:WaitForChild("JellyText"))
 local M = {}
 local LANE, MAX = 0.72, 6 -- the lane sits under the loot card (ends at 0.62) and above the hotbar (audit 2026-11-26 UI 9: was 0.69)
@@ -112,6 +113,10 @@ function M.start(e)
 			edge.Color, edge.Thickness, edge.Transparency = Color3.fromRGB(236, 226, 255), 1.5, 0.2
 			edge.Parent = l
 			l.BackgroundColor3, l.BackgroundTransparency = Color3.fromRGB(30, 21, 58), 0.14
+			if CFG.uiSkin and CFG.uiSkin() == "brass" then -- Config, not E.C: E has no C in touch mode (night_all touch_test, 2026-12-01) -- the brass kit: a slate plate with a warm brass rim (Gemini live 2026-12-01: "a flat purple-grey pill")
+				edge.Color, edge.Thickness, edge.Transparency = Color3.fromRGB(216, 162, 74), 2, 0
+				l.BackgroundColor3, l.BackgroundTransparency = Color3.fromRGB(23, 19, 30), 0.06
+			end
 			if #t.msg <= 26 then
 				l.Size = UDim2.fromScale(math.clamp(0.1 + #t.msg * 0.0125, 0.18, 0.5), t.big and 0.1 or 0.082)
 				words.Size = UDim2.fromScale(0.9, 0.7)

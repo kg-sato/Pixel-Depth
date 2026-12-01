@@ -168,6 +168,12 @@ function M.start(E)
 		new("TextLabel", hookPill, { Name = "Line", Text = "MINE THE DEEP  \u{00B7}  STAY IN THE LIGHT", Font = Enum.Font.GothamBold, TextScaled = true, TextColor3 = LAV, TextStrokeColor3 = Color3.fromRGB(18, 8, 34), TextStrokeTransparency = 0, BackgroundTransparency = 1, Size = UDim2.fromScale(0.92, 0.62), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = MID, ZIndex = 6 })
 	end
 
+	local dio = cfg.diorama and require(script.Parent:WaitForChild("LoadingDiorama")).build(all, cfg.diorama, pct) -- Phase 2 (2026-12-01): the cavern cross-section, the cart is the progress
+	if dio then
+		bar.Visible, title.Position, all.BackgroundTransparency = false, UDim2.fromScale(0.5, 0.3), 1 -- the gui sorts ZIndex globally: the group's own plum fill hid the back wall
+		local hook = all:FindFirstChild("Hook")
+		if hook then hook.Visible = false end
+	end
 	do -- the percentage in cyan jelly digits (the plain arcade digits were the last non-jelly text on this screen)
 		local ok, JellyText = pcall(function() return require(script.Parent:WaitForChild("JellyText")) end)
 		if ok and JellyText then JellyText.mirror(pct, { color = Color3.fromRGB(110, 215, 255), sway = false }) end
@@ -504,6 +510,7 @@ function M.start(E)
 		fill.Size = UDim2.fromScale(shown, 1)
 		pct.Text = math.floor(shown * 100 + 0.5) .. "%"
 		mineStep(dt, now, shown)
+		if dio then dio.step(dt, now, shown) end
 		if not done and shown > 0.985 and now >= cfg.min then
 			done = true
 			conn:Disconnect()
@@ -518,6 +525,7 @@ function M.start(E)
 				while E.plr:GetAttribute("TitleOpen") and E.plr:GetAttribute("TitleState") ~= "open" and os.clock() - w0 < 2.5 do task.wait() end
 				task.wait(0.05) -- one frame of the title camera under the cover
 				pcall(function() require(script.Parent:WaitForChild("Cine", 1)).mark("loadingHandoff") end)
+				if dio then dio.lift() end -- the cavern parts like a curtain while it fades
 				TweenService:Create(zoom, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 1.35 }):Play()
 				local out = TweenService:Create(all, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { GroupTransparency = 1 })
 				out.Completed:Connect(function() gui:Destroy() end)

@@ -57,7 +57,10 @@ function M.start(E)
 	capT.TextXAlignment, capT.ZIndex = Enum.TextXAlignment.Left, 6
 	local capTrack = new("Frame", inv, { Size = UDim2.fromScale(0.3, 0.04), Position = UDim2.fromScale(0.64, 0.29), BackgroundColor3 = Color3.fromRGB(230, 220, 245), BorderSizePixel = 0, ZIndex = 6 })
 	new("UICorner", capTrack, { CornerRadius = UDim.new(0.5, 0) })
-	new("UIStroke", capTrack, { Color = INK, Thickness = 2 })
+	local capStroke = new("UIStroke", capTrack, { Color = INK, Thickness = 2 })
+	if E.C.uiSkin and E.C.uiSkin() == "brass" then -- a recessed slate track in a brass rim (Gemini live 2026-12-01: "blown-out white blocks")
+		capTrack.BackgroundColor3, capStroke.Color = Color3.fromRGB(23, 19, 30), Color3.fromRGB(176, 122, 48)
+	end
 	local capFill = new("Frame", capTrack, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = MINT, BorderSizePixel = 0, ZIndex = 7 })
 	new("UICorner", capFill, { CornerRadius = UDim.new(0.5, 0) })
 	local grid = new("ScrollingFrame", inv, {

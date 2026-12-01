@@ -40,61 +40,27 @@ function M.start(E)
 	-- fracture lines creep in from the four edges as if the screen's glass cracks (behind the card at 63; HatchSignature's
 	-- edge-crack segments, thinner and with side branches). With reduced motion they are simply there, no creep.
 	local shatter = new("CanvasGroup", layer, { Name = "Shatter", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1, Visible = false, ZIndex = 62 })
-	local segs, tints = {}, {}
+	local tints = {}
 	for i, rot in { 0, 180, 90, 270 } do -- round 2 (Gemini v15_r1 3/10: thin scribbles over an untinted scene): a crimson tint closes in from every edge
 		local tint = new("Frame", shatter, { Name = "Tint" .. i, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(150, 14, 46), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 62 })
 		tints[i] = tint
 		new("UIGradient", tint, { Rotation = rot, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.22, 0.9), NumberSequenceKeypoint.new(0.38, 1), NumberSequenceKeypoint.new(1, 1) }) })
 	end
-	do
-		local rnd = Random.new(23)
-		local function seg(a, b, k, w, branch) -- round 3: a crack is a chain of chunky square pixel shards (the voxel look), white-hot cores in crimson rims
-			table.insert(segs, { a = a, b = b, k = k, w = w, branch = branch, sq = {} })
-		end
-		for e = 1, 16 do -- sixteen cracks, four from each edge, each a jagged chain toward the middle that stops short of the card
-			local side = (e - 1) % 4 + 1
-			local p = ({ Vector2.new(0, rnd:NextNumber(0.06, 0.94)), Vector2.new(1, rnd:NextNumber(0.06, 0.94)), Vector2.new(rnd:NextNumber(0.05, 0.95), 0), Vector2.new(rnd:NextNumber(0.05, 0.95), 1) })[side]
-			local dir = (Vector2.new(0.5, 0.5) - p).Unit
-			local steps = rnd:NextInteger(4, 6)
-			for k = 1, steps do
-				local ang = math.atan2(dir.Y, dir.X) + rnd:NextNumber(-0.65, 0.65)
-				local q = p + Vector2.new(math.cos(ang), math.sin(ang)) * rnd:NextNumber(0.025, 0.05)
-				seg(p, q, (k - 1) / steps, math.max(2, 5.5 - k * 0.7))
-				if (k == 2 or k == 3) and rnd:NextNumber() < 0.7 then -- a thin side branch
-					local b0, ba = q, ang + (rnd:NextNumber() < 0.5 and -1 or 1) * rnd:NextNumber(0.8, 1.3)
-					for j = 1, 2 do
-						local b1 = b0 + Vector2.new(math.cos(ba), math.sin(ba)) * rnd:NextNumber(0.018, 0.032)
-						seg(b0, b1, (k - 0.5 + j * 0.25) / steps, 1.6, true)
-						b0, ba = b1, ba + rnd:NextNumber(-0.5, 0.5)
-					end
-				end
-				p = q
-			end
-		end
+	-- the cracks are four edge sprites (art/pd_ui_cracks.py; Roblox Build Conventions 2026-12-01: a picture, not the 500 square
+	-- Frames of before), each revealed from its own edge inward by sliding a UIGradient's hard edge across it
+	local CRACK = C.UI_BRASS and C.UI_BRASS.crack or {}
+	local crackEdges = {}
+	for _, d in { { "left", 0, 1 }, { "right", 0, -1 }, { "top", 90, 1 }, { "bottom", 90, -1 } } do
+		local img = new("ImageLabel", shatter, { Name = "Crack_" .. d[1], Image = CRACK[d[1]] or "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch, ZIndex = 62 })
+		local seq = d[3] > 0 and NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.97, 0), NumberSequenceKeypoint.new(1, 1) })
+			or NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.03, 0), NumberSequenceKeypoint.new(1, 0) })
+		table.insert(crackEdges, { g = new("UIGradient", img, { Rotation = d[2], Transparency = seq }), x = d[2] == 0, s = d[3] })
 	end
 	local crackT0, crackOn, crackBack = 0, false, nil
-	local function placeCracks(u)
-		local vp = layer.AbsoluteSize
-		for _, sg in segs do
-			local on = u > sg.k * 0.92
-			local a, b = sg.a * vp, sg.b * vp
-			local px = math.max(4, math.floor(sg.w * (sg.branch and 1.4 or 2) + 0.5)) -- the shard's side in pixels
-			local n = on and math.max(1, math.ceil((b - a).Magnitude / (px * 0.85))) or 0
-			for i = 1, math.max(n, #sg.sq) do
-				local q = sg.sq[i]
-				if i <= n and not q then
-					q = new("Frame", shatter, { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = sg.branch and Color3.fromRGB(255, 186, 206) or Color3.fromRGB(255, 238, 244), BorderSizePixel = 0, ZIndex = 62 })
-					new("UIStroke", q, { Color = Color3.fromRGB(200, 22, 70), Thickness = 2, Transparency = 0.05 })
-					sg.sq[i] = q
-				end
-				if q then
-					q.Visible = i <= n
-					if i <= n then
-						local p = a:Lerp(b, (i - 0.5) / n)
-						q.Position, q.Size = UDim2.fromOffset(math.floor(p.X / 2) * 2, math.floor(p.Y / 2) * 2), UDim2.fromOffset(px, px) -- snapped to a 2 px grid: hard pixel steps, not a smooth line
-					end
-				end
-			end
+	local function placeCracks(u) -- u = how far in from its edge each crack shows (0 none, 1 all of it)
+		for _, e in crackEdges do
+			local o = e.s > 0 and (u - 1) or (1 - u)
+			e.g.Offset = e.x and Vector2.new(o, 0) or Vector2.new(0, o)
 		end
 	end
 	RunService.Heartbeat:Connect(function()
@@ -251,6 +217,23 @@ function M.start(E)
 		end
 		local eyeL = part(Vector3.new(0.7, 0.36, 0.1), Color3.fromRGB(255, 80, 170), Enum.Material.Neon)
 		local eyeR = part(Vector3.new(0.7, 0.36, 0.1), Color3.fromRGB(255, 80, 170), Enum.Material.Neon)
+		-- the real voxel Gloomling (Shared.CharRigs), grown to 6.4 studs, lunges instead of the slab (overhaul v2 Phase 5, 2026-12-01:
+		-- "the slab with thin claws still reads as a door"); the slab stays as the fallback if the rig cannot be built
+		local okCR, CR = pcall(function() return require(script.Parent:WaitForChild("CharRigs", 1)) end)
+		local rig = okCR and CR and (select(2, pcall(CR.make, "Gloomling", 7.2))) or nil
+		if typeof(rig) ~= "Instance" then rig = nil end
+		if rig then
+			rig.Parent = set
+			pcall(CR.play, rig, "roar")
+			local hl = Instance.new("Highlight")
+			hl.FillColor, hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency, hl.DepthMode = Color3.fromRGB(70, 10, 34), 0.62, Color3.fromRGB(255, 96, 156), 0, Enum.HighlightDepthMode.AlwaysOnTop
+			hl.Parent = rig
+			local back = Instance.new("PointLight") -- a crimson back light carves its horns and claws out of the dark
+			back.Color, back.Range, back.Brightness, back.Shadows = Color3.fromRGB(255, 60, 110), 14, 2.2, false
+			back.Parent = rig.PrimaryPart or rig:FindFirstChildWhichIsA("BasePart", true)
+			body.Transparency, eyeL.Transparency, eyeR.Transparency, rimH.Enabled = 1, 1, 1, false
+			for _, l in limbs do l[1].Transparency = 1 end
+		end
 		local sootP = {}
 		for i = 1, 18 do sootP[i] = part(Vector3.one * (0.12 + (i % 4) * 0.06), Color3.fromRGB(14, 10, 20), nil, 1) end
 		local caves = workspace:FindFirstChild("Caves")
@@ -261,7 +244,7 @@ function M.start(E)
 		local emb = false
 		local RS = game:GetService("RunService")
 		pcall(function() RS:UnbindFromRenderStep("PD_DeathCut") end)
-		RS:BindToRenderStep("PD_DeathCut", Enum.RenderPriority.Camera.Value + 60, function()
+		RS:BindToRenderStep("PD_DeathCut", Enum.RenderPriority.Camera.Value + 60, function(dt)
 			local t = os.clock() - t0
 			local b = (t < 0.4 and 1) or (t < 1.0 and 2) or 3
 			if b ~= beat then
@@ -276,9 +259,13 @@ function M.start(E)
 				body.CFrame = at * CFrame.Angles(0, 0, math.sin(t * 30) * 0.08)
 				for _, l in limbs do l[1].CFrame = body.CFrame * l[2] * CFrame.Angles(0, 0, math.sin(t * 24 + l[2].X) * 0.25) end -- the claws flex as it comes
 				eyeL.CFrame, eyeR.CFrame = at * CFrame.new(-0.8, 1.3, -0.55), at * CFrame.new(0.8, 1.3, -0.55)
+				if rig and rig.Parent then -- faces the lens, its feet under the frame, the limbs flail as it comes
+					rig:PivotTo(at * CFrame.Angles(0, math.pi, math.sin(t * 30) * 0.08) * CFrame.new(0, -3.4 + CR.ROOT_Y * rig:GetScale(), 0))
+					pcall(CR.animate, rig, t, dt or 1 / 60, true)
+				end
 				cam.CFrame = start * Cine.shake(t, 0.6 * u, 17)
 			elseif b == 2 then
-				if body.Parent then body:Destroy() eyeL:Destroy() eyeR:Destroy() for _, l in limbs do l[1]:Destroy() end end
+				if body.Parent then body:Destroy() eyeL:Destroy() eyeR:Destroy() for _, l in limbs do l[1]:Destroy() end if rig then rig:Destroy() end end
 				local u = math.max(0, t - 0.5) / 0.5 -- the first 0.1 s is held still: the hitstop
 				for i, s in sootP do
 					local a = i * 2.39

@@ -401,8 +401,10 @@ function Cave.build(parent, origin, seed)
 			for _, s in { -1, 1 } do
 				local side = part("Camp", "TentSide", Vector3.new(7, 0.6, 5.6) * S, base * CFrame.new(s * 1.7 * S, 2.5 * S, 0) * CFrame.Angles(0, 0, -s * 0.9), col) -- -s: the panels lean in to a ridge (s made a V, Orchestrator 2026-11-23)
 				side.Material, side.Color = Enum.Material.Fabric, col:Lerp(Color3.fromRGB(40, 26, 52), 0.4) -- 2026-11-28 (show1128f): in the Root Warden's view the pastel plastic panels burned into white diagonal beams
-				for _, z in { -1.4, 1.4 } do -- two narrow stripes a panel: the reference camp's tents are candy-striped canvas (CMP-01); three wide ones turned the tent cream
-					part("Camp", "TentStripe", Vector3.new(7.12, 0.72, 0.8) * S, base * CFrame.new(s * 1.7 * S, 2.5 * S, z * S) * CFrame.Angles(0, 0, -s * 0.9), PAL.cream:Lerp(Color3.fromRGB(60, 40, 56), 0.45), DECO).Material = Enum.Material.Fabric -- 2026-11-28: the cream plastic stripes were the Warden view's white diagonal beams
+				for _, f in { Enum.NormalId.Top, Enum.NormalId.Bottom } do -- two narrow cream stripes a panel as one texture (Roblox Build Conventions 2026-12-01: were 2 stripe parts)
+					local t = Instance.new("Texture")
+					t.Texture, t.Face, t.StudsPerTileU, t.StudsPerTileV = C.WORLD_DECAL.tentStripes, f, 7 * S, 5.6 * S
+					t.Parent = side
 				end
 			end
 			part("Camp", "TentBack", Vector3.new(2.4, 3.6, 0.4) * S, base * CFrame.new(0, 1.8 * S, -2.7 * S), col:Lerp(Color3.new(0, 0, 0), 0.25)) -- narrow: a wide back stuck out of the A-frame's slopes
@@ -522,9 +524,6 @@ function Cave.build(parent, origin, seed)
 			part("Camp", "PlatformArm", Vector3.new(1.6, 0.4, 0.4), st * CFrame.new(5.9, 5.8, z), PAL.bark)
 			lantern("Camp", "PlatformLamp", st * CFrame.new(5.3, 5.1, z), PAL.warm:Lerp(PAL.cream, 0.5), 24, 0.9, 0.42)
 		end
-		for k = -2, 2 do -- plank seams across the deck
-			part("Camp", "PlankSeam", Vector3.new(5.1, 0.08, 0.16), st * CFrame.new(4.6, 1.02, k * 2.4), PAL.bark:Lerp(Color3.new(0, 0, 0), 0.35), DECO)
-		end
 		local landing = part("Camp", "LiftLanding", Vector3.new(4, 0.2, 4), st * CFrame.new(4.6, 1.1, 2) * CFrame.Angles(0, math.pi, 0), PAL.plank, { Transparency = 1, CanCollide = false })
 		landing:SetAttribute("Landing", true)
 		-- pale shafts of light over the camp (the directive's root god-rays): thin see-through slanted beams, no collision
@@ -544,12 +543,13 @@ function Cave.build(parent, origin, seed)
 			bm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.86), NumberSequenceKeypoint.new(0.75, 0.9), NumberSequenceKeypoint.new(1, 1) })
 			bm.Parent = anchor
 		end
-		-- the runic boundary ring (CMP-01): glowing mint segments on the floor round the safe zone; inside it you are safe
+		-- the camp's safe ring (CMP-01): one decal of 48 carved flagstones with amber runes on a see-through floor plate
+		-- (Roblox Build Conventions 2026-12-01: a picture, not 48 mint Neon bars; art/pd_world_decals.py camp_ring.png)
 		local ringR = 8.6 * CELL
-		for k = 0, 47 do
-			local a = k / 48 * math.pi * 2
-			part("Camp", "Rune", Vector3.new(4.6, 0.2, 0.7), CFrame.new(origin + Vector3.new(math.cos(a) * ringR, 0.12, math.sin(a) * ringR)) * CFrame.Angles(0, -a + math.pi / 2, 0), Color3.fromRGB(150, 225, 170), { Material = Enum.Material.Neon, CanCollide = false, CastShadow = false, Transparency = 0.4 }) -- softer: the bloom smeared the ring into yellow glare (i65)
-		end
+		local ringPlate = part("Camp", "SafeRing", Vector3.new((ringR + 2.6) * 2, 0.05, (ringR + 2.6) * 2), CFrame.new(origin + Vector3.new(0, 0.1, 0)), PAL.cream, { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
+		local ringDecal = Instance.new("Decal")
+		ringDecal.Texture, ringDecal.Face = C.WORLD_DECAL.campRing, Enum.NormalId.Top
+		ringDecal.Parent = ringPlate
 		local zone = part("Camp", "SafeZone", Vector3.new(ringR * 2, 30, ringR * 2), CFrame.new(origin + Vector3.new(0, 15, 0)), PAL.mint, { Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false })
 		zone.Shape = Enum.PartType.Cylinder
 		zone.CFrame = CFrame.new(origin + Vector3.new(0, 15, 0)) * CFrame.Angles(0, 0, math.pi / 2)
@@ -1152,26 +1152,9 @@ function Cave.build(parent, origin, seed)
 				local slab = part("Shrines", "Mural", Vector3.new(4.4, 3.2, 0.4), base * CFrame.new(-4.1, 2.3, 1.1), PAL.rock[1], { Material = ROCK.Material, MaterialVariant = ROCK.MaterialVariant })
 				part("Shrines", "MuralFrame", Vector3.new(4.8, 0.3, 0.6), base * CFrame.new(-4.1, 4.05, 1.1), PAL.bark)
 				part("Shrines", "MuralFrame", Vector3.new(4.8, 0.3, 0.6), base * CFrame.new(-4.1, 0.55, 1.1), PAL.bark)
-				local function dot(x, y, w, h, col) -- x, y on the slab face, from its centre
-					part("Shrines", "MuralDot", Vector3.new(w, h, 0.12), base * CFrame.new(-4.1 + x, 2.3 + y, 0.86), col:Lerp(Color3.new(0, 0, 0), 0.35), { Material = Enum.Material.Neon, CanCollide = false, CastShadow = false })
-				end
-				local function miner(x, y, lit) -- a little figure holding a lantern
-					dot(x, y + 0.42, 0.24, 0.24, PAL.cream)
-					dot(x, y, 0.3, 0.5, PAL.cream)
-					if lit then dot(x + 0.34, y + 0.2, 0.16, 0.2, PAL.warm) end
-				end
-				if made % 3 == 1 then
-					for k = 0, 3 do miner(-1.5 + k, 0.8 - k * 0.5, true) end -- marching down
-				elseif made % 3 == 2 then
-					for k = 0, 2 do miner(-1 + k, 0.8, true) end
-					dot(0, -0.9, 3.2, 0.7, PAL.lightViolet:Lerp(Color3.new(0, 0, 0), 0.55)) -- the Gloom below
-					dot(-0.5, -0.8, 0.2, 0.2, PAL.cream)
-					dot(0.5, -0.8, 0.2, 0.2, PAL.cream)
-				else
-					dot(0, 0.5, 0.7, 0.9, PAL.warm) -- the great light
-					for _, r in { { -0.9, 0.5, 0.5, 0.12 }, { 0.9, 0.5, 0.5, 0.12 }, { 0, 1.25, 0.12, 0.4 } } do dot(r[1], r[2], r[3], r[4], PAL.warm) end
-					for k = -1, 1 do miner(k * 1.2, -0.8, false) end -- they stayed beside it
-				end
+				local art = Instance.new("Decal") -- the picture on the slab (Roblox Build Conventions 2026-12-01: was about 20 Neon dots; art/pd_world_decals.py)
+				art.Texture, art.Face = C.WORLD_DECAL.mural[(made - 1) % 3 + 1], Enum.NormalId.Front
+				art.Parent = slab
 				glow(slab, PAL.warm, 8, 0.35)
 				local look = Instance.new("ProximityPrompt")
 				look.ActionText, look.ObjectText, look.KeyboardKeyCode = "Look", "Old mural", Enum.KeyCode.F

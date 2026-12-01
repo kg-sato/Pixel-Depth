@@ -46,6 +46,8 @@ function M.start(E)
 			table.insert(bars, b)
 		end
 	end
+	local BRASS = E.C.uiSkin and E.C.uiSkin() == "brass" -- Master Design Overhaul v2: the brass resonance ring needs no corner brackets
+	if BRASS then for _, b in bars do b.Visible = false end end
 	local function tint(col)
 		for _, b in bars do
 			b.BackgroundColor3 = col
@@ -103,6 +105,10 @@ function M.start(E)
 
 	local world = new("SurfaceGui", pg, { Name = "StrikeReticle", Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.FixedSize, CanvasSize = Vector2.new(300, 360), AlwaysOnTop = false, LightInfluence = 0, Brightness = 1.3, ResetOnSpawn = false, Enabled = false, MaxDistance = 80 }) -- painted ON the rock: a plate laid on the rock face (Gemini v10n_r8: "a flat clock pasted over the rock")
 	local worldTitle = new("TextLabel", world, { Name = "Title", Text = "STRIKE ON GOLD", Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = Color3.fromRGB(236, 224, 255), TextStrokeColor3 = Color3.fromRGB(22, 8, 30), TextStrokeTransparency = 0.2, BackgroundTransparency = 1, Size = UDim2.fromScale(0.52, 0.085), Position = UDim2.fromScale(0.5, 0.005), AnchorPoint = Vector2.new(0.5, 0) }) -- 0.52 wide: at 0.8 the corner brackets cut its first and last letters (full1119d 186 s, 2026-11-19)
+	if BRASS then -- the title rides on a brass-edged slate ribbon above the ring
+		new("ImageLabel", worldTitle, { Name = "Ribbon", Image = E.C.UI_GLASS.brass.ribbonLilac, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(100, 30, 252, 50), SliceScale = 0.5, Size = UDim2.fromScale(1.5, 1.7), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = MID, ZIndex = worldTitle.ZIndex - 1 })
+		worldTitle.TextColor3 = Color3.fromRGB(246, 231, 200)
+	end
 	local anchor = new("Part", nil, { Name = "ReticleAnchor", Size = Vector3.new(3.6, 4.3, 0.05), Transparency = 1, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
 	local mirror -- { copy = the dial's copy, pairs = { { original, copy } } }
 	local PROPS = { GuiObject = { "Rotation", "Visible", "Size", "Position", "BackgroundColor3", "BackgroundTransparency" }, UIStroke = { "Color", "Transparency", "Enabled", "Thickness" }, UIGradient = { "Rotation", "Offset" } }
@@ -132,6 +138,11 @@ function M.start(E)
 		-- glowing gem spark riding the old needle's angle (a short comet tail behind it) and a twin spark sweeping the mirror
 		-- angle, so the two converge on the gold fracture arc. The 2D original keeps its Needle and Arc for PixelClient,
 		-- mg_night.py, boss_fight_test.py and the autopilot.
+		if BRASS then -- BrassHUD dressed the 2D dial (ring, glass, ember needle, gold band in the track): the copy keeps it as it is
+			copy.BackgroundTransparency = 1
+			mirror = { copy = copy, pairs = pairs_, needleO = dial:FindFirstChild("Needle"), arcO = dial:FindFirstChild("Arc") }
+			return
+		end
 		local keepPairs, hidden = {}, {}
 		local needleCopy, arcCopy
 		for _, c in copy:GetDescendants() do

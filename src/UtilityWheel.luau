@@ -20,7 +20,7 @@ function M.start(E)
 
 	local function inCave() return plr:GetAttribute("InCave") == true end
 	local SLOTS = {
-		{ name = "SONAR", key = "T", x = 0.5, y = 0.14, tint = MINT,
+		{ name = "SONAR", key = "T", x = 0.5, y = 0.14, icon = E.ICON.sonar, tint = MINT, -- the matte sonar sprite (was three ring Frames; Roblox Build Conventions 2026-12-01)
 			why = function()
 				if not inCave() then return "Caves only" end
 				local left = hook.sonarLeft and hook.sonarLeft() or 0

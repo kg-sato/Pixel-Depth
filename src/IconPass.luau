@@ -71,6 +71,7 @@ function M.attach(label)
 		local s = sAbs / k
 		if icon.Size.X.Offset > 0 and math.abs(icon.Size.X.Offset - s) * k < 1 then s = icon.Size.X.Offset sAbs = s * k end -- a scaled word's ink height and the icon's padding moved each other by a screen pixel a pass: keep the old size (and place by it)
 		icon.Image, icon.Visible, icon.ZIndex = ICON[key], true, label.ZIndex + 2
+		label:SetAttribute("OffCenterOK", true) -- the text moves right by half the icon's room and the icon fills it: icon + words are centred as one group
 		icon.Size = UDim2.fromOffset(s, s)
 		pad.PaddingLeft = UDim.new(base.Scale, base.Offset + s * 1.05)
 		if label.TextScaled and label.Parent:IsA("GuiObject") then -- a tight scaled word (MENU) would shrink to make room: widen it into the pill's spare width instead

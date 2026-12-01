@@ -25,7 +25,7 @@ import json, subprocess, sys, time
 import doctor_common as C
 from doctor_common import N, OUT, here
 SEV = {"offscreen": "H", "textclip": "H", "textoverlap": "H", "covered": "H", "bleed": "H", "dup": "M", "contrast": "M", "smalltext": "M",
-       "tap": "M", "offcenter": "M", "cramped": "M", "zfight": "L", "edge": "L", "misalign": "L", "textsize": "L"}
+       "tap": "M", "offcenter": "M", "cramped": "M", "circleclip": "H", "hudoffcenter": "H", "hudcramped": "H", "zfight": "L", "edge": "L", "misalign": "L", "textsize": "L"}
 KNOB = {  # v2 (2026-11-29): the native-type knobs (Gumdrop is off)
     "textclip": [("TextFloor", r"^function M\.", "the size floor and TextTruncate; box sizes"), ("PixelClient.client", r"local function S\(", "board pixels to scale: the label boxes")],
     "cramped": [("TextFloor", r"^function M\.", "UIPadding and the 11 px floor on scaled labels")],

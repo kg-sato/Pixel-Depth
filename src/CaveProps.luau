@@ -148,22 +148,33 @@ function M.build(caves)
 	end
 	function B.roots(m, base, ceilY) -- roots of the World Tree hang from the ceiling, each with a glowing bulb
 		if not ceilY then return B.rubble(m, base) end
-		local top = ceilY + 0.5
+		local top = ceilY + 1.4 -- 1.4 (was 0.5) into the rock: a strand off the ray's spot under a stepped ceiling hung free (seed audit p3m, 2026-12-01)
+		local caves, rock = workspace:FindFirstChild("Caves"), {}
+		for _, n in { "Walls", "Floor", "Ceiling" } do local f = caves and caves:FindFirstChild(n) if f then table.insert(rock, f) end end
+		local rpR = RaycastParams.new()
+		rpR.FilterType, rpR.FilterDescendantsInstances = Enum.RaycastFilterType.Include, rock
+		local placed = 0
 		for i = 1, rng:NextInteger(2, 4) do
-			local x, z = rng:NextNumber(-0.6, 0.6), rng:NextNumber(-0.6, 0.6) -- shortcut: roots stay near the one ceiling ray; cast one ray per root if a roof is steeper
+			local x, z = rng:NextNumber(-0.6, 0.6), rng:NextNumber(-0.6, 0.6)
 			local len = math.min(top - base.Position.Y - 3, rng:NextNumber(4, 9))
 			if len < 2 then break end
 			local p0 = base * CFrame.new(x, 0, z)
+			-- each strand needs the roof right over it and open air down its length: one that ran into a rock ledge lost its lower
+			-- pieces to the tidy pass and left the top piece loose (seed audit p3o, 2026-12-01)
+			local at = (p0 * CFrame.new(0, ceilY - base.Position.Y - 0.3, 0)).Position
+			if not workspace:Raycast(at, Vector3.new(0, 1.6, 0), rpR) or workspace:Raycast(at, Vector3.new(0, -(len + 0.6), 0), rpR) then continue end
+			placed += 1
 			local y0 = top - base.Position.Y
 			local segs = 3
 			for k = 1, segs do -- a root in three kinked pieces
 				local a, b = y0 - len * (k - 1) / segs, y0 - len * k / segs
-				local dx = math.sin(k * 1.7 + i) * 0.25
+				local dx = math.sin(k * 1.7 + i) * 0.1 -- 0.1 (was 0.25): a bigger kink moved a segment off the next one by more than their half widths, so the top piece hung loose (seed audit p3n)
 				part(m, Vector3.new(0.35 - k * 0.06, (a - b) + 0.2, 0.35 - k * 0.06), p0 * CFrame.new(dx, (a + b) / 2, 0) * CFrame.Angles(0, 0, math.rad(dx * 30)), Color3.fromRGB(70, 46, 60), Enum.Material.Wood)
 			end
 			local bulb = part(m, Vector3.new(0.55, 0.7, 0.55), p0 * CFrame.new(math.sin(segs * 1.7 + i) * 0.25, y0 - len - 0.3, 0), CYAN, Enum.Material.Neon)
-			if i == 1 then light(bulb, CYAN, 10, 0.5) end
+			if placed == 1 then light(bulb, CYAN, 10, 0.5) end
 		end
+		if placed == 0 then return B.rubble(m, base) end
 	end
 	M.B = B
 

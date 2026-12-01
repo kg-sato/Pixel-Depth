@@ -214,6 +214,8 @@ if PAGE == 2 then
 		label(e, "RowLabel", "ROW LABEL", 30, 0, 250, 40, 14) -- centred beside its icon: a group
 		local f = box(r, "Card8f", 380, 90, 60, 60, { BackgroundColor3 = Color3.fromRGB(40, 46, 70) })
 		box(f, "Centred", 15, 15, 30, 30, nil, nil, "ImageLabel")
+		local hb = box(r, "Hotbar", 330, 170, 160, 50, { BackgroundColor3 = Color3.fromRGB(40, 46, 70) }) -- HUD chrome (2026-12-01): off-centre is an H there
+		label(hb, "HudNudged", "NUDGED", 5, 0, 160, 50, 14, nil, "hudoffcenter")
 	end
 	-- 9: cramped words
 	do
@@ -222,6 +224,15 @@ if PAGE == 2 then
 		label(a, "Hug", "HUGGING TEXT", 0, 0, 200, 30, 14, { TextXAlignment = Enum.TextXAlignment.Left }, "cramped")
 		local b = box(r, "Card9b", 12, 52, 200, 30, { BackgroundColor3 = Color3.fromRGB(40, 46, 70) })
 		local l = label(b, "Padded", "PADDED TEXT", 0, 0, 200, 30, 14, { TextXAlignment = Enum.TextXAlignment.Left })
+		-- circleclip (2026-12-01): a round CanvasGroup mask turned as a whole shows its square texture's corners; the near-miss
+		-- keeps the mask still and turns a frame inside it (the radar fix)
+		local turned = box(r, "TurnedMask", 300, 12, 80, 80, { BackgroundColor3 = Color3.fromRGB(40, 46, 70), Rotation = 30 }, "circleclip", "CanvasGroup")
+		new("UICorner", turned, { CornerRadius = UDim.new(0.5, 0) })
+		local still = box(r, "StillMask", 400, 12, 80, 80, { BackgroundColor3 = Color3.fromRGB(40, 46, 70) }, nil, "CanvasGroup")
+		new("UICorner", still, { CornerRadius = UDim.new(0.5, 0) })
+		box(still, "SpinInside", 0, 0, 80, 80, { BackgroundTransparency = 1, Rotation = 30 })
+		local tm = box(r, "Timers", 300, 110, 200, 30, { BackgroundColor3 = Color3.fromRGB(40, 46, 70) }) -- HUD chrome: cramped is an H there
+		label(tm, "HudHug", "HUGGING TEXT", 0, 0, 200, 30, 14, { TextXAlignment = Enum.TextXAlignment.Left }, "hudcramped")
 		new("UIPadding", l, { PaddingLeft = UDim.new(0, 8) })
 		label(r, "Crushed", "CRUSHED WORDS", 12, 100, 120, 9, 14, { TextScaled = true }, "cramped")
 		label(r, "ScaledOK", "SCALED WORDS", 12, 120, 120, 16, 14, { TextScaled = true })

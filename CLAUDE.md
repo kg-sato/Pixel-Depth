@@ -14,6 +14,7 @@ Voxel hub + subterranean multi-layer horror/mining game in Roblox Studio (branch
 ## 2. Creative Craft Bar & Director's Canvas Protocol
 Permanent rules for every cutscene, reveal, emotion, transition, travel sequence, or event:
 - **One creative pillar per focused pass.** Never bundle ten unrelated systems into one edit pass.
+- **Build conventions (2026-12-01):** flat detail is a picture, never a loop of Parts or Frames (tiling `Texture`, one-off `Decal`/`SurfaceGui` image, `MaterialVariant`, `SurfaceAppearance`; UI bezels 9-slice `ImageLabel`s, icons/dials/ticks/cracks/gems as sprites). Centre with `AnchorPoint (0.5, 0.5)` + scale 0.5 or a `UIListLayout` row; round masks are a fixed unrotated `CanvasGroup`. Full rules and this game's conversion list: `..\..\Roblox Dev\Research\Process and Tools\Roblox Build Conventions (2026-12-01).md`. Gemini and Codex expired 2026-12-01: self-grade, say so.
 - **Banned stubs:** Flat 2D `Frame` overlays pretending to be 3D eyes/portals/glitches/world FX; sub-5° micro-tilts as emotions; full-screen `Lighting.BlurEffect` blurring active 3D characters; single point-to-point linear `Lerp` camera transitions; bare unlit grey rooms; static single-mesh swaps.
 - **Single-Prompt Director's Canvas Blueprint:** Whenever the user gives any short creative prompt (even 2–5 words like `"dragon cutscene"`), author a **5-Part Blueprint** before writing code:
   1. **Story & Emotional Arc (3–5 Beats + Terse Captions):** *Stalk -> Foreshadow -> Reveal/Impact -> Settle* with `<= 5`-word captions and SFX cues per beat.
