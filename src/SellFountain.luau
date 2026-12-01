@@ -58,7 +58,7 @@ function M.start(E)
 			if ore then table.insert(cols, ore[2]) end
 		end
 		if #cols == 0 then cols = { Color3.fromRGB(150, 110, 255), Color3.fromRGB(120, 232, 255) } end
-		if Cine then Cine.mark("sellStream") end
+		if Cine then Cine.mark("sellStream") Cine.push(top, 2.1, 20, 3) end -- the town camera leans in on the stall for the stream and the geyser (Gemini 5/10: a speck from overhead)
 		for i = 1, 9 do -- the ore leaves the pack in a stream
 			task.delay(i * 0.05, function()
 				local cube = bit(Vector3.new(0.7, 0.7, 0.7), h.Position, cols[(i - 1) % #cols + 1], Enum.Material.Neon)
@@ -70,13 +70,20 @@ function M.start(E)
 			if E.shake then E.shake(0.25) end
 			if E.burst then E.burst(top, Vector3.yAxis, Color3.fromRGB(255, 214, 107), 26) end
 			if Cine then Cine.mark("sellGeyser") end
-			local gush = bit(Vector3.new(2, 2.6, 2.6), top, Color3.fromRGB(255, 226, 130), Enum.Material.Neon) -- a short gold gush that shoots up and thins (a 14-stud pillar read as a laser: Gemini p5)
-			gush.Shape, gush.Transparency, gush.CFrame = Enum.PartType.Cylinder, 0.25, CFrame.new(top + Vector3.new(0, 1, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-			TweenService:Create(gush, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = Vector3.new(8, 0.4, 0.4), CFrame = CFrame.new(top + Vector3.new(0, 5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Transparency = 1 }):Play()
-			task.delay(0.47, function() gush:Destroy() end)
+			local gush = bit(Vector3.new(3, 3.4, 3.4), top, Color3.fromRGB(255, 226, 130), Enum.Material.Neon) -- a fat gold gush that shoots up and thins (a 14-stud pillar read as a laser: Gemini p5)
+			gush.Shape, gush.Transparency, gush.CFrame = Enum.PartType.Cylinder, 0.35, CFrame.new(top + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			TweenService:Create(gush, TweenInfo.new(0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = Vector3.new(9, 1.3, 1.3), CFrame = CFrame.new(top + Vector3.new(0, 5.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Transparency = 1 }):Play()
+			local mass = bit(Vector3.new(1.2, 5, 5), top, Color3.fromRGB(255, 196, 90), Enum.Material.Neon) -- the spray's body round the jet's foot
+			mass.Shape, mass.Transparency, mass.CFrame = Enum.PartType.Cylinder, 0.78, CFrame.new(top + Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, 0, math.pi / 2) -- 0.5 swallowed the stall in a solid yellow ball (Gemini ev2)
+			TweenService:Create(mass, TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = Vector3.new(3.4, 10, 10), CFrame = CFrame.new(top + Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0, math.pi / 2), Transparency = 1 }):Play()
+			local glow = Instance.new("PointLight") -- gold light on the stall and the street
+			glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(255, 200, 90), 20, 3, false -- 7 over 26 studs washed the stall roof white (ev1 sheet)
+			glow.Parent = mass
+			TweenService:Create(glow, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Brightness = 0 }):Play()
+			task.delay(0.62, function() gush:Destroy() mass:Destroy() end)
 			do -- the amount rises over the stall in the world, where the coins are
 				local bb = Instance.new("BillboardGui")
-				bb.Size, bb.StudsOffsetWorldSpace, bb.AlwaysOnTop, bb.LightInfluence, bb.Adornee = UDim2.fromOffset(220, 60), Vector3.new(0, 3, 0), true, 0, gush
+				bb.Size, bb.StudsOffsetWorldSpace, bb.AlwaysOnTop, bb.LightInfluence, bb.Adornee = UDim2.fromOffset(220, 60), Vector3.new(0, 7, 0), true, 0, gush -- up in the open sky over the geyser (Gemini ev4: it stacked on the stall's sign)
 				local tl = Instance.new("TextLabel")
 				tl.Size, tl.BackgroundTransparency, tl.Font, tl.TextScaled = UDim2.fromScale(1, 1), 1, Enum.Font.FredokaOne, true
 				tl.Text, tl.TextColor3, tl.TextStrokeTransparency, tl.TextStrokeColor3 = "+" .. (E.commas and E.commas(gold) or tostring(gold)), Color3.fromRGB(255, 220, 110), 0, Color3.fromRGB(60, 30, 10)
@@ -105,15 +112,22 @@ function M.start(E)
 			TweenService:Create(ring, TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, 12, 12), Transparency = 1 }):Play()
 			task.delay(0.52, function() ring:Destroy() end)
 			local n = math.clamp(math.floor(14 + 4 * math.log10(gold)), 14, 30)
-			for i = 1, 12 do -- the column: straight up, then a rain round the stall
-				task.delay(i * 0.04, function()
-					local coin = bit(Vector3.new(0.25, 1.5, 1.5), top, Color3.fromRGB(255, 220, 110), Enum.Material.Neon) -- big enough to read from the town's high camera (1.1 was a speck in p4v)
-					coin.Shape = Enum.PartType.Cylinder
+			local pile = Instance.new("Model") -- one dark rim round every coin: gold on the warm cobbles read as nothing (Gemini ev4)
+			pile.Name, pile.Parent = "SellCoins", workspace:FindFirstChild("ClientFX") or workspace
+			local ph = Instance.new("Highlight")
+			ph.FillTransparency, ph.OutlineColor, ph.OutlineTransparency, ph.DepthMode, ph.Parent = 1, Color3.fromRGB(70, 34, 8), 0.1, Enum.HighlightDepthMode.Occluded, pile
+			task.delay(3.4, function() pile:Destroy() end) -- after the last coin has faded
+			for i = 1, 20 do -- the column: straight up, then a rain that piles round the stall's foot
+				task.delay(i * 0.03, function()
+					local coin = bit(Vector3.new(0.3, 1.8, 1.8), top, Color3.fromRGB(255, 220, 110), Enum.Material.Neon) -- big enough to read from the town's high camera (1.1 was a speck in p4v)
+					coin.Shape, coin.Parent = Enum.PartType.Cylinder, pile
 					local a = i * 2.39
-					local land = top + Vector3.new(math.cos(a) * (1.5 + i % 4 * 0.6), -0.4, math.sin(a) * (1.5 + i % 4 * 0.6))
-					arc(coin, top + Vector3.new(0, 0.3, 0), land, 9 + (i % 5), 0.9 + (i % 3) * 0.1, 18, function()
-						TweenService:Create(coin, TweenInfo.new(0.2), { Transparency = 1 }):Play()
-						task.delay(0.22, function() coin:Destroy() end)
+					local land = top + Vector3.new(math.cos(a) * (1.2 + i % 3 * 0.5), -0.4 + (i % 3) * 0.22, math.sin(a) * (1.2 + i % 3 * 0.5))
+					arc(coin, top + Vector3.new(0, 0.3, 0), land, 12 + (i % 5) * 2, 0.9 + (i % 3) * 0.1, 18, function()
+						if i == 1 and Cine then Cine.mark("sellPile") end
+						coin.CFrame = CFrame.new(land) * CFrame.Angles(0, a, math.pi / 2 + (i % 2) * 0.2) -- lies flat in the pile, then fades
+						TweenService:Create(coin, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.9), { Transparency = 1 }):Play()
+						task.delay(1.25, function() coin:Destroy() end)
 					end)
 				end)
 			end

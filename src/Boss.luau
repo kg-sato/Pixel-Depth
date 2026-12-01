@@ -315,9 +315,21 @@ local ATTACKS = { slam = slam, sweep = sweep, rings = rings, snare = snare, magm
 local CYCLE = { "slam", "sweep", "rings" }
 local SIGNATURE = { "snare", "magma" }
 local CHAIN = { { "sweep", "rings" }, { "magma", "tide" } } -- phase 2's chained pair, per boss
+-- a shove into the Clay hall's one-cell shell left a player in the hollow behind it, facing open sky (show1130 golem_end): back onto the floor
+local function shellClamp(plr)
+	local hrp = ctx.hrpOf(plr)
+	if not hrp or not C.CAVE2_ORIGIN then return end
+	local l = hrp.Position - C.CAVE2_ORIGIN
+	local ax, az = math.abs(l.X), math.abs(l.Z)
+	if az < 62 and ((ax > 74.5 and ax < 81.5 and not (az < 10 and l.Y < 18)) or (ax < 82 and l.Y > 72)) then
+		hrp.CFrame = CFrame.new(C.CAVE2_ORIGIN + Vector3.new(math.clamp(l.X, -70, 70), 4, math.clamp(l.Z, -50, 50))) * hrp.CFrame.Rotation
+	end
+end
+
 step = function(plr, s) -- the next attack waiting, or the next knot
 	local b = s.boss
 	if not b or ctx.data[plr] ~= s then return end
+	if b.def.id == 2 then shellClamp(plr) end
 	local kind = table.remove(b.queue, 1)
 	if kind then ATTACKS[kind](plr, s) else round(plr, s) end
 end

@@ -131,7 +131,7 @@ function M.start(E)
 			if em then em:Emit(40) end
 			-- Director's Canvas pass 3 (2026-11-29), mark refineStir: a gold shock ring rolls out over the rim, a white-hot bloom
 			-- lies on the melt for 0.4 s and a column of steam twists up out of the bowl (eight puffs on a spiral)
-			pcall(function() require(script.Parent:WaitForChild("Cine", 1)).mark("refineStir") end)
+			pcall(function() local Cine = require(script.Parent:WaitForChild("Cine", 1)) Cine.mark("refineStir") Cine.push(melt.Position, 1.9, 17, 3) end) -- the town camera leans in on the bowl (Gemini 5/10: lost from overhead)
 			local cam = workspace.CurrentCamera
 			local fov0 = cam.CameraType == Enum.CameraType.Scriptable and cam.FieldOfView -- the town camera: a punch in on the bowl (Gemini p4: the stir was lost from overhead)
 			local f = Instance.new("Folder")
@@ -148,7 +148,16 @@ function M.start(E)
 			for k = 1, 20 do ring[k] = bit(Vector3.new(0.3, 0.3, 1), Color3.fromRGB(255, 214, 107), Enum.Material.Neon) end
 			local puffs = {}
 			for k = 1, 8 do puffs[k] = bit(Vector3.one * 0.6, Color3.fromRGB(236, 232, 244), Enum.Material.SmoothPlastic) end
-			local bloom = bit(Vector3.new(0.1, math.min(melt.Size.X, melt.Size.Z), math.min(melt.Size.X, melt.Size.Z)), Color3.fromRGB(255, 240, 200), Enum.Material.Neon, Enum.PartType.Cylinder) -- the white-hot bloom on the melt (the melt's own colour is the job's clock)
+			local bloom = bit(Vector3.new(0.1, math.min(melt.Size.X, melt.Size.Z), math.min(melt.Size.X, melt.Size.Z)), Color3.fromRGB(255, 186, 100), Enum.Material.Neon, Enum.PartType.Cylinder) -- orange-hot, not white: the white bloom and the sparks burned the bowl to a blob (Gemini ev2) -- the white-hot bloom on the melt (the melt's own colour is the job's clock)
+			local sparks = {} -- forge sparks thrown up and out of the bowl, falling back under gravity
+			for k = 1, 24 do
+				local a = k * 2.39
+				sparks[k] = { q = bit(Vector3.one * (0.16 + (k % 3) * 0.06), Color3.fromRGB(255, 220, 140), Enum.Material.Neon), v = Vector3.new(math.cos(a) * (4 + k % 4), 9 + (k % 5) * 1.6, math.sin(a) * (4 + k % 4)) }
+			end
+			local pour = bit(Vector3.new(0.7, 5, 0.7), Color3.fromRGB(255, 150, 50), Enum.Material.Neon) -- a molten pour drops into the bowl
+			local heat = Instance.new("PointLight") -- the bowl's glow lights the shed for a beat
+			heat.Color, heat.Range, heat.Brightness, heat.Shadows = Color3.fromRGB(255, 150, 60), 22, 0, false
+			heat.Parent = bloom
 			local t0 = os.clock()
 			task.spawn(function()
 				while os.clock() - t0 < 1.2 do
@@ -163,7 +172,18 @@ function M.start(E)
 						q.Transparency = 0.05 + 0.95 * u
 					end
 					bloom.CFrame = CFrame.new(at - Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-					bloom.Transparency = 0.15 + 0.85 * math.min(1, t / 0.4)
+					bloom.Transparency = 0.35 + 0.65 * math.min(1, t / 0.4)
+					heat.Brightness = 3 * math.sin(math.min(t / 1.0, 1) * math.pi) -- 6 washed the shed yellow (ev1 sheet)
+					local pu = math.min(t / 0.45, 1)
+					pour.Size = Vector3.new(0.7 * (1 - pu * 0.6), math.max(5 * (1 - pu), 0.05), 0.7 * (1 - pu * 0.6))
+					pour.CFrame = CFrame.new(at + Vector3.new(0, pour.Size.Y / 2, 0))
+					pour.Transparency = pu >= 1 and 1 or 0.1
+					for _, sp in sparks do
+						local st = math.max(t - 0.05, 0)
+						sp.q.CFrame = CFrame.new(at + sp.v * st * 0.55 + Vector3.new(0, -9 * st * st, 0)) * CFrame.Angles(st * 9, st * 7, 0)
+						sp.q.Color = Color3.fromRGB(255, 240, 200):Lerp(Color3.fromRGB(255, 110, 40), math.min(st / 0.8, 1))
+						sp.q.Transparency = t < 0.05 and 1 or math.min(1, st / 1.0) ^ 2
+					end
 					for k, pf in puffs do
 						local v = math.clamp((t - k * 0.06) / 0.9, 0, 1)
 						local a = k * 0.8 + v * 5

@@ -528,7 +528,7 @@ function M.play(opt)
 			local cf = pathCF(s) * CFrame.new(side * rng:NextNumber(18, 34), rng:NextNumber(-26, -8), 0)
 			local col = CRYSTAL[k % #CRYSTAL + 1]
 			for q = 0, 2 do
-				part(world, Vector3.new(2.4, rng:NextNumber(6, 12), 2.4), cf * CFrame.new(q * 2 - 2, 0, (q % 2) * 2) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), q, rng:NextNumber(-0.4, 0.4)), col:Lerp(Color3.new(1, 1, 1), q == 1 and 0 or 0.2), { Material = Enum.Material.Glass, Transparency = q == 1 and 0.05 or 0.2 }) -- all glass (2026-11-14: the Neon middle crystal blew out to a flat white polygon beside the cart; the light below gives the glow)
+				part(world, Vector3.new(2.4, rng:NextNumber(6, 12), 2.4), cf * CFrame.new(q * 2 - 2, 0, (q % 2) * 2) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), q, rng:NextNumber(-0.4, 0.4)), col:Lerp(Color3.fromRGB(30, 24, 44), q == 1 and 0.15 or 0.35), { Material = Enum.Material.Ice, Transparency = q == 1 and 0.1 or 0.2 }) -- faceted ice, not glass: glass rendered as flat unshaded blue polygons at the frame edge that read as open sky (show1130 escape 51%); 2026-11-14: Neon blew out to flat white
 			end
 			local l = Instance.new("PointLight")
 			l.Color, l.Range, l.Brightness = col, 26, 1.3
@@ -542,7 +542,7 @@ function M.play(opt)
 		for _, sx in { -1, 1 } do part(world, Vector3.new(6, 156, 440), R * CFrame.new(sx * 96, 26, 0), ROCKC[2], ROCKP) end
 		part(world, Vector3.new(204, 6, 440), R * CFrame.new(0, 102, 0), ROCKC[1], ROCKP)
 		part(world, Vector3.new(204, 4, 440), R * CFrame.new(0, -50, 0), ROCKC[1], ROCKP)
-		part(world, Vector3.new(190, 1, 430), R * CFrame.new(0, -46, 0), Color3.fromRGB(26, 96, 116), { Material = Enum.Material.Neon, Transparency = 0.15 })
+		part(world, Vector3.new(190, 1, 430), R * CFrame.new(0, -46, 0), Color3.fromRGB(12, 46, 60), { Material = Enum.Material.Neon, Transparency = 0.3 }) -- a deep teal glow: at (26, 96, 116) the flat lake read as sky past the bridge (show1130)
 		for _, s in { CAV0 - 1, CAV1 + 1 } do
 			local ecf = pathCF(s)
 			for _, sx in { -1, 1 } do part(world, Vector3.new(300, 170, 5), ecf * CFrame.new(sx * 155.7, 26, 0), ROCKC[2], ROCKP) end

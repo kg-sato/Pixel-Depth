@@ -29,7 +29,7 @@ function M.start(E)
 		LightEmission = 0.6, Shape = Enum.ParticleEmitterShape.Box, Acceleration = Vector3.new(0.4, 0.15, 0.2),
 		Texture = "rbxasset://textures/particles/smoke_main.dds",
 	})
-	local wipe = new("Frame", E.top, { Name = "RootsWipe", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(46, 34, 44), BackgroundTransparency = 1, Visible = false, ZIndex = 55 })
+	local wipe = new("Frame", E.top, { Name = "RootsWipe", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(22, 12, 8), BackgroundTransparency = 1, Visible = false, ZIndex = 55 })
 
 	local ribbon = new("Frame", E.gui, { Size = E.S(560, 42), Position = E.S(640, 436), AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = Color3.fromRGB(36, 18, 54), BorderSizePixel = 0 }) -- 2026-11-18: obsidian amethyst with a pulsing rose rim (Gemini UI round 1: the hot magenta slab fought the cave light); was warning red (Gemini, 2026-11-10: a pale pink pill had no urgency) -- 436 (was 462): its bottom touched the toast lane and the two bars stacked (Orchestrator round 3)
 	E.fit(ribbon, 560, 42)
@@ -47,11 +47,19 @@ function M.start(E)
 	local tendrils, lamps, creeping = {}, nil, false
 	local tf = Instance.new("Folder")
 	tf.Name, tf.Parent = "RootTendrils", workspace:FindFirstChild("ClientFX") or workspace
-	local function rootPart(size, col)
+	local function rootPart(size, col, parent)
 		local q = Instance.new("Part")
 		q.Size, q.Color, q.Material, q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = size, col, Enum.Material.SmoothPlastic, true, false, false, false, false
-		q.Transparency, q.Parent = 1, tf
+		q.Transparency, q.Parent = 1, parent or tf
 		return q
+	end
+	local AMBER = Color3.fromRGB(255, 160, 70)
+	local function rim(m, through) -- an amber outline and a faint glow: brown roots on brown rock read as dark rock (fz4_roots); through: seen through the rock too
+		local hl = Instance.new("Highlight")
+		hl.FillColor, hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency = AMBER, 0.84, Color3.fromRGB(255, 196, 120), 0 -- 0.72 read as flat orange plastic (ev3)
+		hl.DepthMode = through and Enum.HighlightDepthMode.AlwaysOnTop or Enum.HighlightDepthMode.Occluded
+		hl.Parent = m
+		return hl
 	end
 	local function growTendril() -- a ray from the camera to a wall within 18 studs; the tendril climbs the rock from there
 		local cam = workspace.CurrentCamera
@@ -61,29 +69,42 @@ function M.start(E)
 		rp.FilterType, rp.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { caves }
 		local look = cam.CFrame.LookVector * Vector3.new(1, 0, 1)
 		look = look.Magnitude > 0.1 and look.Unit or Vector3.zAxis
-		for _ = 1, 6 do
-			local a = (math.random() - 0.5) * math.rad(150)
+		local function grow(base, normal, a, sc) -- eight thick segments climbing from base, an amber rim round the lot and a lit ember tip; sc shrinks it on a near wall
+			local side = normal:Cross(Vector3.yAxis)
+			side = side.Magnitude > 0.1 and side.Unit or Vector3.xAxis
+			local m = Instance.new("Model")
+			m.Name, m.Parent = "Tendril", tf
+			local segs, at = {}, base
+			for i = 1, 8 do
+				local step = (Vector3.yAxis * 0.8 + side * math.sin(i * 1.3 + a) * 0.6).Unit * 1.1 * sc
+				local w = (1.15 - i * 0.08) * sc -- half again as thick as the wisps they were (fz4_roots)
+				local seg = rootPart(Vector3.new(w, w, 1.3 * sc), i % 3 == 0 and ROOT2 or ROOT, m)
+				seg.CFrame = CFrame.lookAt(at + step / 2 + normal * 0.25, at + step + normal * 0.25)
+				segs[i] = seg
+				at += step
+			end
+			local tip = rootPart(Vector3.one * 0.32 * math.max(sc, 0.6), Color3.fromRGB(255, 130, 60), m) -- an ember at the growing tip (Gemini p4l); smaller: 0.5 blew out to a yellow block (ev3)
+			tip.Material = Enum.Material.Neon
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Brightness, l.Shadows = AMBER, 11, 0, false
+			l.Parent = tip
+			table.insert(tendrils, { segs = segs, born = os.clock(), tip = tip, m = m, light = l, hl = rim(m) })
+			if Cine then Cine.mark("rootsTendril") end
+		end
+		for k = 1, 10 do -- a wall in the frame (35 degrees either side of the look, then wider), 1.5 to 15 studs off: close enough to read
+			local a = (math.random() - 0.5) * math.rad(k <= 6 and 70 or 140)
 			local dir = CFrame.Angles(0, a, 0):VectorToWorldSpace(look)
-			local hit = workspace:Raycast(cam.CFrame.Position, dir * 24 + Vector3.new(0, -1.5, 0), rp)
-			if hit and math.abs(hit.Normal.Y) < 0.6 and hit.Distance > 7 then -- not on the wall at your shoulder: it filled the lens (p4n sheet)
-				local side = hit.Normal:Cross(Vector3.yAxis)
-				side = side.Magnitude > 0.1 and side.Unit or Vector3.xAxis
-				local segs, at = {}, hit.Position - Vector3.new(0, 1.2, 0)
-				for i = 1, 8 do
-					local step = (Vector3.yAxis * 0.8 + side * math.sin(i * 1.3 + a) * 0.6).Unit * 1.1
-					local w = 0.72 - i * 0.05
-					local seg = rootPart(Vector3.new(w, w, 1.25), i % 3 == 0 and ROOT2 or ROOT)
-					seg.CFrame = CFrame.lookAt(at + step / 2 + hit.Normal * 0.15, at + step + hit.Normal * 0.15)
-					segs[i] = seg
-					at += step
-				end
-				local tip = rootPart(Vector3.one * 0.38, Color3.fromRGB(255, 150, 80)) -- an ember at the growing tip: the brown roots alone read as faint wisps in the dark (Gemini p4l)
-				tip.Material = Enum.Material.Neon
-				table.insert(tendrils, { segs = segs, born = os.clock(), tip = tip })
-				if Cine then Cine.mark("rootsTendril") end
-				return
+			local hit = workspace:Raycast(cam.CFrame.Position, dir * 15 + Vector3.new(0, -1.5, 0), rp)
+			if hit and math.abs(hit.Normal.Y) < 0.6 and hit.Distance > 1.5 then -- a near wall takes a smaller one: full size at your shoulder filled the lens (p4n sheet)
+				return grow(hit.Position - Vector3.new(0, 1.2 * math.clamp(hit.Distance / 9, 0.3, 1), 0), hit.Normal, a, math.clamp(hit.Distance / 9, 0.3, 1))
 			end
 		end
+		local a = (math.random() - 0.5) * math.rad(50) -- no wall in the frame: one breaks out of the floor ahead instead
+		local dir = CFrame.Angles(0, a, 0):VectorToWorldSpace(look)
+		local fwd = workspace:Raycast(cam.CFrame.Position, dir * 8, rp) -- short of any wall: a point inside the rock grew it unseen
+		local free = fwd and fwd.Distance - 1.5 or 8
+		local down = free > 3 and workspace:Raycast(cam.CFrame.Position + dir * free, Vector3.new(0, -12, 0), rp)
+		if down then grow(down.Position - Vector3.new(0, 0.6, 0), -look, a, 1) end
 	end
 	local function lampFlicker(k) -- the caves' lanterns within 40 studs flicker harder as k (0..1) rises; nil restores them
 		if k == nil then
@@ -132,7 +153,13 @@ function M.start(E)
 		if Cine and not calm then -- the surge: a wall of root spikes rushes at the lens, then the wipe (header)
 			Cine.mark("rootsSurge")
 			local spikes = {}
-			for i = 1, 22 do spikes[i] = rootPart(Vector3.new(1.0, 1.0, 3.6 + (i % 4) * 0.9), i % 2 == 0 and ROOT2 or ROOT) end -- 22 thick spikes (14 thin ones were missed between frames, Gemini p4l)
+			local sm = Instance.new("Model")
+			sm.Name, sm.Parent = "Surge", tf
+			rim(sm, true).FillTransparency = 0.95 -- through the rock: from a wall's face the surge came from behind it unseen (ev1/ev2 sheets); outline only, a filled one read as cardboard (ev3)
+			local guiOn = E.gui.Enabled -- the surge is a cut: the HUD steps away for it and the wipe (Gemini ev3)
+			E.gui.Enabled = false
+			task.delay(1.3, function() if not E.gui.Enabled then E.gui.Enabled = guiOn end end)
+			for i = 1, 22 do spikes[i] = rootPart(Vector3.new(1.0, 1.0, 3.6 + (i % 4) * 0.9), i % 2 == 0 and ROOT2 or ROOT, sm) end -- 22 thick spikes (14 thin ones were missed between frames, Gemini p4l)
 			local t0 = os.clock()
 			E.shake(0.4)
 			sfx("breakRock", 0.6)
@@ -141,14 +168,14 @@ function M.start(E)
 				local cf = workspace.CurrentCamera.CFrame
 				for i, s in spikes do
 					local x, y = ((i - 1) % 7 - 3) * 1.5, ((i - 1) // 7 - 1.2) * 1.3 + math.sin(i * 2.1) * 0.4
-					local z = -18 + 12 * (u ^ 1.6) - (i % 3) * 0.6 -- stops short of the lens: the wipe takes over
+					local z = -10 + 7.5 * (u ^ 1.6) - (i % 3) * 0.6 -- 10 studs in to 2.5 (was 18 to 6: a near wall hid it); stops short of the lens, the wipe takes over
 					s.CFrame = cf * CFrame.new(x * (1 - u * 0.4), y * (1 - u * 0.4), z) * CFrame.Angles(math.sin(i) * 0.3, math.cos(i) * 0.3, 0)
 					s.Transparency = 0
 				end
 				wipe.Visible, wipe.BackgroundTransparency = true, 1 - 0.55 * u -- the dark closes in as they come
 				task.wait()
 			end
-			for _, s in spikes do s:Destroy() end
+			sm:Destroy()
 		end
 		wipe.Visible, wipe.BackgroundTransparency = true, 0
 		task.delay(0.6, function() if Cine then Cine.mark("rootsHome") end end)
@@ -191,7 +218,7 @@ function M.start(E)
 		for i = #tendrils, 1, -1 do -- grow (0.12 s a segment) while it stirs; pull back into the rock after
 			local td = tendrils[i]
 			if creeping then
-				local n = (os.clock() - td.born) / 0.12
+				local n = (os.clock() - td.born) / 0.07
 				local wr = os.clock() * 3 + td.born -- the grown roots writhe a little as they creep
 				for j, s in td.segs do
 					s.Transparency = j <= n and 0 or 1
@@ -200,12 +227,14 @@ function M.start(E)
 				local k = math.clamp(math.floor(n), 1, #td.segs)
 				td.tip.CFrame = td.segs[k].CFrame * CFrame.new(0, 0, -0.65) * CFrame.Angles(wr, wr * 0.7, 0)
 				td.tip.Transparency = n >= 1 and 0.1 + 0.3 * (0.5 + 0.5 * math.sin(wr * 2)) or 1
+				td.light.Brightness = math.min(n / 8, 1) * (1.1 + 0.4 * math.sin(wr * 2)) -- six at 1.6-2.2 washed the whole wall orange (ev3)
 			else
 				td.gone = td.gone or os.clock()
 				local n = #td.segs - (os.clock() - td.gone) / 0.06
 				for j, s in td.segs do s.Transparency = j <= n and 0 or 1 end
-				td.tip.Transparency = 1
-				if n <= 0 then for _, s in td.segs do s:Destroy() end td.tip:Destroy() table.remove(tendrils, i) end
+				td.tip.Transparency, td.light.Brightness = 1, 0
+				td.hl.Enabled = n > 1
+				if n <= 0 then td.m:Destroy() table.remove(tendrils, i) end
 			end
 		end
 		local hud = E.gui:FindFirstChild("CaveHud")

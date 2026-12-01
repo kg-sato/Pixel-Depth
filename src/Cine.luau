@@ -111,6 +111,41 @@ function M.mark(name)
 	if plr then plr:SetAttribute("CineMark", seq .. ":" .. name) plr:SetAttribute("CineMarkAt", workspace:GetServerTimeNow()) end
 end
 
+-- a short dolly onto a town set piece (sell, refine: Gemini read them as specks from the 46-stud town camera). The scripted town
+-- camera keeps running under it (it rebuilds its view every frame); this bends that view toward `at` for `dur` seconds: in over
+-- 0.35 s, out over the last 0.55 s, `dist` studs from the target along the old sight line and `rise` studs higher. Town only.
+function M.push(at, dur, dist, rise)
+	local RS = game:GetService("RunService")
+	local cam = workspace.CurrentCamera
+	if cam.CameraType ~= Enum.CameraType.Scriptable then return end
+	seq += 1
+	local name, t0 = "CinePush" .. seq, os.clock()
+	local hid = {} -- world labels and prompts round the set piece step aside while the lens is on it (Gemini ev4: the REFINERY sign sat on the pour)
+	local chars = {}
+	for _, pl in game:GetService("Players"):GetPlayers() do if pl.Character then chars[pl.Character] = true end end
+	for _, d in workspace:GetDescendants() do
+		if (d:IsA("BillboardGui") or d:IsA("ProximityPrompt")) and d.Enabled and not chars[d:FindFirstAncestorOfClass("Model")] then
+			local a = d:IsA("BillboardGui") and (d.Adornee or d.Parent) or d.Parent
+			local pos = a and (a:IsA("BasePart") and a.Position or a:IsA("Attachment") and a.WorldPosition)
+			if pos and (pos - at).Magnitude < 16 then d.Enabled = false table.insert(hid, d) end
+		end
+	end
+	local function restore() for _, d in hid do if d.Parent then d.Enabled = true end end table.clear(hid) end
+	task.delay(dur + 0.3, function() pcall(function() RS:UnbindFromRenderStep(name) end) restore() end) -- even if the step below errors
+	RS:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 55, function()
+		local t = os.clock() - t0
+		if t >= dur or cam.CameraType ~= Enum.CameraType.Scriptable then
+			RS:UnbindFromRenderStep(name)
+			restore()
+			return
+		end
+		local k = math.min(M.quintOut(t / 0.35), M.smooth((dur - t) / 0.55))
+		local back = cam.CFrame.Position - at
+		if back.Magnitude < dist then return end
+		cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(at + back.Unit * dist + Vector3.new(0, rise, 0), at), k)
+	end)
+end
+
 -- self-check
 assert(M.bezier(0, 0, 1, 1, 0.5) == 0.5 and math.abs(M.backOut(1) - 1) < 1e-6 and M.quintOut(1) == 1, "Cine: curves")
 return M

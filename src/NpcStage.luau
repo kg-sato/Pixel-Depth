@@ -49,7 +49,7 @@ M.CAST = {
 		choices = { { "Are you okay?", "shy", say = { { "shy", "I'm not scary. Promise. I just like warm things." }, { "happy", "You're warm. Thank you." } } }, { "Why hide here?", "worried", say = { { "worried", "The other gloomlings are grumpy. I'm not like them." } } } } },
 	Moss = { title = "MOSS  \u{00B7}  LOST APPRENTICE", color = MOSS, pitch = 1.25, lit = 1.6, lines = { { "surprised", "Oh! A light! I fell down the hole..." }, { "worried", "I'm fine. Mostly. My lamp's out." } },
 		choices = { { "How did you fall?", "worried", say = { { "worried", "I chased a copper glint and the floor just... stopped." }, { "shy", "Don't tell Wick. Okay, tell Wick." } } }, { "Need a hand?", "happy", say = { { "happy", "Climb the rope up and tell Wick I'm here. He'll come!" }, { "excited", "And there's copper down here. Lots!" } } } } },
-	KilnKeeper = { title = "KILN KEEPER  \u{00B7}  POTTER", color = TERRA, pitch = 0.6, lines = { { "proud", "The kiln stays lit. You're safe in my ring." }, { "thinking", "I sell eggs fired in clay. Warm ones." } },
+	KilnKeeper = { title = "KILN KEEPER  \u{00B7}  POTTER", color = TERRA, pitch = 0.6, lit = 1.3, far = 0.85, up = 0.3, aim = 0.64, key = Color3.fromRGB(255, 184, 118), lines = { { "proud", "The kiln stays lit. You're safe in my ring." }, { "thinking", "I sell eggs fired in clay. Warm ones." } },
 		choices = { { "Buy an egg", "happy", act = "clayEgg" }, { "Any advice?", "thinking", say = { { "worried", "Claylings creep when you look away. Stare them down!" }, { "thinking", "Brush the pale slabs gently. Fossils crack." } } }, { "The quick way home?", "proud", say = { { "proud", "The rope on the high ledge. Mind the vents, they throw you to the roof." } } } } },
 	Juniper = { title = "JUNIPER  \u{00B7}  CAMPFIRE COOK", color = BUTTER, pitch = 1.15, lines = { { "happy", "Pull up a log! Marshmallows are almost golden." }, { "thinking", "Tock says the mine hums at night. I say that's his stomach." } },
 		choices = { { "What's cooking?", "excited", say = { { "excited", "Glowcap stew! It tastes like a sunrise." } } }, { "Any news?", "thinking", say = { { "surprised", "The roots stir every hour. Bank your ore before they wake!" } } }, { "Show my quests", "happy", act = "quests" } } },
@@ -263,7 +263,7 @@ function M.start(E)
 		local feet = rootCF.Position - rootCF.UpVector * CR.ROOT_Y * g.s
 		local look = (rootCF.LookVector * Vector3.new(1, 0, 1)).Unit
 		local right = look:Cross(Vector3.yAxis)
-		local aim = feet + Vector3.new(0, h * 0.5, 0) -- the waist-to-chest line: it lands a little under the screen's middle
+		local aim = feet + Vector3.new(0, h * (c.aim or 0.5), 0) -- the waist-to-chest line: it lands a little under the screen's middle (a CAST `aim` raises it over a counter)
 		local face = feet + Vector3.new(0, h * 0.8, 0)
 		local D = math.clamp(h * 1.9, 3.2, 9.5) * (c.far or 1) -- small NPCs (Wick, Smudge) closer (Gemini vn4: dwarfed by the campfire)
 		local skip = { plr.Character, workspace.CurrentCamera, workspace:FindFirstChild("GloomVis"), workspace:FindFirstChild("NpcStageLights") }
@@ -275,7 +275,7 @@ function M.start(E)
 		for _, k in { 1, 0.85, 0.7 } do -- a sphere (0.6) down the sight line: a pot or a post at its edge counts too
 			for _, a in { 0, 14, -14, 26, -26, 38, -38, 52, -52, 66, -66 } do
 				for _, side in { 0.23, -0.23 } do
-					local off = CFrame.Angles(0, math.rad(a), 0):VectorToWorldSpace(look * D * k + right * D * k * side + Vector3.new(0, h * 0.12, 0))
+					local off = CFrame.Angles(0, math.rad(a), 0):VectorToWorldSpace(look * D * k + right * D * k * side + Vector3.new(0, h * (0.12 + (c.up or 0)), 0))
 					local hit = workspace:Spherecast(start, 0.6, off, rp)
 					if not hit then best, clear = start + off, true break end
 					local f = hit.Distance / off.Magnitude
@@ -334,6 +334,7 @@ function M.start(E)
 		-- in front and a cool rim spot from behind and above, so the silhouette separates from the rock; the town keeps a softer pair
 		spot(faceP + keyDir * math.max(h * 1.4, 4) + Vector3.new(0, h * 0.5, 0), faceP, Color3.fromRGB(255, 214, 170), (inCave and 1.6 or 0.7) * lit, math.max(h * 4, 14), 50)
 		spot(faceP - look * math.max(h * 1.2, 3.5) + Vector3.new(0, h * 0.9, 0) + right * 0.8, faceP, Color3.fromRGB(140, 200, 255), inCave and 2.4 or 1.1, math.max(h * 4, 14), 60)
+		if c.key then spot(cf.Position + Vector3.new(0, h * 0.25, 0), faceP, c.key, 1.5 * lit, (cf.Position - faceP).Magnitude + 8, 34) end -- a warm front key from the lens: the Kiln Keeper's face sat dark behind the booth counter (show1130 sheet 5)
 		folder.Parent = workspace
 		st.lights = folder
 		-- hero depth of field (no BlurEffect over the character): the face stays crisp, the town or the cave melts behind it

@@ -40,9 +40,10 @@ function M.start(E)
 	-- fracture lines creep in from the four edges as if the screen's glass cracks (behind the card at 63; HatchSignature's
 	-- edge-crack segments, thinner and with side branches). With reduced motion they are simply there, no creep.
 	local shatter = new("CanvasGroup", layer, { Name = "Shatter", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1, Visible = false, ZIndex = 62 })
-	local segs = {}
+	local segs, tints = {}, {}
 	for i, rot in { 0, 180, 90, 270 } do -- round 2 (Gemini v15_r1 3/10: thin scribbles over an untinted scene): a crimson tint closes in from every edge
 		local tint = new("Frame", shatter, { Name = "Tint" .. i, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(150, 14, 46), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 62 })
+		tints[i] = tint
 		new("UIGradient", tint, { Rotation = rot, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.22, 0.9), NumberSequenceKeypoint.new(0.38, 1), NumberSequenceKeypoint.new(1, 1) }) })
 	end
 	do
@@ -71,7 +72,7 @@ function M.start(E)
 			end
 		end
 	end
-	local crackT0, crackOn = 0, false
+	local crackT0, crackOn, crackBack = 0, false, nil
 	local function placeCracks(u)
 		local vp = layer.AbsoluteSize
 		for _, sg in segs do
@@ -97,19 +98,36 @@ function M.start(E)
 		end
 	end
 	RunService.Heartbeat:Connect(function()
+		if crackBack then -- the cracks draw back from their tips to the edges (the CanvasGroup's GroupTransparency did not hide them: Studio drew it as a plain frame, show1130)
+			local u = 1 - math.clamp((os.clock() - crackBack) / 0.45, 0, 1)
+			placeCracks(u)
+			if u <= 0 then crackBack = nil shatter.Visible = false end
+			return
+		end
 		if not crackOn then return end
 		local u = calm and 1 or math.clamp((os.clock() - crackT0) / 0.65, 0, 1)
 		placeCracks(u)
 		if u >= 1 then crackOn = false end
 	end)
-	local function cracks(on)
+	local crackGen = 0
+	local function cracks(on, fade) -- fade: the death's cracks are a flash under the 3D cut, not a pane over it (show1130: they hid the lunge)
+		crackGen += 1
+		crackBack = nil
 		if on then
 			shatter.Visible, shatter.GroupTransparency = true, 0.05
+			for _, t in tints do t.BackgroundTransparency = fade and 0.45 or 0 end
 			crackT0, crackOn = os.clock(), true
 			placeCracks(calm and 1 or 0)
+			local g = crackGen
+			if fade then task.delay(0.25, function() -- the death: a flash under the 3D cut, gone by the snuffed lantern
+				if g ~= crackGen then return end
+				crackOn, crackBack = false, os.clock()
+				for _, t in tints do tween(t, fade, { BackgroundTransparency = 1 }) end
+			end) end
 		else
 			crackOn = false
 			tween(shatter, 0.35, { GroupTransparency = 1 })
+			for _, t in tints do tween(t, 0.35, { BackgroundTransparency = 1 }) end
 		end
 	end
 	-- one card for all three screens: a dark glass plate with a soft edge, an icon, a title, a big line, a note and a bar
@@ -153,7 +171,7 @@ function M.start(E)
 		token += 1
 		local my = token
 		layer.Visible, card.Visible = true, true
-		cracks(opts.shatter == true)
+		cracks(opts.shatter == true, opts.crackFade)
 		E.vmHook.cardUp = true
 		if opts.hud == false then E.gui.Enabled = false end
 		title.Text, title.TextColor3 = opts.title, opts.titleColor or E.LILAC
@@ -178,7 +196,7 @@ function M.start(E)
 	local function hide(my, after)
 		if my ~= token then return end
 		cracks(false)
-		tween(scale, 0.2, { Scale = 0.85 })
+		tween(scale, 0.2, { Scale = scale.Scale * 0.9 }) -- shrinks as it goes (0.85 grew the death's 0.5 caption)
 		tween(layer, after or 0.5, { BackgroundTransparency = 1 })
 		for _, f in edges do tween(f, after or 0.5, { BackgroundTransparency = 1 }) end
 		task.delay(0.2, function() if my == token then card.Visible = false end end)
@@ -223,9 +241,16 @@ function M.start(E)
 			q.Parent = set
 			return q
 		end
-		local body = part(Vector3.new(2.6, 3.4, 0.8), Color3.fromRGB(10, 6, 16))
-		local eyeL = part(Vector3.new(0.4, 0.22, 0.1), Color3.fromRGB(255, 80, 170), Enum.Material.Neon)
-		local eyeR = part(Vector3.new(0.4, 0.22, 0.1), Color3.fromRGB(255, 80, 170), Enum.Material.Neon)
+		local body = part(Vector3.new(3.8, 4.8, 1), Color3.fromRGB(10, 6, 16)) -- bigger, with a crimson rim: at 2.6 x 3.4 the lunge read as a speck (Gemini ev2 4/10)
+		local rimH = Instance.new("Highlight")
+		rimH.FillTransparency, rimH.OutlineColor, rimH.OutlineTransparency, rimH.DepthMode, rimH.Parent = 1, Color3.fromRGB(255, 70, 130), 0, Enum.HighlightDepthMode.AlwaysOnTop, body
+		local limbs = {} -- horns and reaching claws: a plain slab read as a door, not a creature (Gemini ev4)
+		for _, d in { { -1.3, 2.9, 0.6, 1.6, 0.55 }, { 1.3, 2.9, 0.6, 1.6, -0.55 }, { -2.5, 0.4, 0.7, 2.6, 1.0 }, { 2.5, 0.4, 0.7, 2.6, -1.0 }, { -2.9, -1.0, 0.45, 1.5, 1.6 }, { 2.9, -1.0, 0.45, 1.5, -1.6 } } do
+			local q = part(Vector3.new(d[3], d[4], 0.6), Color3.fromRGB(10, 6, 16))
+			table.insert(limbs, { q, CFrame.new(d[1], d[2], 0) * CFrame.Angles(0, 0, d[5]) })
+		end
+		local eyeL = part(Vector3.new(0.7, 0.36, 0.1), Color3.fromRGB(255, 80, 170), Enum.Material.Neon)
+		local eyeR = part(Vector3.new(0.7, 0.36, 0.1), Color3.fromRGB(255, 80, 170), Enum.Material.Neon)
 		local sootP = {}
 		for i = 1, 18 do sootP[i] = part(Vector3.one * (0.12 + (i % 4) * 0.06), Color3.fromRGB(14, 10, 20), nil, 1) end
 		local caves = workspace:FindFirstChild("Caves")
@@ -249,10 +274,11 @@ function M.start(E)
 				local d = u < 0.25 and (12 + 2 * math.sin(u / 0.25 * math.pi)) or (12 - 10.6 * ((u - 0.25) / 0.75) ^ 2.2) -- rears back, then the lunge
 				local at = start * CFrame.new(0, -0.2, -d)
 				body.CFrame = at * CFrame.Angles(0, 0, math.sin(t * 30) * 0.08)
-				eyeL.CFrame, eyeR.CFrame = at * CFrame.new(-0.55, 0.9, -0.45), at * CFrame.new(0.55, 0.9, -0.45)
+				for _, l in limbs do l[1].CFrame = body.CFrame * l[2] * CFrame.Angles(0, 0, math.sin(t * 24 + l[2].X) * 0.25) end -- the claws flex as it comes
+				eyeL.CFrame, eyeR.CFrame = at * CFrame.new(-0.8, 1.3, -0.55), at * CFrame.new(0.8, 1.3, -0.55)
 				cam.CFrame = start * Cine.shake(t, 0.6 * u, 17)
 			elseif b == 2 then
-				if body.Parent then body:Destroy() eyeL:Destroy() eyeR:Destroy() end
+				if body.Parent then body:Destroy() eyeL:Destroy() eyeR:Destroy() for _, l in limbs do l[1]:Destroy() end end
 				local u = math.max(0, t - 0.5) / 0.5 -- the first 0.1 s is held still: the hitstop
 				for i, s in sootP do
 					local a = i * 2.39
@@ -266,10 +292,10 @@ function M.start(E)
 				local eye = h.Position + Vector3.new(0, 1.5, 0)
 				local flat = (eye - fireP) * Vector3.new(1, 0, 1)
 				if flat.Magnitude < 0.1 then flat = Vector3.new(0, 0, 6) end
-				local view = fireP + flat.Unit * 6 + Vector3.new(0, 3.2, 0)
+				local view = fireP + flat.Unit * 9 + Vector3.new(0, 4.2, 0) -- the camp round the fire, not the flame alone (Gemini ev2: an unreadable close-up)
 				local pos = Cine.bezier(eye, eye + Vector3.new(0, 3, 0), view + Vector3.new(0, 2.5, 0), view, u)
 				cam.CFrame = CFrame.lookAt(pos, fireP + Vector3.new(0, 1, 0))
-				cam.FieldOfView = fov0 - 15 * math.sin(math.min(1, (t - 1.0) / 1.2) * math.pi)
+				cam.FieldOfView = fov0 - 8 * math.sin(math.min(1, (t - 1.0) / 1.2) * math.pi)
 				for _, s in sootP do s.Transparency = math.min(1, s.Transparency + 0.05) end
 				if not emb and t > 1.3 then emb = true if E.burst then pcall(E.burst, fireP + Vector3.new(0, 1, 0), Vector3.yAxis, Color3.fromRGB(255, 170, 84), 30) end end
 			end
@@ -290,9 +316,17 @@ function M.start(E)
 		deathCut()
 		E.sfx("land", 0.6)
 		local my = show({ shatter = true, title = why == "fell" and "LOST TO THE GLOOM" or "THE LAKE TOOK YOU", big = lost > 0 and ("-" .. E.commas(lost) .. " ORE") or "NOTHING LOST",
-			note = "Waking by the campfire...", secs = 2.2, dark = 0, edges = 0, y = 0.84, scale = 0.62 }) -- a caption under the 3D sequence, not a card over it
+			note = "Waking by the campfire...", secs = 2.2, dark = 1, edges = 0.6, y = 0.9, scale = 0.5, crackFade = 0.45 }) -- dark 1: the layer's own fill (0 made it opaque and blacked out the 3D beats, show1130) -- a caption under the 3D sequence, not a card over it
 		E.gui.Enabled = false -- at once (was 0.4 s: the HUD sat on the start of the 3D cut, anim doctor hudleak); the card is on the top layer
-		task.delay(0.35, function()
+		card.Visible = false -- the lunge and the snuffed lantern own the screen; the caption comes with the wake at camp (show1130: the card covered the beats)
+		task.delay(0.4, function() if my == token then for _, f in edges do tween(f, 0.5, { BackgroundTransparency = 1 }) end end end)
+		task.delay(1.35, function()
+			if my ~= token then return end
+			local k = workspace.CurrentCamera.ViewportSize.Y < 520 and 0.95 or 0.5 -- a phone keeps its near-full-size card (show)
+			card.Visible, scale.Scale = true, k * 0.8
+			tween(scale, 0.25, { Scale = k }, Enum.EasingStyle.Back)
+		end)
+		task.delay(1.4, function()
 			E.sfx("error", 0.7)
 			if lost > 0 then -- the lost ore counts down to nothing
 				local t0 = os.clock()

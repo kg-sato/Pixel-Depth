@@ -151,9 +151,12 @@ local function passAny(root, PUSH)
 	for _, p in root:GetDescendants() do
 		if ((p:IsA("Part") and p.Shape == Enum.PartType.Block) or p:IsA("WedgePart")) and p.Transparency < 0.95 and not p:FindFirstChildOfClass("SpecialMesh") then
 			for _, f in anyFaces(p) do
-				local key = string.format("%d,%d,%d|%d", math.floor(f.n.X * 500 + 0.5), math.floor(f.n.Y * 500 + 0.5), math.floor(f.n.Z * 500 + 0.5), math.floor(f.n:Dot(f.c) / EPS + 0.5))
-				buckets[key] = buckets[key] or {}
-				table.insert(buckets[key], f)
+				-- the same rounding as a string key, as one exact integer (no string.format per face, ~140k at startup)
+				-- shortcut: exact while a plane lies within 20,000 studs of the origin (the worlds sit inside 4,000)
+				local key = ((math.floor(f.n.X * 500 + 0.5) + 500) * 1001 + math.floor(f.n.Y * 500 + 0.5) + 500) * 1001 * 2e6 + (math.floor(f.n.Z * 500 + 0.5) + 500) * 2e6 + math.floor(f.n:Dot(f.c) / EPS + 0.5) + 1e6
+				local l = buckets[key]
+				if not l then l = {} buckets[key] = l end
+				table.insert(l, f)
 			end
 		end
 	end
@@ -166,7 +169,8 @@ local function passAny(root, PUSH)
 			for _, f in list do
 				f.P = {}
 				f.lo, f.hi = math.huge, -math.huge
-				for i, q in f.pts do f.P[i] = Vector2.new(q:Dot(u), q:Dot(v)) f.lo, f.hi = math.min(f.lo, f.P[i].X), math.max(f.hi, f.P[i].X) end
+				f.vlo, f.vhi = math.huge, -math.huge
+				for i, q in f.pts do f.P[i] = Vector2.new(q:Dot(u), q:Dot(v)) f.lo, f.hi = math.min(f.lo, f.P[i].X), math.max(f.hi, f.P[i].X) f.vlo, f.vhi = math.min(f.vlo, f.P[i].Y), math.max(f.vhi, f.P[i].Y) end
 			end
 			table.sort(list, function(x, y) return x.lo < y.lo end)
 			for i = 1, #list do
@@ -174,7 +178,10 @@ local function passAny(root, PUSH)
 				for j = i + 1, #list do
 					local g = list[j]
 					if g.lo >= f.hi - EPS then break end
-					if f.p ~= g.p and (f.p.Color ~= g.p.Color or f.p.Material ~= g.p.Material or not FLAT2[f.p.Material]) and sep2(f.P, g.P) > EPS then
+					-- the second axis first (cheap): an overlap along any axis is at least the SAT overlap, so a pair it rejects sep2 rejects too;
+					-- it spares the property reads and the SAT for most pairs (0.46 of the caves' 0.66 s clean pass, 2026-11-30)
+					if f.p ~= g.p and math.min(f.vhi, g.vhi) - math.max(f.vlo, g.vlo) > EPS
+						and (f.p.Color ~= g.p.Color or f.p.Material ~= g.p.Material or not FLAT2[f.p.Material]) and sep2(f.P, g.P) > EPS then
 						local m = f.vol <= g.vol and f or g
 						local fv, gv = isVoxel(f.p), isVoxel(g.p)
 						local shrink = false -- two voxel blocks at a turn: left alone (the axis pass shrinks covered ones)

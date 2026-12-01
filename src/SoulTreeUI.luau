@@ -343,10 +343,82 @@ function M.start(E)
 				new("UICorner", comet, { CornerRadius = UDim.new(0.5, 0) })
 				new("UIStroke", comet, { Color = fig.look.tint, Thickness = 3, Transparency = 0.2 })
 				E.tween(comet, 0.5, { Position = UDim2.fromScale(to[1], to[2]) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+				for k = 1, 6 do -- a tail of fading copies behind the comet: one dot alone read as nothing moving (Gemini 4/10)
+					task.delay(k * 0.035, function()
+						local d = new("Frame", sky, { Size = UDim2.fromScale(0.03 - k * 0.003, 0.03 - k * 0.003), SizeConstraint = Enum.SizeConstraint.RelativeYY, Position = UDim2.fromScale(CORE[1], CORE[2]), AnchorPoint = MID, BackgroundColor3 = fig.look.tint, BackgroundTransparency = 0.15 + k * 0.1, BorderSizePixel = 0, ZIndex = 11 })
+						new("UICorner", d, { CornerRadius = UDim.new(0.5, 0) })
+						E.tween(d, 0.5, { Position = UDim2.fromScale(to[1], to[2]) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+						task.delay(0.55, function() d:Destroy() end)
+					end)
+				end
 				task.delay(0.5, function() -- (p4w sheet: at 0.4 s and 0.55 s rings the whole beat passed between two frames)
 					comet:Destroy()
 					if okC and Cine then Cine.mark("soulRipple") end
-					for k = 1, 2 do
+					local flare = new("Frame", sky, { Size = UDim2.fromScale(0.04, 0.04), SizeConstraint = Enum.SizeConstraint.RelativeYY, Position = UDim2.fromScale(to[1], to[2]), AnchorPoint = MID, BackgroundColor3 = WHITE, BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 13 })
+					new("UICorner", flare, { CornerRadius = UDim.new(0.5, 0) }) -- the star ignites: a white-hot flash
+					E.tween(flare, 0.35, { Size = UDim2.fromScale(0.26, 0.26), BackgroundTransparency = 1 }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+					task.delay(0.4, function() flare:Destroy() end)
+					for k = 1, 8 do -- eight rays shoot out of the star
+						local hub = new("Frame", sky, { Size = UDim2.fromScale(0.44, 0.44), SizeConstraint = Enum.SizeConstraint.RelativeYY, Position = UDim2.fromScale(to[1], to[2]), AnchorPoint = MID, Rotation = k * 45, BackgroundTransparency = 1, ZIndex = 12 }) -- turns round the star (a frame turns round its own middle)
+						local ray = new("Frame", hub, { Size = UDim2.fromScale(0.025, 0.05), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = k % 2 == 0 and WHITE or fig.look.tint, BorderSizePixel = 0, ZIndex = 12 })
+						E.tween(ray, 0.4, { Size = UDim2.fromScale(0.012, k % 2 == 0 and 0.5 or 0.32), BackgroundTransparency = 1 }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+						task.delay(0.45, function() hub:Destroy() end)
+					end
+					local sgui = win:FindFirstAncestorWhichIsA("SurfaceGui") -- in the world too: a gold-tinted ring bursts out round the panel (the panel sits 0.7 studs from the eye, so a burst inside it read as nothing: Gemini 4/10)
+					local host = sgui and sgui.Adornee
+					if host and host:IsA("BasePart") then
+						local cam = workspace.CurrentCamera
+						local eye = cam.CFrame.Position
+						local cv = sgui.AbsoluteSize -- the new star's spot on the panel's canvas, as a world point on the panel's front face (Gemini ev2: the ring round the panel's middle read as apart from the star)
+						local sp = sky.AbsolutePosition + sky.AbsoluteSize * Vector2.new(to[1], to[2])
+						local star = cv.X > 0 and host.CFrame * Vector3.new((0.5 - sp.X / cv.X) * host.Size.X, (0.5 - sp.Y / cv.Y) * host.Size.Y, -host.Size.Z / 2) or host.Position
+						local dir = (star - eye).Unit
+						local k = 7 / math.max((host.Position - eye).Magnitude, 0.1)
+						local center = eye + dir * 7
+						local right = dir:Cross(Vector3.yAxis).Unit
+						local up = right:Cross(dir)
+						local R0 = math.max(host.Size.X, host.Size.Y) * k * 0.5
+						local f = Instance.new("Folder")
+						f.Name, f.Parent = "SoulBurst", workspace:FindFirstChild("ClientFX") or workspace
+						local links = {}
+						for i = 1, 28 do
+							local q = Instance.new("Part")
+							q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow, q.Material = true, false, false, false, false, Enum.Material.Neon
+							q.Color, q.Parent = i % 2 == 0 and WHITE or fig.look.tint, f
+							links[i] = q
+						end
+						local fl = Instance.new("PointLight")
+						fl.Color, fl.Range, fl.Brightness, fl.Shadows, fl.Parent = fig.look.tint, 16, 0, false, links[1]
+						local t0 = os.clock()
+						task.spawn(function()
+							while os.clock() - t0 < 0.6 do
+								local u = (os.clock() - t0) / 0.6
+								local r = R0 * (0.15 + 1.45 * (1 - (1 - u) ^ 3)) -- out of the star, past the panel's edges
+								for i, q in links do
+									local a0 = i / #links * math.pi * 2 + u * 0.5
+									local pa = center + (right * math.cos(a0) + up * math.sin(a0)) * r
+									local pb = center + (right * math.cos(a0 + 0.2) + up * math.sin(a0 + 0.2)) * r
+									q.Size = Vector3.new(0.09 * (1 - u * 0.6), 0.09 * (1 - u * 0.6), (pb - pa).Magnitude)
+									q.CFrame = CFrame.lookAt((pa + pb) / 2, pb)
+									q.Transparency = 0.05 + 0.95 * u ^ 1.5
+								end
+								fl.Brightness = 3 * (1 - u)
+								task.wait()
+							end
+							f:Destroy()
+						end)
+					end
+					for k = 1, 12 do -- star dust drifts off the new star and fades over a second: the beat no longer stops dead at 0.4 s (Gemini ev4)
+						local a = k * 2.39
+						local dust = new("Frame", sky, { Size = UDim2.fromScale(0.008 + (k % 3) * 0.004, 0.008 + (k % 3) * 0.004), SizeConstraint = Enum.SizeConstraint.RelativeYY, Position = UDim2.fromScale(to[1], to[2]), AnchorPoint = MID, BackgroundColor3 = k % 2 == 0 and WHITE or fig.look.tint, BorderSizePixel = 0, ZIndex = 12 })
+						new("UICorner", dust, { CornerRadius = UDim.new(0.5, 0) })
+						E.tween(dust, 1.1 + (k % 4) * 0.15, { Position = UDim2.fromScale(to[1] + math.cos(a) * (0.08 + (k % 3) * 0.03), to[2] + math.sin(a) * (0.12 + (k % 3) * 0.04)), BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+						task.delay(1.8, function() dust:Destroy() end)
+					end
+					local ws = win:FindFirstChildOfClass("UIScale") or new("UIScale", win, { Name = "SoulPunch", Scale = 1 }) -- the whole panel takes the hit once
+					ws.Scale = 1.025
+					E.tween(ws, 0.35, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+					for k = 1, 3 do
 						task.delay((k - 1) * 0.12, function()
 							local ring = new("Frame", sky, { Size = UDim2.fromScale(0.05, 0.05), SizeConstraint = Enum.SizeConstraint.RelativeYY, Position = UDim2.fromScale(to[1], to[2]), AnchorPoint = MID, BackgroundTransparency = 1, ZIndex = 11 })
 							new("UICorner", ring, { CornerRadius = UDim.new(0.5, 0) })
@@ -356,7 +428,7 @@ function M.start(E)
 							task.delay(0.85, function() ring:Destroy() end)
 						end)
 					end
-					sky.BackgroundColor3 = SKY0:Lerp(fig.look.tint, 0.35)
+					sky.BackgroundColor3 = SKY0:Lerp(fig.look.tint, 0.5)
 					E.tween(sky, 0.9, { BackgroundColor3 = SKY0 }) -- always back to the built colour: two quick buys drifted it (code review)
 				end)
 			end)

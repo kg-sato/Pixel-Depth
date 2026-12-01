@@ -126,6 +126,36 @@ function M.start(E)
 		key.WorldPosition = fig + front * 1.1 + Vector3.new(0, 1.1, 0) -- high, so it rakes the figure and not the cream cap (0.7 blew the cap to white: Gemini p6)
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Parent = Color3.fromRGB(255, 214, 140), 6, 0, key
+		-- the figure owns the frame (Gemini 4/10: a dark block jammed in its case): framed to ~45% of the height from its real size,
+		-- a cool rim spot from behind and above splits it from the case, a soft gold halo plate sits behind it
+		local R = math.clamp(m:GetExtentsSize().Y, 0.8, 3)
+		local D = math.clamp(R * 3.2, 1.9, 4.5)
+		local rimA = Instance.new("Attachment")
+		local rim = Instance.new("SpotLight")
+		rim.Color, rim.Range, rim.Angle, rim.Brightness, rim.Face, rim.Shadows = Color3.fromRGB(120, 175, 255), 8, 75, 0, Enum.NormalId.Front, false
+		rim.Parent = rimA
+		local halo = Instance.new("Part")
+		halo.Name, halo.Shape, halo.Material, halo.Anchored, halo.CanCollide, halo.CanQuery, halo.CanTouch, halo.CastShadow = "TrophyHalo", Enum.PartType.Cylinder, Enum.Material.Neon, true, false, false, false, false
+		halo.Color, halo.Transparency, halo.Size = Color3.fromRGB(255, 190, 96), 1, Vector3.new(0.05, R * 1.9, R * 1.9)
+		halo.CFrame = CFrame.lookAt(fig - front * 0.75 + Vector3.new(0, 0.1, 0), fig - front * 2) * CFrame.Angles(0, math.pi / 2, 0)
+		halo.Parent = workspace:FindFirstChild("ClientFX") or workspace -- not the figure's model (its spin would carry it round) nor the case folder (a refill clears it mid-cut)
+		rimA.Parent = halo
+		local ring = {} -- a thin gold ring round the soft disc: the disc alone read as a flat decal (Gemini ev2)
+		for i = 1, 18 do
+			local a0, a1 = i / 18 * math.pi * 2, (i + 0.85) / 18 * math.pi * 2
+			local hc = halo.CFrame * CFrame.Angles(0, -math.pi / 2, 0) -- the disc's plane: its look axis faces the case front
+			local pa, pb = hc * Vector3.new(math.cos(a0) * R * 0.98, math.sin(a0) * R * 0.98, 0), hc * Vector3.new(math.cos(a1) * R * 0.98, math.sin(a1) * R * 0.98, 0)
+			local q = Instance.new("Part")
+			q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow, q.Material, q.Color = true, false, false, false, false, Enum.Material.Neon, Color3.fromRGB(255, 214, 130)
+			q.Size, q.CFrame, q.Transparency, q.Parent = Vector3.new(0.05, 0.05, (pb - pa).Magnitude), CFrame.lookAt((pa + pb) / 2, pb), 1, halo
+			ring[i] = q
+		end
+		rimA.WorldCFrame = CFrame.lookAt(fig - front * 1.6 + Vector3.new(0, R * 0.9 + 0.6, 0), fig)
+		local dimmed = {} -- the neighbouring cases' neon gems blew a white block into the frame's corner (ev1 sheet): veiled for the cut
+		local houseM = g:FindFirstAncestorOfClass("Model")
+		for _, d in houseM and houseM:GetDescendants() or {} do
+			if d:IsA("BasePart") and d.Material == Enum.Material.Neon and not d:IsDescendantOf(m) and (d.Position - fig).Magnitude < 9 then dimmed[d] = d.LocalTransparencyModifier d.LocalTransparencyModifier = 0.9 end
+		end
 		local focus = Cine.focus(function() return m.PrimaryPart and m.PrimaryPart.Position or fig end, { far = 0.4 })
 		local guiOn = E.gui.Enabled
 		E.gui.Enabled = false
@@ -134,8 +164,8 @@ function M.start(E)
 			local t = os.clock() - t0
 			local b = (t < 1.0 and 1) or (t < 2.2 and 2) or 3
 			if b ~= beat then beat = b Cine.mark(({ "trophyFly", "trophyGlow", "trophyBack" })[b]) if b == 2 then boost[m] = "face" end end
-			local near = fig + CFrame.Angles(0, -0.3, 0):VectorToWorldSpace(front) * 3 + Vector3.new(0, 0.5, 0)
-			local close = fig + CFrame.Angles(0, 0.12, 0):VectorToWorldSpace(front) * 1.9 + Vector3.new(0, 0.25, 0) -- close and turning: wider, the next case's neon gem blew out the corner
+			local near = fig + CFrame.Angles(0, -0.12, 0):VectorToWorldSpace(front) * D * 1.3 + Vector3.new(0, 0.2, 0) -- nearer the front: at -0.3 the lens grazed the case's left pillar (Gemini ev2)
+			local close = fig + CFrame.Angles(0, 0.18, 0):VectorToWorldSpace(front) * D + Vector3.new(0, 0.1, 0) -- close and turning: wider, the next case's neon gem blew out the corner
 			if b == 1 then
 				local u = Cine.inOut(t / 1.0)
 				local pos = Cine.bezier(start.Position, start.Position + Vector3.new(0, 4, 0), near + front * 3 + Vector3.new(0, 3, 0), near, u)
@@ -143,20 +173,28 @@ function M.start(E)
 				cam.FieldOfView = fov0 + (38 - fov0) * u -- tight: at 50 the next case's neon gem blew out the frame's corner (p4q sheet)
 			elseif b == 2 then
 				local u = Cine.smooth((t - 1.0) / 1.2)
-				local dir = CFrame.Angles(0, -0.3 + 0.42 * u, 0):VectorToWorldSpace(front)
-				cam.CFrame = CFrame.lookAt(fig + dir * (3 + (1.9 - 3) * u) + Vector3.new(0, 0.5 - 0.25 * u, 0), fig + Vector3.new(0, 0.18, 0)) -- a little above its middle: the crystal spikes touched the top edge (Gemini p6)
+				local dir = CFrame.Angles(0, -0.12 + 0.3 * u, 0):VectorToWorldSpace(front)
+				cam.CFrame = CFrame.lookAt(fig + dir * D * (1.3 - 0.3 * u) + Vector3.new(0, 0.2 - 0.1 * u, 0), fig + Vector3.new(0, 0.18, 0)) -- level with the figure: higher, the case's lintel and shelf cut the halo (Gemini ev4) -- a little above its middle: the crystal spikes touched the top edge (Gemini p6)
 				cam.FieldOfView = 38
-				light.Brightness = 1.0 * math.sin(u * math.pi) + 0.35 -- 3 burned the case's top to white (Gemini p4m)
+				light.Brightness = 1.5 * math.sin(u * math.pi) + 0.5 -- 3 burned the case's top to white (Gemini p4m); 1.35 left the basalt figure a dark block (ev1)
+				rim.Brightness = 2.6 * math.sin(math.min(u * 1.6, 1) * math.pi / 2) + 0.4
+				halo.Transparency = 0.93 - 0.12 * math.sin(u * math.pi)
+				for _, q in ring do q.Transparency = 0.6 - 0.5 * math.sin(u * math.pi) end
 			else
 				local u = Cine.smooth((t - 2.2) / 0.6)
 				cam.CFrame = CFrame.lookAt(close, fig + Vector3.new(0, 0.18, 0)):Lerp(start, u)
 				cam.FieldOfView = 38 + (fov0 - 38) * u
 				light.Brightness = 0.5 * (1 - u)
+				rim.Brightness, halo.Transparency = 3 * (1 - u), 0.93 + 0.07 * u
+				for _, q in ring do q.Transparency = 0.6 + 0.4 * u end
 			end
 			if t >= 2.8 then
 				RunService:UnbindFromRenderStep("TrophyCut")
 				focus.stop()
 				key:Destroy()
+				rimA:Destroy()
+				halo:Destroy()
+				for d, v in dimmed do if d.Parent then d.LocalTransparencyModifier = v end end
 				boost[m] = nil
 				cam.FieldOfView = fov0
 				E.gui.Enabled = guiOn

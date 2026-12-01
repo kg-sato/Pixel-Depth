@@ -27,16 +27,17 @@ pcall(function() RS:UnbindFromRenderStep("Boss3Cam") end)
 RS:BindToRenderStep("Boss3Cam", Enum.RenderPriority.Camera.Value+40, function() local h=game.Players.LocalPlayer.Character.Head
 cam.CameraType=Enum.CameraType.Scriptable cam.CFrame=CFrame.lookAt(h.Position+Vector3.new(0,3,0)-(b.Position-h.Position)*Vector3.new(1,0,1).Unit*6, b.Position+Vector3.new(0,1,0)) end)
 _G.B3LOG = {{}}
+local function clear(a, q) local rp=RaycastParams.new() rp.FilterDescendantsInstances={{game.Players.LocalPlayer.Character}} return (q-a).Magnitude < 0.1 or workspace:Raycast(a, (q-a) + (q-a).Unit*2, rp) == nil end -- no dodge through a wall (show1130: a step left the player behind the shell)
 local function jumpAt(t) task.delay(math.max(0, t - workspace:GetServerTimeNow() - 0.35), function() local h=game.Players.LocalPlayer.Character.Humanoid h:ChangeState(Enum.HumanoidStateType.Jumping) end) end
 game.ReplicatedStorage.Remotes.Fx.OnClientEvent:Connect(function(kind, a, b2, c)
   if string.sub(kind, 1, 4) == "boss" then table.insert(_G.B3LOG, kind .. ((kind == "bossKnot" or kind == "bossPhase") and (":" .. tostring(a)) or "")) end
   if kind == "bossSlam" then jumpAt(a) end
   if kind == "bossTide" then local hrp=game.Players.LocalPlayer.Character.HumanoidRootPart local r=((hrp.Position-b.Position)*Vector3.new(1,0,1)).Magnitude jumpAt(a + r / b2) end
-  if kind == "bossSweep" then task.delay(0.4, function() local hrp=game.Players.LocalPlayer.Character.HumanoidRootPart hrp.CFrame = hrp.CFrame + Vector3.new(-b2.Z, 0, b2.X) * 7 end) end
+  if kind == "bossSweep" then task.delay(0.4, function() local hrp=game.Players.LocalPlayer.Character.HumanoidRootPart local side=Vector3.new(-b2.Z, 0, b2.X) * 7 if not clear(hrp.Position, hrp.Position+side) then side=-side end hrp.CFrame = hrp.CFrame + side end) end
   if kind == "bossCore" then task.delay(0.5, function() _G.B3FLARE = true end) end
   if kind == "bossMagma" then task.delay(0.35, function() local hrp=game.Players.LocalPlayer.Character.HumanoidRootPart local p0=hrp.Position -- step out of every shadow ring (show1129: four magma hits lost the fight)
     for r=5,11,3 do for k=0,11 do local q=p0+Vector3.new(math.cos(k*math.pi/6)*r,0,math.sin(k*math.pi/6)*r) local ok=true
-      for _,pt in b2 do if ((q-pt)*Vector3.new(1,0,1)).Magnitude<4.6 then ok=false end end
+      for _,pt in b2 do if ((q-pt)*Vector3.new(1,0,1)).Magnitude<4.6 then ok=false end end if ok and not clear(p0,q) then ok=false end
       if ok then hrp.CFrame=hrp.CFrame+(q-p0) return end end end end) end
 end)
 return 1''', "Client")
