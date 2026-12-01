@@ -7,7 +7,7 @@ S1 = lambda code: (N.lua(code, "Server").splitlines() or ["?"])[-1]
 C1 = lambda code: (N.lua(code, "Client").splitlines() or ["?"])[-1]
 N.play(True); time.sleep(6)
 N.key("Q"); time.sleep(30)
-pick = S1("""local deps=workspace.Caves.Deposits:GetChildren() local best local hp=game.Players:GetPlayers()[1].Character.HumanoidRootPart.Position
+pick = S1("""local deps=workspace.Caves.Deposits:GetChildren() local best local hp=game.Players:GetPlayers()[1].Character.HumanoidRootPart.Position _G.deepCampCF=game.Players:GetPlayers()[1].Character.HumanoidRootPart.CFrame
 table.sort(deps,function(a,b) return (a:GetPivot().Position-hp).Magnitude<(b:GetPivot().Position-hp).Magnitude end)
 local function ok(a) return a:GetAttribute('OreName')~='Root Knot' and a:GetAttribute('OreName')~='Kiln Vent' and a.PrimaryPart and a.PrimaryPart.Transparency<1 end
 local near for _,a in deps do if (a:GetPivot().Position-hp).Magnitude<450 and ok(a) then near=a break end end -- layer-2 deposits lie far from Camp 1: bring one beside the nearest deposit (its Layer attribute is what counts)
@@ -30,5 +30,7 @@ task.wait(#seq*0.2) local ans={} for i,c in seq do ans[i]= c==1 and 2 or 1 end R
 t=os.clock() while not p:GetAttribute('DeepStreak') and os.clock()-t<5 do task.wait(0.05) end
 return 'deep streak: '..tostring(p:GetAttribute('DeepStreak'))..' | seq '..#seq"""))
 time.sleep(1)
+# back into the Camp 1 ring with ore in the bag: the camp banks it, and banking ends the streak
+print(S1("local p=game.Players:GetPlayers()[1] local before=tostring(p:GetAttribute('DeepStreak')) p.Character.HumanoidRootPart.CFrame=_G.deepCampCF task.wait(2.5) return 'in the camp ring (it banks the bag): streak '..before..' -> '..tostring(p:GetAttribute('DeepStreak'))"))
 print("client errors:", C1("local t={} for _,m in game:GetService('LogService'):GetLogHistory() do if m.messageType==Enum.MessageType.MessageError and not string.find(m.message,'Requester') and not string.find(m.message,'not authorized') then t[#t+1]=string.sub(m.message,1,140) end end return #t..' '..table.concat(t,' | ')"))
 N.play(False)
