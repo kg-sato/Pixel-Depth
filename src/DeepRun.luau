@@ -30,6 +30,9 @@ function M.start(E)
 		last = m
 	end
 	plr:GetAttributeChangedSignal("DeepStreak"):Connect(show)
+	plr:GetAttributeChangedSignal("DeepRisk"):Connect(function() -- the server sets it on a x1.25+ run once the bag is 80% full: the haul is at stake
+		if plr:GetAttribute("DeepRisk") then E.toast("BAG NEARLY FULL: BANK AT CAMP TO KEEP THE DEEP RUN", Color3.fromRGB(255, 170, 90), false) end
+	end)
 	show()
 end
 

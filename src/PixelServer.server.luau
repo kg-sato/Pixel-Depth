@@ -798,7 +798,7 @@ end)
 
 local function loseShare(s, frac) -- a gloomling catch or passing out in the lake: lose a share of the unbanked ore, per kind too
 	s.deepRun = 0 -- the deep-run streak ends with any loss (C.DEEP_RUN)
-	if s.player then s.player:SetAttribute("DeepStreak", nil) end
+	if s.player then s.player:SetAttribute("DeepStreak", nil) s.player:SetAttribute("DeepRisk", nil) end
 	local lost = math.floor(s.bag * frac)
 	if lost <= 0 then return 0 end
 	s.bagV -= math.floor(s.bagV * lost / s.bag)
@@ -832,6 +832,7 @@ local function sell(s)
 	s.bagOres = {}
 	s.deepRun = 0 -- banking ends the deep-run streak (C.DEEP_RUN)
 	s.player:SetAttribute("DeepStreak", nil)
+	s.player:SetAttribute("DeepRisk", nil)
 	-- playtest 2 (the user, 2026-11-09): banking keeps the ore for forging and for selling at Bolt; coins come from selling
 	-- (SellPick below). The old block mines (C.CAVES_ON false) still pay on banking.
 	local paid = C.CAVES_ON and 0 or s.bagV
@@ -1801,6 +1802,7 @@ local function finishMinigame(s)
 	if job.ninth and s.deposits % 9 == 0 then count *= 2 end
 	s.bag += count
 	s.bagV += count * v
+	if (s.deepRun or 0) > 0 then s.player:SetAttribute("DeepRisk", (C.deepRunMult(s.deepRun) >= 1.25 and s.bag >= cap(s) * 0.8) or nil) end -- a rich deep run with a nearly full bag: Shared.DeepRun warns once
 	local key = L .. "." .. idx
 	s.bagOres[key] = (s.bagOres[key] or 0) + count
 	if idx == 3 and not s.codex.ore[key] then -- the first ever find of a layer's rarest ore: the escalation reveal (Shared.OreReveal), once

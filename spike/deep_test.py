@@ -29,10 +29,10 @@ local t=os.clock() while not seq and os.clock()-t<4 do task.wait(0.05) end
 if not seq then return 'no rush started' end
 task.wait(#seq*0.2) local ans={} for i,c in seq do ans[i]= c==1 and 2 or 1 end R.Extract:FireServer('rush',ans)
 t=os.clock() while not p:GetAttribute('DeepStreak') and os.clock()-t<5 do task.wait(0.05) end
-return 'deep streak: '..tostring(p:GetAttribute('DeepStreak'))..' | seq '..#seq"""))
+task.wait(0.3) return 'deep streak: '..tostring(p:GetAttribute('DeepStreak'))..' | seq '..#seq..' | full-bag warning '..tostring(p:GetAttribute('DeepRisk'))"""))
 time.sleep(1)
 # caught by the Gloom out in the caves (Studio hook DevGrab, nobody rescues): the loss ends the streak
-print(S1("local p=game.Players:GetPlayers()[1] local before=tostring(p:GetAttribute('DeepStreak')) p:SetAttribute('DevBanked',true) p:SetAttribute('DevGrab',true) task.wait(require(game.ReplicatedStorage.Shared.Config).GLOOM.grab+2) p:SetAttribute('DevGrab',nil) return 'caught by the Gloom: streak '..before..' -> '..tostring(p:GetAttribute('DeepStreak'))"))
+print(S1("local p=game.Players:GetPlayers()[1] local before=tostring(p:GetAttribute('DeepStreak')) p:SetAttribute('DevBanked',true) p:SetAttribute('DevGrab',true) task.wait(require(game.ReplicatedStorage.Shared.Config).GLOOM.grab+2) p:SetAttribute('DevGrab',nil) return 'caught by the Gloom: streak '..before..' -> '..tostring(p:GetAttribute('DeepStreak'))..' | warning after: '..tostring(p:GetAttribute('DeepRisk'))"))
 # back into the Camp 1 ring with ore in the bag: the camp banks it, and banking ends the streak
 print(S1("local p=game.Players:GetPlayers()[1] local before=tostring(p:GetAttribute('DeepStreak')) p.Character.HumanoidRootPart.CFrame=_G.deepCampCF task.wait(2.5) return 'in the camp ring (it banks the bag): streak '..before..' -> '..tostring(p:GetAttribute('DeepStreak'))"))
 print("client errors:", C1("local t={} for _,m in game:GetService('LogService'):GetLogHistory() do if m.messageType==Enum.MessageType.MessageError and not string.find(m.message,'Requester') and not string.find(m.message,'not authorized') then t[#t+1]=string.sub(m.message,1,140) end end return #t..' '..table.concat(t,' | ')"))
