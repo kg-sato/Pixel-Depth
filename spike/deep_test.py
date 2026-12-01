@@ -1,5 +1,6 @@
 """Deep-run streak end to end (overnight 2026-12-01, P2.3): with the streak preset to 9 (Studio hook DevDeepRun), one flawless
-Vein Rush on a deposit below layer 1 makes it 10, so the server sets player attribute DeepStreak = 1.5 and the client toasts it.
+Vein Rush on a deposit below layer 1 (moved beside one outside the Camp 1 ring) makes it 10, so the server sets player attribute
+DeepStreak = 1.5; then a Gloom catch (Studio hook DevGrab, nobody rescues) must clear it.
     python spike/deep_test.py"""
 import time
 import night as N
@@ -10,7 +11,7 @@ N.key("Q"); time.sleep(30)
 pick = S1("""local deps=workspace.Caves.Deposits:GetChildren() local best local hp=game.Players:GetPlayers()[1].Character.HumanoidRootPart.Position _G.deepCampCF=game.Players:GetPlayers()[1].Character.HumanoidRootPart.CFrame
 table.sort(deps,function(a,b) return (a:GetPivot().Position-hp).Magnitude<(b:GetPivot().Position-hp).Magnitude end)
 local function ok(a) return a:GetAttribute('OreName')~='Root Knot' and a:GetAttribute('OreName')~='Kiln Vent' and a.PrimaryPart and a.PrimaryPart.Transparency<1 end
-local near for _,a in deps do if (a:GetPivot().Position-hp).Magnitude<450 and ok(a) then near=a break end end -- layer-2 deposits lie far from Camp 1: bring one beside the nearest deposit (its Layer attribute is what counts)
+local CF=require(game.ReplicatedStorage.Shared.Config) local near for _,a in deps do if (a:GetPivot().Position-hp).Magnitude<450 and ok(a) and not CF.campAt(a:GetPivot().Position) and not CF.campAt(a:GetPivot().Position+Vector3.new(7,0,0)) then near=a break end end -- layer-2 deposits lie far from Camp 1: bring one beside the nearest deposit (its Layer attribute is what counts)
 for _,b in deps do if near and (b:GetAttribute('Layer') or 1)>=2 and (b:GetAttribute('Ore') or 0)>=3 and ok(b) then b:PivotTo(near:GetPivot()*CFrame.new(7,0,0)) best=b break end end
 if not best then return 'none' end
 local p=game.Players:GetPlayers()[1] local c=best.PrimaryPart local rp=RaycastParams.new() rp.FilterDescendantsInstances={p.Character,best}
@@ -30,6 +31,8 @@ task.wait(#seq*0.2) local ans={} for i,c in seq do ans[i]= c==1 and 2 or 1 end R
 t=os.clock() while not p:GetAttribute('DeepStreak') and os.clock()-t<5 do task.wait(0.05) end
 return 'deep streak: '..tostring(p:GetAttribute('DeepStreak'))..' | seq '..#seq"""))
 time.sleep(1)
+# caught by the Gloom out in the caves (Studio hook DevGrab, nobody rescues): the loss ends the streak
+print(S1("local p=game.Players:GetPlayers()[1] local before=tostring(p:GetAttribute('DeepStreak')) p:SetAttribute('DevBanked',true) p:SetAttribute('DevGrab',true) task.wait(require(game.ReplicatedStorage.Shared.Config).GLOOM.grab+2) p:SetAttribute('DevGrab',nil) return 'caught by the Gloom: streak '..before..' -> '..tostring(p:GetAttribute('DeepStreak'))"))
 # back into the Camp 1 ring with ore in the bag: the camp banks it, and banking ends the streak
 print(S1("local p=game.Players:GetPlayers()[1] local before=tostring(p:GetAttribute('DeepStreak')) p.Character.HumanoidRootPart.CFrame=_G.deepCampCF task.wait(2.5) return 'in the camp ring (it banks the bag): streak '..before..' -> '..tostring(p:GetAttribute('DeepStreak'))"))
 print("client errors:", C1("local t={} for _,m in game:GetService('LogService'):GetLogHistory() do if m.messageType==Enum.MessageType.MessageError and not string.find(m.message,'Requester') and not string.find(m.message,'not authorized') then t[#t+1]=string.sub(m.message,1,140) end end return #t..' '..table.concat(t,' | ')"))
