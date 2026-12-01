@@ -520,9 +520,10 @@ function Cave.build(parent, origin, seed)
 		end
 		part("Camp", "StationBarrel", Vector3.new(1.3, 1.7, 1.3), st * CFrame.new(-2.9, 0.85, railZ1 + 0.6), PAL.barkLt, { Shape = Enum.PartType.Cylinder, Orientation = Vector3.new(0, 0, 90) })
 		for _, z in { -5, 2 } do -- lantern posts on the platform light the arrival (2, not 5: the camp zip line's rider ran into the lamp at 5, terrain doctor 2026-11-29)
-			part("Camp", "PlatformPost", Vector3.new(0.6, 5, 0.6), st * CFrame.new(6.6, 3.5, z), PAL.bark)
-			part("Camp", "PlatformArm", Vector3.new(1.6, 0.4, 0.4), st * CFrame.new(5.9, 5.8, z), PAL.bark)
-			lantern("Camp", "PlatformLamp", st * CFrame.new(5.3, 5.1, z), PAL.warm:Lerp(PAL.cream, 0.5), 24, 0.9, 0.42)
+			-- 2.4 studs taller (2026-12-01, lk1201): the lamp over the lift landing hung at eye height, so an arriving player's head sat inside it and its cap covered the menus
+			part("Camp", "PlatformPost", Vector3.new(0.6, 7.4, 0.6), st * CFrame.new(6.6, 4.7, z), PAL.bark)
+			part("Camp", "PlatformArm", Vector3.new(1.6, 0.4, 0.4), st * CFrame.new(5.9, 8.2, z), PAL.bark)
+			lantern("Camp", "PlatformLamp", st * CFrame.new(5.3, 7.5, z), PAL.warm:Lerp(PAL.cream, 0.5), 24, 0.9, 0.42)
 		end
 		local landing = part("Camp", "LiftLanding", Vector3.new(4, 0.2, 4), st * CFrame.new(4.6, 1.1, 2) * CFrame.Angles(0, math.pi, 0), PAL.plank, { Transparency = 1, CanCollide = false })
 		landing:SetAttribute("Landing", true)

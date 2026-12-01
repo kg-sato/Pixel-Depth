@@ -71,6 +71,7 @@ function M.start(E)
 
 	local held = {} -- frame -> the parent it came from
 	local count, openedAt, swing, swingV, lean = 0, 0, 0, 0, Vector2.zero
+	local veiledTex = {} -- the Textures and Decals of veiled parts: their own Transparency to restore
 	local veiled, veilOP = {}, OverlapParams.new() -- parts faded while they stand between the eye and an open panel: their own LocalTransparencyModifier to restore
 	veilOP.FilterType = Enum.RaycastFilterType.Exclude
 	local wasAny = false
@@ -167,6 +168,8 @@ function M.start(E)
 			layersOn(false)
 			for q, v in veiled do if q.Parent then q.LocalTransparencyModifier = v end end
 			table.clear(veiled)
+			for t, v in veiledTex do if t.Parent then t.Transparency = v end end
+			table.clear(veiledTex)
 			if wasAny then
 				if hook.blur then hook.blur.Enabled = true end
 				tools(false)
@@ -205,14 +208,23 @@ function M.start(E)
 		-- world parts between the eye and the panel step aside (p4y: a camp counter's plank covered the soul tree's card)
 		veilOP.FilterDescendantsInstances = { cam, plr.Character }
 		local seen = {}
-		for _, q in workspace:GetPartBoundsInBox(cam.CFrame * CFrame.new(0, 0, -DIST / 2), Vector3.new(part.Size.X + 0.3, part.Size.Y + 0.3, DIST), veilOP) do
+		local deep = DIST + math.max(part.Size.X, part.Size.Y) * 0.6 -- the panel is yawed and pitched, so its far corner stands deeper than DIST (lk1201: a camp crate covered the quests card's lower left)
+		for _, q in workspace:GetPartBoundsInBox(cam.CFrame * CFrame.new(0, 0, -deep / 2), Vector3.new(part.Size.X + 0.6, part.Size.Y + 0.6, deep), veilOP) do
 			if q.Transparency < 1 then
 				if veiled[q] == nil then veiled[q] = q.LocalTransparencyModifier end
 				q.LocalTransparencyModifier = math.max(veiled[q], 0.85)
 				seen[q] = true
+				for _, t in q:GetChildren() do -- LocalTransparencyModifier skips a part's Textures and Decals: a textured camp arm stayed opaque over the quests card (lk1201b)
+					if t:IsA("Decal") then
+						if veiledTex[t] == nil then veiledTex[t] = t.Transparency end
+						t.Transparency = math.max(veiledTex[t], 0.85)
+						seen[t] = true
+					end
+				end
 			end
 		end
 		for q, v in veiled do if not seen[q] then if q.Parent then q.LocalTransparencyModifier = v end veiled[q] = nil end end
+		for t, v in veiledTex do if not seen[t] then if t.Parent then t.Transparency = v end veiledTex[t] = nil end end
 		local top, area = nil, 0 -- the open menu: the biggest frame on the panel
 		for f in held do
 			if f.Parent == sg and f.Visible then
