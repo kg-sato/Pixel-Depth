@@ -2762,7 +2762,7 @@ RunService:BindToRenderStep("PixelCam", Enum.RenderPriority.Camera.Value + 1, fu
 	end
 	-- a free mouse while a panel is open (or Left Alt is held) so PC players can click the HUD in first person
 	if inMine or inCave then
-		local free = modal or sellPop.Visible or UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or forgeUI.wheelOpen == true
+		local free = modal or sellPop.Visible or UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or forgeUI.wheelOpen == true or forgeUI.chestOpen == true or forgeUI.chapterOpen == true
 		if free then
 			UIS.MouseBehavior = Enum.MouseBehavior.Default
 		end

@@ -167,6 +167,7 @@ function M.start(E)
 		if busy then return end
 		busy = true
 		layer.Enabled = true
+		if E.vmHook then E.vmHook.chestOpen = true end -- PixelClient frees the first-person mouse for COLLECT (Finish Pass: in the caves it stayed locked)
 		setLid(false)
 		chest.Rotation = 0
 		rays.ImageTransparency, glow.ImageTransparency, scrim.BackgroundTransparency = 1, 1, 1
@@ -294,6 +295,7 @@ function M.start(E)
 		for _, o in { chest, title, reward, track, collect, rays, glow, card } do tween(scaler(o), 0.18, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end
 		task.delay(0.22, function()
 			layer.Enabled = false
+			if E.vmHook then E.vmHook.chestOpen = false end
 			for _, o in { chest, title, reward, track, collect, rays, glow, card } do scaler(o).Scale = 1 end
 			if spin then spin:Disconnect() spin = nil end
 			busy = false

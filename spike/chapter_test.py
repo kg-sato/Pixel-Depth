@@ -16,7 +16,13 @@ print("card:", C1("local p=game.Players.LocalPlayer p:SetAttribute('DevChapterEn
                   "return #words..' labels | '..table.concat(words,' / ')"))
 N.shot("chapter_card")
 path = C1("local g=game.Players.LocalPlayer.PlayerGui:FindFirstChild('ChapterEnd') local b=g and g:FindFirstChild('Continue',true) return b and b:GetFullName() or 'none'")
+time.sleep(0.5)  # the card frees the caves' locked first-person mouse (PixelClient: vmHook.chapterOpen); a locked mouse never reaches the button
 if path != "none": N.run("user_mouse_input", {"actions": [{"action": "mouseButtonClick", "mouse_button": "left", "instance_path": path}], "datamodel_type": "Client"}); time.sleep(1.2)
 print("continue:", path, "| closed", C1("return tostring(game.Players.LocalPlayer.PlayerGui:FindFirstChild('ChapterEnd')==nil)"))
+# the reward chest also frees the locked cave mouse (vmHook.chestOpen): before 2026-12-04 a player in first person could not click COLLECT
+S1("local p=game.Players:GetPlayers()[1] game.ReplicatedStorage.Remotes.Fx:FireClient(p,'dailyChest',40,1,0) return 1"); time.sleep(3.5)
+print("chest:", C1("local U=game:GetService('UserInputService') local c=game.Players.LocalPlayer.PlayerGui:FindFirstChild('DailyChest') return 'open '..tostring(c and c.Enabled)..' | mouse free '..tostring(U.MouseBehavior==Enum.MouseBehavior.Default and U.MouseIconEnabled)"))
+N.run("user_mouse_input", {"actions": [{"action": "mouseButtonClick", "mouse_button": "left", "instance_path": "Players." + C1("return game.Players.LocalPlayer.Name") + ".PlayerGui.DailyChest.TextButton"}], "datamodel_type": "Client"}); time.sleep(1.5)
+print("chest after click: shut", C1("local c=game.Players.LocalPlayer.PlayerGui:FindFirstChild('DailyChest') return tostring(not (c and c.Enabled))"))
 print(subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name("errs.py"))], capture_output=True, text=True).stdout.lower().strip())
 N.play(False)

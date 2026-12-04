@@ -83,10 +83,12 @@ function M.show(E)
 	make("UICorner", go, { CornerRadius = UDim.new(0.3, 0) })
 	make("UIPadding", go, { PaddingTop = UDim.new(0.18, 0), PaddingBottom = UDim.new(0.18, 0) })
 	if E.sfx then pcall(E.sfx, "sparkle", 1.4) end
+	if E.vmHook then E.vmHook.chapterOpen = true end -- PixelClient frees the first-person mouse for CONTINUE
 	local closed = false
 	local function close()
 		if closed then return end
 		closed = true
+		if E.vmHook then E.vmHook.chapterOpen = false end
 		TweenService:Create(veil, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
 		TweenService:Create(sc, TweenInfo.new(0.25), { Scale = 0.9 }):Play()
 		task.delay(0.3, function() gui:Destroy() end)
