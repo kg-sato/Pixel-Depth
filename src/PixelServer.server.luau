@@ -873,6 +873,11 @@ local function endRide(plr, trip) -- trip: only end that ride (a stale timer mus
 end
 -- the minecart escape (ride up from the caves): the server keeps the clock, checks the run was possible and pays the bonus
 local escaping = {}
+local function deepOf(plr) -- the deep-run step a rider takes into the escape (the Camp 1 ring may bank the bag before the ride ends)
+	local s = data[plr]
+	local m = s and C.deepRunMult(s.deepRun or 0) or 1
+	return m > 1 and m or nil
+end
 local function standIn(plr, cf, seat) -- anchor the character in a cart whose rail base is cf; seat: a crew ride's seat number (C.CREW.seats)
 	local hrp = hrpOf(plr)
 	if not hrp then return end
@@ -900,7 +905,7 @@ local function finishEscape(plr, report)
 	end
 	escaping[plr] = nil
 	local s = data[plr]
-	local bonus, gem, forkGems = 0, 0, 0
+	local bonus, gem, forkGems, deep = 0, 0, 0, nil
 	local el = os.clock() - e.t0
 	if s and type(report) == "table" and el >= C.ESCAPE.dist / (C.ESCAPE.speed * (C.ESCAPE.top or 1) * 1.6 * (run and C.CREW.stoke.fast or 1)) then -- the fastest legal run: top of the speed wave with three boosts
 		-- shortcut: dodges, boosts and caught are the client's word, bounded by the run time and the 40-coin cap; replay the seed on the server if the bonus ever grows
@@ -925,6 +930,8 @@ local function finishEscape(plr, report)
 		A.step(s, "Escaped")
 		quest(s, "escape")
 		s.escapes = (s.escapes or 0) + 1 -- the tally on the player's Crew Hearth pedestal in town (directive v13)
+		deep = math.max(e.deep or 1, C.deepRunMult(s.deepRun or 0)) -- a won escape banks the deep-run haul (P2.3 follow-up, 2026-12-01); the card shows the step
+		if deep > 1 then sell(s) else deep = nil end
 		local day = math.floor(os.time() / 86400)
 		if run and s.crewDay ~= day then -- the first crew ride of the day
 			s.crewDay, gem = day, C.CREW.gem
@@ -939,14 +946,14 @@ local function finishEscape(plr, report)
 	riding[plr] = trip -- anchored in the town cart until the client's burst out of the shaft ends ("arrived")
 	task.delay(12, function() endRide(plr, trip) end)
 	if s then sendState(s) end -- the bag pill switches back from the cave's unbanked count
-	FxR:FireClient(plr, "escapeDone", bonus, run and { n = e.n or 1, mult = e.mult or 1, hits = run.hits or 0, flares = run.flares or 0, moHit = run.moHit or 0, moN = run.moN or 0, calls = run.calls or 0, beads = run.beads or 0, gem = gem, gems = forkGems } or (forkGems > 0 and { gems = forkGems } or nil)) -- the crew's numbers and the fork's gems for the result card
+	FxR:FireClient(plr, "escapeDone", bonus, run and { n = e.n or 1, mult = e.mult or 1, hits = run.hits or 0, flares = run.flares or 0, moHit = run.moHit or 0, moN = run.moN or 0, calls = run.calls or 0, beads = run.beads or 0, gem = gem, gems = forkGems, deep = deep } or ((forkGems > 0 or deep) and { gems = forkGems, deep = deep } or nil)) -- the crew's numbers and the fork's gems for the result card
 end
 local function startEscape(s)
 	local plr = s.player
 	if escaping[plr] or riding[plr] then return end
 	local body = workspace:FindFirstChild("Caves") and workspace.Caves:FindFirstChild("CartBody", true)
 	if body then standIn(plr, body.CFrame * CFrame.new(0, -1.65, 0)) end
-	local e = { t0 = os.clock() }
+	local e = { t0 = os.clock(), deep = deepOf(plr) }
 	escaping[plr] = e
 	FxR:FireClient(plr, "escape", math.random(1, 1e6))
 	task.delay(150, function() if escaping[plr] == e then finishEscape(plr, nil) end end) -- a client that never reports still gets home (no bonus)
@@ -1003,7 +1010,7 @@ function crew.launch()
 	for i, p in m do ids[i] = p.UserId end
 	for i, p in m do
 		run.seatOf[p] = i
-		escaping[p] = { t0 = os.clock(), crew = run }
+		escaping[p] = { t0 = os.clock(), crew = run, deep = deepOf(p) }
 		FxR:FireClient(p, "escape", seed, { host = i == 1, seat = i, riders = ids, job = jobs[i], seed = seed, t0 = run.t0, stoker = table.find(jobs, "stoker") ~= nil, lookout = table.find(jobs, "lookout") ~= nil,
 			flare = jobs[i] == "tail" or (jobs[i] == "stoker" and not table.find(jobs, "tail")) })
 	end
@@ -1338,7 +1345,7 @@ if IS_STUDIO then -- DevCrewBot: this player rides as a passenger; the server pl
 					plr:SetAttribute("DevCrewBot", nil)
 					local jobs = C.CREW.jobs[bot == "lookout" and 3 or 2]
 					local run = { members = { plr }, host = "bot", sec = 0, n = 0, seed = 4242, t0 = workspace:GetServerTimeNow(), jobs = jobs, seatOf = { [plr] = 2 }, last = {}, heat = 0, heatAt = os.clock(), hits = 0 }
-					local e = { t0 = os.clock(), crew = run }
+					local e = { t0 = os.clock(), crew = run, deep = deepOf(plr) }
 					escaping[plr] = e
 					crew.gloom(run)
 					local body = crew.body()

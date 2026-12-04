@@ -137,23 +137,23 @@ C.PICKS = {
 	{ name = "Geode Pickaxe", power = 23, cost = 4600, model = "GeodePickaxe" }, -- Rare; Camp 2 Clay Caves
 	{ name = "Fossil Pickaxe", power = 29, cost = 7200, model = "FossilPickaxe" }, -- Rare; Camp 2 Clay Caves
 	{ name = "Titan Hammer Pickaxe", power = 36, cost = 11000, model = "TitanHammerPickaxe" }, -- Epic; Camp 2 Clay Caves
-	{ name = "Frostquartz Pickaxe", power = 45, cost = 19000, model = "FrostquartzPickaxe" }, -- Rare; Camp 3 Glitterhall
-	{ name = "Amethyst Pickaxe", power = 56, cost = 34000, model = "AmethystPickaxe" }, -- Rare; Camp 3 Glitterhall
-	{ name = "Songcrystal Pickaxe", power = 70, cost = 59000, model = "SongcrystalPickaxe" }, -- Rare; Camp 3 Glitterhall
-	{ name = "Sapphire Pickaxe", power = 88, cost = 100000, model = "SapphirePickaxe" }, -- Epic; Camp 3 Glitterhall
-	{ name = "Prism Pickaxe", power = 110, cost = 180000, model = "PrismPickaxe" }, -- Epic; Camp 3 Glitterhall
-	{ name = "Aurora Pickaxe", power = 140, cost = 320000, model = "AuroraPickaxe" }, -- Epic; Camp 3 Glitterhall
-	{ name = "Surtshard Pickaxe", power = 175, cost = 560000, model = "SurtshardPickaxe" }, -- Epic; Camp 4 Muspell
-	{ name = "Fireglass Pickaxe", power = 220, cost = 980000, model = "FireglassPickaxe" }, -- Epic; Camp 4 Muspell
-	{ name = "Ember Pickaxe", power = 275, cost = 1700000, model = "EmberPickaxe" }, -- Epic; Camp 4 Muspell
-	{ name = "Ruby Pickaxe", power = 345, cost = 3000000, model = "RubyPickaxe" }, -- Legendary; Camp 4 Muspell
-	{ name = "Phoenix Pickaxe", power = 430, cost = 5200000, model = "PhoenixPickaxe" }, -- Legendary; Camp 4 Muspell
-	{ name = "Sunforge Pickaxe", power = 540, cost = 9200000, model = "SunforgePickaxe" }, -- Legendary; Camp 4 Muspell
-	{ name = "Starlight Pickaxe", power = 700, cost = 16000000, model = "StarlightPickaxe" }, -- Legendary; Sky (ultra endgame)
-	{ name = "Moonlit Pickaxe", power = 900, cost = 28000000, model = "MoonlitPickaxe" }, -- Legendary; Sky (ultra endgame)
-	{ name = "Galaxy Pickaxe", power = 1150, cost = 49000000, model = "GalaxyPickaxe" }, -- Mythic; Sky (ultra endgame)
-	{ name = "Royal Heart Pickaxe", power = 1500, cost = 86000000, model = "RoyalHeartPickaxe" }, -- Mythic; Sky (ultra endgame)
-	{ name = "Silver Wing Pickaxe", power = 2000, cost = 150000000, model = "SilverWingPickaxe" }, -- Secret; Sky (ultra endgame)
+	{ name = "Frostquartz Pickaxe", power = 45, cost = 14000, model = "FrostquartzPickaxe" }, -- Rare; Camp 3 Glitterhall
+	{ name = "Amethyst Pickaxe", power = 56, cost = 18000, model = "AmethystPickaxe" }, -- Rare; Camp 3 Glitterhall
+	{ name = "Songcrystal Pickaxe", power = 70, cost = 24000, model = "SongcrystalPickaxe" }, -- Rare; Camp 3 Glitterhall
+	{ name = "Sapphire Pickaxe", power = 88, cost = 31000, model = "SapphirePickaxe" }, -- Epic; Camp 3 Glitterhall
+	{ name = "Prism Pickaxe", power = 110, cost = 41000, model = "PrismPickaxe" }, -- Epic; Camp 3 Glitterhall
+	{ name = "Aurora Pickaxe", power = 140, cost = 54000, model = "AuroraPickaxe" }, -- Epic; Camp 3 Glitterhall
+	{ name = "Surtshard Pickaxe", power = 175, cost = 71000, model = "SurtshardPickaxe" }, -- Epic; Camp 4 Muspell
+	{ name = "Fireglass Pickaxe", power = 220, cost = 93000, model = "FireglassPickaxe" }, -- Epic; Camp 4 Muspell
+	{ name = "Ember Pickaxe", power = 275, cost = 120000, model = "EmberPickaxe" }, -- Epic; Camp 4 Muspell
+	{ name = "Ruby Pickaxe", power = 345, cost = 160000, model = "RubyPickaxe" }, -- Legendary; Camp 4 Muspell
+	{ name = "Phoenix Pickaxe", power = 430, cost = 210000, model = "PhoenixPickaxe" }, -- Legendary; Camp 4 Muspell
+	{ name = "Sunforge Pickaxe", power = 540, cost = 280000, model = "SunforgePickaxe" }, -- Legendary; Camp 4 Muspell
+	{ name = "Starlight Pickaxe", power = 700, cost = 370000, model = "StarlightPickaxe" }, -- Legendary; Sky (ultra endgame)
+	{ name = "Moonlit Pickaxe", power = 900, cost = 480000, model = "MoonlitPickaxe" }, -- Legendary; Sky (ultra endgame)
+	{ name = "Galaxy Pickaxe", power = 1150, cost = 630000, model = "GalaxyPickaxe" }, -- Mythic; Sky (ultra endgame)
+	{ name = "Royal Heart Pickaxe", power = 1500, cost = 830000, model = "RoyalHeartPickaxe" }, -- Mythic; Sky (ultra endgame)
+	{ name = "Silver Wing Pickaxe", power = 2000, cost = 1100000, model = "SilverWingPickaxe" }, -- Secret; Sky (ultra endgame)
 }
 C.PICK_SCALE = 0.75 -- the 3.6-stud forge models shrunk to fit the miner's hand
 -- Forge v2 (2026-11-08): coins buy the next pickaxe, gems level an owned one (LV 1 to 10). In the caves the equipped pickaxe
@@ -167,6 +167,10 @@ C.PICK_RARITY = { 1, 1, 1, 1, 1, 2, 1, 1, 2, 2, 2, 3, 2, 2, 2, 3, 3, 3, 3, 3, 3,
 -- at about 6 hours, under its own 15-25 h target. The pacing model (vault Pickaxe Pacing Model, 2026-11-27 update) now gives Camp 1
 -- in 0.5 h, Camp 2's key (T12) at 1.4 h and the Silver Wing at about 18 h of pure mining (was 866 h).
 C.LAYER_MULT = { 1, 5, 25, 120, 600, 3000, 15000 }
+-- Finish Pass (2026-12-04, vault Briefs/Finish Pass): World 1 ships with two cave layers (Rootholm, the Clay Caves); layer 3's
+-- ore grows only in Rootholm's mushroom branch (C.DEPOSIT.layer.mush). Pickaxes T13 to T29 cost 1.31x a step from T12 and
+-- their recipes use layer 1 to 3 ore, so the Silver Wing is about 19 h of layer-2 mining (vault Pickaxe Pacing Model).
+C.OPEN_LAYERS = 3 -- layers whose ore can be found in the built caves: the Codex counts only these
 function C.layerValueMult(L) return C.LAYER_MULT[math.clamp(math.floor(L or 1), 1, #C.LAYER_MULT)] end
 function C.pickValue(tier, lv) -- ore value multiplier in the caves
 	return (C.PICKS[tier].power ^ 0.62) * (1 + C.FORGE.lvValue * ((lv or 1) - 1))
@@ -257,11 +261,11 @@ C.PICK_ORE = {
 	[7] = { ["2.1"] = 20, ["2.2"] = 10 }, [8] = { ["2.1"] = 30, ["2.3"] = 6 }, [9] = { ["2.2"] = 20, ["2.3"] = 12 },
 	[10] = { ["2.3"] = 15, ["3.1"] = 20 }, [11] = { ["2.1"] = 60, ["3.2"] = 12 }, [12] = { ["2.3"] = 30, ["3.2"] = 20, ["3.3"] = 6 },
 	[13] = { ["3.1"] = 60, ["3.2"] = 20 }, [14] = { ["3.1"] = 60, ["3.2"] = 40 }, [15] = { ["3.2"] = 60, ["3.3"] = 15 },
-	[16] = { ["3.1"] = 120, ["3.3"] = 30 }, [17] = { ["3.3"] = 40, ["4.1"] = 30 }, [18] = { ["3.3"] = 60, ["4.2"] = 30, ["4.3"] = 8 },
-	[19] = { ["4.1"] = 120, ["4.2"] = 40 }, [20] = { ["4.1"] = 150, ["4.2"] = 80 }, [21] = { ["4.2"] = 120, ["4.3"] = 25 },
-	[22] = { ["4.2"] = 150, ["4.3"] = 50 }, [23] = { ["4.3"] = 80, ["5.1"] = 60 }, [24] = { ["4.3"] = 120, ["5.2"] = 60, ["5.3"] = 15 },
-	[25] = { ["5.3"] = 60, ["3.2"] = 100 }, [26] = { ["5.3"] = 90, ["5.1"] = 300 }, [27] = { ["5.3"] = 120, ["6.3"] = 30 },
-	[28] = { ["5.3"] = 160, ["4.3"] = 200 }, [29] = { ["5.3"] = 220, ["3.3"] = 200 },
+	[16] = { ["3.1"] = 120, ["3.3"] = 30 }, [17] = { ["2.3"] = 20, ["3.1"] = 15 }, [18] = { ["2.2"] = 45, ["3.3"] = 5 },
+	[19] = { ["2.1"] = 75, ["1.3"] = 5 }, [20] = { ["2.3"] = 25, ["3.2"] = 15 }, [21] = { ["2.2"] = 65, ["1.3"] = 10, ["3.3"] = 10 },
+	[22] = { ["2.1"] = 110, ["2.3"] = 35 }, [23] = { ["2.3"] = 40, ["3.1"] = 35 }, [24] = { ["2.2"] = 95, ["3.2"] = 30, ["3.3"] = 15 },
+	[25] = { ["2.3"] = 55, ["1.3"] = 15 }, [26] = { ["2.1"] = 180, ["3.3"] = 15 }, [27] = { ["2.3"] = 65, ["3.2"] = 40 },
+	[28] = { ["2.2"] = 155, ["2.3"] = 75, ["3.3"] = 20 }, [29] = { ["2.3"] = 85, ["3.3"] = 25, ["1.3"] = 25 },
 }
 -- Deposit hardness gates (Town and Mine Map Overhaul 3.1, 2026-11-27): each layer's base, mid and rare ore needs at least this
 -- pickaxe tier; a weaker pickaxe bounces off with sparks and the prompt names the tier. The wanted ladder is clamped so every
@@ -354,7 +358,7 @@ C.WEAK = { minOre = 2, period = 2.4, on = 0.9, aim = 9 } -- directive v13: weak-
 C.CAVE_SFX = { basalt_flint = 84921392667065, clay_kiln_hum = 123955158842161, clay_scrape = 92154171621548, clay_squelch = 140158703989906, clink = 101209098651241, crystal_chime = 74127620664540, crystal_rift = 125624086521282, escape_drum = 134697388949994, glitter_shimmer = 117900817712827, golden_vein = 97252130730503, kiln_surge = 99815605558253, muspell_rumble = 126810641992799, root_thock = 130787438556087, rootholm_wind = 126857845349216, spore_storm = 103245606354260, stalker_skitter = 99162786453967, thump = 107950798985988, town_hearth = 101322104755967 }
 function C.codexTotal()
 	local n = 0
-	for _, layer in C.LAYERS do n += #layer[4] end
+	for L = 1, C.OPEN_LAYERS do n += #C.LAYERS[L][4] end
 	for _ in C.PETS do n += 1 end
 	return n
 end

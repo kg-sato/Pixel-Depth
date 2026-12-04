@@ -1602,7 +1602,7 @@ end
 		local turn = (C.RADAR_HEADING_UP ~= (plr:GetAttribute("DevHeadingUp") ~= nil)) and -yaw or 0
 		spin.Rotation, spin2.Rotation = turn, turn
 		local tr = math.rad(turn)
-		local nr = turn == 0 and 0.47 or 0.41 -- heading-up: N stays inside the rim, clear of the camp pill under the radar
+		local nr = turn == 0 and 0.47 or 0.41 - 0.1 * math.max(0, -math.cos(tr)) -- heading-up: N stays inside the rim, and rides higher at the bottom so the brass depth plate never covers it
 		north.Position = UDim2.fromScale(0.5 + math.sin(tr) * nr, 0.5 - math.cos(tr) * nr)
 		local to = C.CAVE_ORIGIN - p
 		if (C.CAVE2_ORIGIN - p).Magnitude < to.Magnitude then to = C.CAVE2_ORIGIN - p end -- the nearer camp (the Clay Caves hall has its own ring)

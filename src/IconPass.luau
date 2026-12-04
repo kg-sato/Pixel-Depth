@@ -13,7 +13,7 @@ M.RULES = {
 	{ "^MENU$", "book" }, { "^HOME$", "home" }, { "^DONE$", "check" }, { "^QUESTS$", "star" }, { "^ORE BANK$", "pouch" }, { "^ITEMS$", "chest" },
 	{ "^SPORE STORM", "spore" }, { "^ROOTS STIR", "root" }, { "^THE WORLD TREE ROOTS", "root" }, { "^CRYSTAL RIFT", "gem" }, { "^GOLD SURGE", "coin" }, { "^KILN SURGE", "kiln" },
 	{ "^PLAYTIME GIFT", "gift" }, { "^GIFT", "gift" },
-	{ "^TIME$", "stopwatch" }, { "^DODGES$", "boot" }, { "^BOOSTS$", "boot" }, { "^THE GLOOM$", "skull" }, { "^BONUS$", "pouch" },
+	{ "^TIME$", "stopwatch" }, { "^DODGES$", "boot" }, { "^BOOSTS$", "boot" }, { "^THE GLOOM$", "skull" }, { "^BONUS$", "pouch" }, { "^DEEP RUN$", "pick" },
 	{ "^CAMP 1$", "root" }, { "^CAMP 2$", "kiln" },
 	{ "^ORE %d+/%d+", "pick" }, { "^COINS [%d,]+/[%d,]+", "coin" }, -- the next-upgrade tracker's progress line
 	{ "^%+[%d,]+ GEMS?", "gem" }, { "^%+ ?[%d,]* ?GEM", "gem" }, { "^%+[%d,]+ COINS?", "coin" },

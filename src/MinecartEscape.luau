@@ -1489,6 +1489,7 @@ function M.play(opt)
 					rows = { rows[1], { "CREW", tostring(cr.n or 1) .. " RIDERS  x" .. tostring(cr.mult or 1) }, mine, { "CREW MOVES", tostring(cr.moHit or 0) .. " OF " .. tostring(cr.moN or 0) },
 						{ "BONUS", "+" .. tostring(bonus or 0) .. " COINS" .. ((cr.gem or 0) + (cr.gems or 0) > 0 and "  +" .. tostring((cr.gem or 0) + (cr.gems or 0)) .. " GEM" or "") } }
 				end
+				if type(cr) == "table" and cr.deep then table.insert(rows, #rows, { "DEEP RUN", "x" .. tostring(cr.deep) .. " BANKED" }) end -- the escape banked the deep-run haul (P2.3)
 				local step, tall = #rows > 4 and 0.068 or 0.085, #rows > 4 and 0.06 or 0.075 -- directive v14: from 0.26, so the superlative pill clears CONTINUE at 0.90
 				for i, r in rows do
 					local a = label(card, r[1], UDim2.fromScale(0.4, tall), UDim2.fromScale(0.11, 0.26 + i * step), Color3.fromRGB(196, 160, 255), 7) -- audit UI 3: label flush left, value flush right

@@ -25,6 +25,8 @@ function M.start(E)
 	local recs = setmetatable({}, { __mode = "k" }) -- pet model -> its record (face, collar, mood mark)
 	local chirped = setmetatable({}, { __mode = "k" }) -- deposits the pet has already pointed out
 	local nextScan, rare, gloomNear, hopAt = 0, nil, false, -10
+	local gleamAt, greetAt, greetKey, greetScan, stations, stationsN, stationsAt = -10, -10, nil, 0, nil, 0, 0 -- P2.4 pet traits: Pixiu's gleam, the greeting at Camp 1 and the town stations
+	local function job() return E.cave and E.cave.job end
 	plr:GetAttributeChangedSignal("PetHop"):Connect(function() if plr:GetAttribute("PetHop") then hopAt = os.clock() end end) -- the title's PLAY: the pets hop with the miner
 	-- where each of the first three pets keeps to in the first-person view (camera space), and its size
 	local SLOT = {
@@ -45,7 +47,8 @@ function M.start(E)
 		lastHp = hp
 	end)
 	if E.R and E.R:FindFirstChild("Fx") then
-		E.R.Fx.OnClientEvent:Connect(function(kind, _, b)
+		E.R.Fx.OnClientEvent:Connect(function(kind, _, b, n)
+			if kind == "mgEnd" and (tonumber(n) or 0) > 0 and job() and job().gleam then gleamAt = os.clock() plr:SetAttribute("PetTrait", "gleam") end
 			if kind == "mgStrike" and b == true then feel("proud", 2.2)
 			elseif kind == "mgEnd" or kind == "hatch" or kind == "dailyChest" or kind == "sold" then feel("happy", 3)
 			elseif kind == "grabbed" or kind == "caught" then feel("hurt", 2.5) end
@@ -226,6 +229,32 @@ function M.start(E)
 	end
 	hook.petPose = function(i, pet, h, now, dt)
 		local d = rec(pet.model)
+		if i == 1 and now >= greetScan then -- P2.4: the lead greets you once at Camp 1 and at each town station
+			greetScan = now + 0.5
+			local key = nil
+			if plr:GetAttribute("InCave") == true then key = C.campAt and C.campAt(h.Position) and "camp" or nil
+			else
+				local hub = workspace:FindFirstChild("Hub")
+				if hub and (stationsN or 0) < 6 and now >= (stationsAt or 0) then -- the town builds after Play starts: look again every 3 s until the stations are up
+					stations, stationsN, stationsAt = {}, 0, now + 3
+					for _, s in { "SellStall", "Forge", "Refinery", "Incubator", "TrophyHouse", "NoticeBoard", "Campfire" } do
+						local m = hub:FindFirstChild(s)
+						if m and m:IsA("Model") then stations[s], stationsN = m:GetBoundingBox().Position, stationsN + 1 end
+					end
+				end
+				for s, at in stations or {} do
+					local m = (Vector3.new(at.X, h.Position.Y, at.Z) - h.Position).Magnitude
+					if m < 16 or (s == greetKey and m < 26) then key = s break end
+				end
+			end
+			if key and key ~= greetKey and now - greetAt > 6 and not (E.isBusy and E.isBusy()) then
+				greetAt = now
+				feel("happy", 2.4)
+				pcall(sfx, "sparkle", 2.2)
+				plr:SetAttribute("PetTrait", "greet:" .. key)
+				greetKey = key
+			elseif not key and now - greetAt > 6 then greetKey = nil end -- a greeting held back by a busy screen (a hatch show, a ride) still comes once it ends
+		end
 		if i == 1 then
 			hasPet = true
 			if lastPos and (h.Position - lastPos).Magnitude > 0.05 then stillSince = now end
@@ -249,6 +278,12 @@ function M.start(E)
 				d.big = false
 				pet.model:ScaleTo(d.scale0)
 			end
+			local g = now - greetAt - (i - 1) * 0.12
+			if not inCave and g > 0 and g < 1.1 and pet.pos and now >= (plr:GetAttribute("HidePetsUntil") or 0) then -- town greeting: it turns to you and hops twice
+				local b = math.abs(math.sin(g / 1.1 * math.pi * 2)) * 1.2 * (1 - g / 1.1)
+				local to = Vector3.new(h.Position.X, pet.pos.Y, h.Position.Z)
+				if (to - pet.pos).Magnitude > 0.5 then return CFrame.lookAt(pet.pos + Vector3.new(0, b, 0), to + Vector3.new(0, b, 0)) end
+			end
 			return nil
 		end
 		local slot = SLOT[i]
@@ -261,7 +296,7 @@ function M.start(E)
 		if i == 1 and now >= nextScan then -- twice a second: the nearest rare deposit and any Gloomling close by
 			nextScan = now + 0.5
 			rare, gloomNear = nil, false
-			local best = 30
+			local best = job() and job().sniff or 30 -- Ouro scents rare veins from further off (P2.4)
 			local deps = workspace:FindFirstChild("Caves") and workspace.Caves:FindFirstChild("Deposits")
 			for _, dep in deps and deps:GetChildren() or {} do
 				local c = dep.PrimaryPart
@@ -279,9 +314,30 @@ function M.start(E)
 				hopAt = now
 				sfx("sparkle", 1.6)
 				task.delay(0.12, function() sfx("sparkle", 1.9) end)
+				if best > 30 and rare.PrimaryPart then -- the sniff: a gold outline breathes once round the vein it found
+					local hl = Instance.new("Highlight")
+					hl.Name, hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency, hl.DepthMode = "PetSniff", 1, GOLD, 0.15, Enum.HighlightDepthMode.AlwaysOnTop
+					hl.Adornee, hl.Parent = rare, rare
+					TweenService:Create(hl, TweenInfo.new(2.4, Enum.EasingStyle.Sine), { OutlineTransparency = 1 }):Play()
+					task.delay(2.5, function() hl:Destroy() end)
+					plr:SetAttribute("PetTrait", "sniff")
+				end
 			end
 		end
-		local hop = math.clamp((now - hopAt - (i - 1) * 0.12) / 0.9, 0, 1) -- the others hop a beat after the lead
+		local hop = math.clamp((now - math.max(hopAt, greetAt, gleamAt) - (i - 1) * 0.12) / 0.9, 0, 1) -- the others hop a beat after the lead; a greeting or a gleam hops too
+		if i == 1 and gleamAt > (d.gleamed or -10) and now - gleamAt < 1 then -- Pixiu's gleam: gold glints burst off the lead as the haul lands
+			d.gleamed = gleamAt
+			if not d.gleam then
+				local e = Instance.new("ParticleEmitter")
+				e.Name, e.Rate, e.Lifetime, e.Speed, e.Texture = "Gleam", 0, NumberRange.new(0.5, 0.8), NumberRange.new(4, 7), (C.UI_BRASS and C.UI_BRASS.glint) or ""
+				e.Color, e.LightEmission, e.LightInfluence, e.SpreadAngle = ColorSequence.new(GOLD, Color3.fromRGB(255, 244, 200)), 1, 0, Vector2.new(180, 180)
+				e.Size, e.Acceleration = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0) }), Vector3.new(0, -8, 0)
+				e.Parent = d.bead
+				d.gleam = e
+			end
+			d.gleam:Emit(16)
+			pcall(sfx, "sparkle", 2.4)
+		end
 		local bounce = (hop > 0 and hop < 1) and math.abs(math.sin(hop * math.pi * 3)) * 0.9 * (1 - hop) or 0
 		local moving = h.AssemblyLinearVelocity.Magnitude > 2
 		local bob = moving and math.abs(math.sin(now * 9 + i * 1.7)) * 0.35 or math.sin(now * 2.2 + i) * 0.12 -- it bounds when you walk, floats when you stand
@@ -338,15 +394,17 @@ function M.start(E)
 		local cf = CFrame.new(aim.Position) * d.rot
 		local c = gloomNear and RED:Lerp(WARM, math.noise(now * 14, 5 + i) * 0.5 + 0.5) or WARM
 		d.bead.Color, d.light.Color = c, c
-		d.light.Brightness = gloomNear and 0.2 + math.abs(math.noise(now * 18, 9 + i)) * 0.5 or (i == 1 and 0.22 or 0.16) -- 0.22 (was 0.4): a white pet burned out; the lead still lights the tunnel round it (Gemini full1119p: "an inert block in the dark")
+		local glow = i == 1 and job() and job().glow -- Glimwisp: the lead's collar lantern reaches 20 studs, not 12 (P2.4)
+		d.light.Range = glow and 20 or (i == 1 and 12 or 6)
+		d.light.Brightness = gloomNear and 0.2 + math.abs(math.noise(now * 18, 9 + i)) * 0.5 or (glow and 0.3 or (i == 1 and 0.22 or 0.16)) -- 0.22 (was 0.4): a white pet burned out; the lead still lights the tunnel round it (Gemini full1119p: "an inert block in the dark")
 		if d.mood then
-			local wantM = gloomNear and "scared" or ((rare and now - hopAt < 2.2) and "found" or "")
+			local wantM = gloomNear and "scared" or ((rare and now - hopAt < 2.2) and "found" or (now - greetAt < 2 and "hi" or ""))
 			if wantM ~= d.mood.state then
 				d.mood.state = wantM
 				d.mood.bb.Enabled = wantM ~= ""
 				if wantM ~= "" then
 					d.mood.text.tint(wantM == "scared" and PINKJ or GOLD)
-					d.mood.text.set(wantM == "scared" and "!!" or "!")
+					d.mood.text.set(wantM == "scared" and "!!" or (wantM == "hi" and "HI!" or "!"))
 					d.mood.text.pop(0.05)
 				end
 			end

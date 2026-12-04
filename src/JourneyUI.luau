@@ -101,7 +101,7 @@ function M.start(E)
 			local c, L, b = cards[i], C.LAYERS[i], M.BOSSES[i]
 			local built = i <= 2
 			local need = b[2] or 1
-			c.name.Text = "L" .. i .. "  " .. string.upper(L[1]) .. "  \u{00B7}  " .. (built and M.CAMPS[i] or "COMING SOON")
+			c.name.Text = "L" .. i .. "  " .. string.upper(L[1]) .. "  \u{00B7}  " .. (built and M.CAMPS[i] or "NEXT CHAPTER")
 			local ores = {}
 			for o, ore in L[4] do table.insert(ores, ore[1] .. " T" .. C.minTier(i, o)) end
 			c.ores.Text = table.concat(ores, "   ") .. "   \u{00B7}   ORE x" .. C.layerValueMult(i)

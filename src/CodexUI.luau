@@ -116,6 +116,7 @@ function M.start(E)
 	end
 	local n = 0
 	for L, layer in C.LAYERS do
+		if L > C.OPEN_LAYERS then break end -- ore of the unbuilt layers is not in the book (Finish Pass)
 		for i, ore in layer[4] do
 			n += 1
 			cell("ore", L .. "." .. i, ore[2], string.upper(ore[1]), n, ORE_RARE_C[i] or ORE_RARE_C[1])

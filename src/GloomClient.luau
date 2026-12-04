@@ -317,6 +317,8 @@ function M.start(E)
 						local hi = cam:WorldToViewportPoint(bu.head.Position + Vector3.new(0, 4.4, 0)).Y < band
 						bu.bb.StudsOffset = hi and Vector3.new(3.6, 0.6, 0) or Vector3.new(0, 3.6, 0)
 						if (hi and cam:WorldToViewportPoint(bu.head.Position + Vector3.new(0, 1.2, 0)).Y < band) or (E.vmHook and E.vmHook.npcStage) then near = false end
+						local at = cam:WorldToViewportPoint(bu.head.Position + bu.bb.StudsOffset)
+						if at.Z < 7 or at.Y > cam.ViewportSize.Y * 0.66 then near = false end -- 2026-12-01 live still: Smudge's bubble 4 studs from the lens filled the bottom and hid the tool belt
 						local pg = E.plr and E.plr:FindFirstChild("PlayerGui")
 						local chest = pg and pg:FindFirstChild("DailyChest")
 						if (chest and chest.Enabled) or (E.plr and (E.plr:GetAttribute("CineLive") or 0) > 0) then near = false end -- a reward card or a staged cut owns the screen: the gloomling's chatter waits (Gemini p4i)

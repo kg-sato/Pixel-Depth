@@ -34,7 +34,7 @@ function M.start(E)
 		new("UICorner", ring, { CornerRadius = UDim.new(0.5, 0) })
 		new("UIStroke", ring, { Color = Color3.fromRGB(196, 160, 255), Thickness = 1, Transparency = 0.75 })
 	end
-	local plaza = new("Frame", face, { Size = UDim2.fromScale(0.44, 0.5), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = VIOLET, BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = 3 })
+	local plaza = new("Frame", face, { Size = UDim2.fromScale(0.46, 0.46), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = VIOLET, BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = 3 })
 	new("UICorner", plaza, { CornerRadius = UDim.new(0.5, 0) })
 	local shine = new("Frame", face, { Name = "Shine", Size = UDim2.fromScale(0.68, 0.28), Position = UDim2.fromScale(0.5, 0.05), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 7, ClipsDescendants = true }) -- the jelly dome shine
 	new("UICorner", shine, { CornerRadius = UDim.new(0.5, 0) })
@@ -42,7 +42,7 @@ function M.start(E)
 
 	local function onMap(p) -- world x, z to the disc (north up), clamped inside the rim
 		local v = Vector2.new(p.X, p.Z) / RADIUS
-		if v.Magnitude > 0.86 then v = v.Unit * 0.86 end
+		if v.Magnitude > 0.74 then v = v.Unit * 0.74 end -- a bead's icon is 0.21 wide: at 0.86 it poked past the round face and was cut
 		return UDim2.fromScale(0.5 + v.X * 0.5, 0.5 + v.Y * 0.5)
 	end
 	task.spawn(function()

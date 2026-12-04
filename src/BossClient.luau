@@ -10,6 +10,8 @@ function M.start(E)
 	if okCR and CR then CR.start() else CR = nil end
 	local RIGACT = { bossStart = "roar", bossSlam = "rear", bossSweep = "armflex", bossRings = "stomp", bossKnot = "shake", bossLose = "roar", bossHit = "look" } -- the rig's act per boss event: wake roar, slam hoist, sweep cleave, ring stomp, knot flinch
 	local R, plr, gui, new, S, fit, panel, text, toast, sfx, shake, burst, tween = E.R, E.plr, E.gui, E.new, E.S, E.fit, E.panel, E.text, E.toast, E.sfx, E.shake, E.burst, E.tween
+	local okEnd, ChapterEnd = pcall(require, script.Parent:WaitForChild("ChapterEnd", 10)) -- Finish Pass 2026-12-04: the Golem win ends Chapter One
+	if okEnd and ChapterEnd then ChapterEnd.attach(E) end
 	local INK, PINK, GOLD, MINT = E.INK, E.PINK, E.GOLD, E.MINT
 	local AMBER, FIRE = Color3.fromRGB(255, 186, 92), Color3.fromRGB(255, 132, 56)
 	-- two bosses share this client (server: Boss.DEFS): every Fx event carries the boss number last, use(id) switches to it
@@ -179,7 +181,8 @@ function M.start(E)
 	local function tents(fade) -- Camp 1's tents step back while a fight runs: from the arena a tent roof cut across a quarter of the view (Orchestrator round 3)
 		local cv = workspace:FindFirstChild("Caves")
 		for _, d in cv and cv:GetDescendants() or {} do
-			if d:IsA("BasePart") and TENT[d.Name] then d.LocalTransparencyModifier = fade and 0.85 or 0 end
+			if d:IsA("BasePart") and TENT[d.Name] then d.LocalTransparencyModifier = fade and 0.85 or 0
+			elseif d:IsA("Texture") and d.Parent and TENT[d.Parent.Name] then d.Transparency = fade and 0.85 or 0 end -- the panel's cream stripes: a Texture ignores LocalTransparencyModifier (Finish Pass: they stayed as white beams)
 		end
 	end
 	local function resetKnots()
@@ -714,7 +717,10 @@ function M.start(E)
 				-- a short title: "ROOT WARDEN CHEST" ran out of the ribbon and read "ROOT W" (Gemini full1122d 298 s)
 				if chest then chest(a, b, ({ "WARDEN", "GOLEM" })[won] .. " CHEST", won == 2 and "The Kiln Golem yields its hoard!" or "The Deep Gate is open!") else toast("+" .. a .. " COINS  +" .. b .. " GEMS", GOLD, true) end
 			end)
-			task.delay(4.4, function() toast(won == 2 and "The road past the kiln opens with the next camp." or "LANTERN FOUND! Old Gran's first lost lantern", MINT, true) end)
+			task.delay(4.4, function()
+				if won == 2 and okEnd and ChapterEnd then ChapterEnd.show(E) -- the chapter card after the chest (it promised a next camp that World 1 does not have)
+				else toast(won == 2 and "Chapter One is yours. The deeper layers wait." or "LANTERN FOUND! Old Gran's first lost lantern", MINT, true) end
+			end)
 		elseif kind == "bossLose" then
 			bar.Visible = false
 			tents(false)
@@ -728,6 +734,17 @@ function M.start(E)
 			toast("TOO TOUGH FOR THAT PICK. HOLD THE " .. string.upper(a) .. " (BOLT CAN FORGE IT)", PINK, true)
 		elseif kind == "bossOpen" then
 			toast(now == 2 and "The Golem sleeps. You have already beaten it." or "The Warden is asleep. The way to the Clay Caves is open for you.", MINT, false)
+		end
+	end)
+	task.spawn(function() -- Finish Pass (open since 2026-11-28): from the stance spot outside a fight a camp tent filled the left third of the view; near the boss the tents step back too
+		local faded, lastBar = false, false
+		while true do
+			task.wait(0.4)
+			local fight, w = bar.Visible, warden()
+			local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			local near = w ~= nil and hrp ~= nil and plr:GetAttribute("InCave") == true and (w:GetPivot().Position - hrp.Position).Magnitude < 26
+			if not fight and (near ~= faded or lastBar) then faded = near tents(near) end -- after a fight its own tents(false) ran: set them again
+			lastBar = fight
 		end
 	end)
 	-- a returning player who already won: the door is open for them
